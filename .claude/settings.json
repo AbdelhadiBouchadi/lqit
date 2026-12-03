@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(drizzle-kit push:*)",
+      "Bash(pnpm drizzle-kit push:*)",
+      "Bash(pnpm exec drizzle-kit push:*)",
+      "Bash(npx drizzle-kit push:*)",
+      "Bash(pnpm dlx drizzle-kit push:*)",
+      "Bash(drizzle-kit drop:*)",
+      "Bash(pnpm drizzle-kit drop:*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.development*)",
+      "Read(./.env.production*)",
+      "Read(./.env.test*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git add:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git merge:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset:*)",
+      "Bash(git pull:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh repo create:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|Read|mcp__github__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "shadcn",
+    "context7",
+    "neon",
+    "trigger",
+    "next-devtools",
+    "playwright",
+    "vercel",
+    "github"
+  ]
+}

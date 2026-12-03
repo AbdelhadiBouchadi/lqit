@@ -1,0 +1,666 @@
+<title>Écrans Lqit v1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review of a dense, data-first product
+   IDEA the review wall of a product studio: each screen pinned full size, notes above it
+   PICTURE the real screens themselves, built from the approved tokens, framed in a browser with its live URL
+   COLOUR page on Lqit muted ground, screens on white; cobalt leads, citron only for "found"
+   TYPE Alexandria for titles, Hanken Grotesk for everything else, Martian Mono only for scores and key figures
+   LAYOUT title + jump list, then one band per screen: notes in three columns, desktop frame full width, mobile and states below */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0b1020);--fg:light-dark(#101423,#e9ecf7);--card:light-dark(#fff,#10162a);
+--pri:light-dark(#1f45d6,#8ca2ff);--pri-fg:light-dark(#fff,#0b1020);
+--muted:light-dark(#f4f5f9,#141b31);--mfg:light-dark(#5a6078,#a4abc4);
+--acc:light-dark(#ebeefb,#1c2650);--acc-fg:light-dark(#2338a8,#c9d4ff);
+--found:light-dark(#f4c430,#f7cc45);--des:light-dark(#c23a2b,#f0786a);--suc:light-dark(#1f7a50,#4fcb8c);--warn:light-dark(#9a5b00,#eba14a);
+--bd:light-dark(#e3e6ef,#252e4a);--side:light-dark(#f4f5f9,#141b31);--page:light-dark(#eceef5,#070b17);
+--brand:"Alexandria",system-ui,sans-serif;--ui:"Hanken Grotesk",system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,monospace;
+--float:0 2px 4px rgb(11 16 32/.08),0 16px 40px -16px rgb(11 16 32/.35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--fg);font:16px/1.55 var(--ui);margin:0;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+.top{background:var(--bg);border-bottom:1px solid var(--bd)}
+.top-g{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:end}
+.brandrow{display:flex;align-items:center;gap:10px;font:600 15px var(--brand);margin-bottom:28px}
+h1.t{font:600 clamp(32px,4.4vw,50px)/1.05 var(--brand);letter-spacing:-.02em;margin:0 0 14px}
+.lede{font-size:17px;color:var(--mfg);max-width:62ch;margin:0}
+.how{border:1px solid var(--bd);border-radius:10px;padding:16px 18px;background:var(--muted);font-size:15px}
+.how b{display:block;margin-bottom:4px}
+.how ul{margin:0;padding-left:18px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.jump a{text-decoration:none;font-size:14px;font-weight:500;padding:6px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--bg)}
+.jump a:hover{border-color:var(--pri);color:var(--pri)}
+section.band+section.band{border-top:1px solid var(--bd)}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:16px}
+.sh h2{font:600 clamp(24px,2.6vw,32px)/1.1 var(--brand);letter-spacing:-.02em;margin:0}
+.route{font-size:14px;color:var(--mfg);border:1px solid var(--bd);border-radius:6px;padding:2px 8px;background:var(--bg)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:22px;font-size:15px}
+.notes h3{font-size:14px;font-weight:600;margin:0 0 4px}
+.notes ul{margin:0;padding-left:18px;color:var(--mfg)}
+.notes li{margin-bottom:3px}
+.notes li b{color:var(--fg);font-weight:600}
+.ask{border-left:3px solid var(--pri);padding-left:14px}
+.vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;margin-top:24px;align-items:start}
+.vars.ph3{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.cap{font-size:14px;font-weight:600;margin:0 0 8px}
+.cap span{font-weight:400;color:var(--mfg)}
+.sc{position:relative;overflow:hidden}
+.cv{transform-origin:0 0;position:absolute;left:0;top:0}
+.win{border:1px solid var(--bd);border-radius:12px;overflow:hidden;box-shadow:var(--float);background:var(--bg)}
+.chrome{height:38px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--muted);border-bottom:1px solid var(--bd)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--bd)}
+.url{flex:1;max-width:560px;height:24px;border-radius:6px;background:var(--bg);border:1px solid var(--bd);font-size:12.5px;color:var(--mfg);display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.url b{color:var(--fg);font-weight:500}
+.phone{border:1px solid var(--bd);border-radius:30px;overflow:hidden;box-shadow:var(--float);background:var(--bg);padding:10px 0 0}
+.phone .notch{height:18px;display:flex;justify-content:space-between;padding:0 26px;font-size:12px;font-weight:600}
+.foot{font-size:14px;color:var(--mfg)}
+.foot p{max-width:80ch}
+
+/* ---------- the app itself ---------- */
+.app{display:flex;background:var(--side);font:14px/1.45 var(--ui);color:var(--fg);overflow:hidden;text-align:left}
+.ic{flex:none;display:block}
+.sbar{width:248px;flex:none;display:flex;flex-direction:column;padding:8px;gap:2px}
+.sbar.col{width:52px;align-items:center}
+.sbar.col .lbl,.sbar.col .sb-t,.sbar.col .sb-l,.sbar.col .quota,.sbar.col .usr-t,.sbar.col .chev{display:none}
+.sb-h{display:flex;align-items:center;gap:10px;padding:6px 6px 10px}
+.sb-t b{display:block;font:600 16px/1.1 var(--brand);letter-spacing:-.01em}
+.sb-t small{font-size:12.5px;color:var(--mfg)}
+.sb-l{font-size:12.5px;color:var(--mfg);padding:12px 8px 4px;font-weight:500}
+.it{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:6px;font-weight:500;color:var(--fg);text-decoration:none;width:100%}
+.it .ic{color:var(--mfg)}
+.it.on{background:var(--bg);box-shadow:0 0 0 1px var(--bd)}
+.it.on .ic{color:var(--pri)}
+.it .n{margin-left:auto;font-size:12px;color:var(--mfg)}
+.it.new{background:var(--pri);color:var(--pri-fg);margin-bottom:4px}.it.new .ic{color:var(--pri-fg)}
+.sbar.col .it{width:34px;justify-content:center;padding:0}
+.sb-f{margin-top:auto;display:grid;gap:8px;width:100%}
+.quota{border:1px solid var(--bd);border-radius:8px;padding:10px;background:var(--bg);font-size:12.5px;display:grid;gap:6px}
+.quota .r{display:flex;justify-content:space-between}
+.usr{display:flex;align-items:center;gap:10px;padding:6px;border-radius:6px}
+.av{width:30px;height:30px;border-radius:6px;background:var(--acc);color:var(--acc-fg);display:grid;place-items:center;font-weight:600;font-size:12.5px;flex:none}
+.usr-t{line-height:1.25;font-size:13px}.usr-t small{display:block;color:var(--mfg);font-size:12px}
+.chev{margin-left:auto;color:var(--mfg)}
+.ins{flex:1;margin:8px 8px 8px 0;background:var(--bg);border:1px solid var(--bd);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.hd{height:48px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 16px;flex:none}
+.ib{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;border:1px solid transparent;background:none;color:var(--fg);flex:none}
+.ib.o{border-color:var(--bd)}
+.vsep{width:1px;height:16px;background:var(--bd)}
+.bc{display:flex;align-items:center;gap:6px;color:var(--mfg);font-size:13.5px}
+.bc b{color:var(--fg);font-weight:500}
+.hd-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.mn{padding:20px 24px;flex:1;overflow:hidden;display:flex;flex-direction:column;gap:16px}
+.demo{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--acc);color:var(--acc-fg);font-size:13.5px;border-bottom:1px solid var(--bd);flex:none}
+.demo .btn{margin-left:auto}
+.btn{height:32px;padding:0 12px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:500 13.5px var(--ui);border:1px solid transparent;white-space:nowrap;background:none;color:var(--fg)}
+.btn.p{background:var(--pri);color:var(--pri-fg)}
+.btn.o{border-color:var(--bd);background:var(--bg)}
+.btn.d{color:var(--des);border-color:color-mix(in oklab,var(--des) 35%,var(--bd));background:var(--bg)}
+.btn.dd{background:var(--des);color:#fff}
+.btn.dash{border:1px dashed var(--bd)}
+.btn.w{width:100%}
+.btn.off{opacity:.45}
+.btn.sm{height:28px;font-size:13px;padding:0 10px}
+.btn .k{background:var(--acc);color:var(--acc-fg);border-radius:4px;padding:0 5px;font-size:12px}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.ph h1{font:600 24px/1.15 var(--brand);letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:10px}
+.ph p{margin:4px 0 0;color:var(--mfg);font-size:14px}
+.ph .acts{display:flex;gap:8px}
+.fd{display:grid;gap:6px}
+.fd>label,.lab{font-weight:500;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ai{font-size:12px;font-weight:500;color:var(--acc-fg);background:var(--acc);border-radius:4px;padding:1px 6px;display:inline-flex;gap:4px;align-items:center}
+.hint{font-size:13px;color:var(--mfg)}
+.err{font-size:13px;color:var(--des)}
+.in{min-height:32px;border:1px solid var(--bd);border-radius:6px;padding:0 10px;display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--fg);font-size:14px}
+.in .ph-t{color:var(--mfg)}
+.in.f{box-shadow:0 0 0 3px color-mix(in oklab,var(--pri) 22%,transparent);border-color:var(--pri)}
+.in.e{border-color:var(--des);box-shadow:0 0 0 3px color-mix(in oklab,var(--des) 15%,transparent)}
+.in.ta{padding:8px 10px;align-items:flex-start;line-height:1.5}
+.in .pre{color:var(--mfg);border-right:1px solid var(--bd);padding-right:8px;margin-right:2px;align-self:stretch;display:flex;align-items:center}
+.in .ic{color:var(--mfg)}
+.in.wr{flex-wrap:wrap;padding:4px 6px;gap:4px}
+.pn{border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.pn-h{padding:11px 16px;border-bottom:1px solid var(--bd);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pn-h small{font-weight:400;color:var(--mfg);font-size:13px}
+.pn-b{padding:14px 16px}
+.chip{display:inline-flex;height:24px;align-items:center;padding:0 8px;border-radius:4px;background:var(--muted);border:1px solid var(--bd);font-size:12.5px;gap:5px;white-space:nowrap}
+.chip .ic{color:var(--mfg)}
+.osm{font-size:12px;color:var(--mfg)}
+.tb{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tb th{height:36px;text-align:left;font-weight:500;color:var(--mfg);border-bottom:1px solid var(--bd);padding:0 10px;white-space:nowrap;font-size:13px}
+.tb th .ic{display:inline-block;vertical-align:-3px;margin-left:2px}
+.tb td{height:45px;border-bottom:1px solid var(--bd);padding:0 10px;white-space:nowrap}
+.tb tr.sel td{background:color-mix(in oklab,var(--acc) 70%,var(--bg))}
+.tb tr:hover td{background:var(--muted)}
+.co b{font-weight:600;display:block;line-height:1.2}.co small{color:var(--mfg);font-size:12.5px}
+.cb{width:16px;height:16px;border:1px solid color-mix(in oklab,var(--fg) 30%,var(--bd));border-radius:4px;display:grid;place-items:center;flex:none;background:var(--bg)}
+.cb.on{background:var(--pri);border-color:var(--pri);color:var(--pri-fg)}
+.cb.r{border-radius:50%}
+.cb.r.on{background:var(--bg);box-shadow:inset 0 0 0 4px var(--pri)}
+.sb{font:500 12px var(--mono);display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:22px;border-radius:4px;padding:0 6px;letter-spacing:-.02em}
+.sb.hi{background:var(--pri);color:var(--pri-fg)}
+.sb.md{background:var(--acc);color:var(--acc-fg)}
+.sb.lo{background:var(--muted);color:var(--mfg);box-shadow:inset 0 0 0 1px var(--bd)}
+.st{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:4px;border:1px solid var(--bd);font-size:12.5px;font-weight:500;background:var(--bg);white-space:nowrap}
+.st.new::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--found);box-shadow:0 0 0 1px color-mix(in oklab,var(--found) 60%,var(--fg))}
+.st.qual{color:var(--acc-fg);background:var(--acc);border-color:transparent}
+.st.cont{color:var(--fg)}
+.st.won{color:var(--suc);border-color:color-mix(in oklab,var(--suc) 40%,var(--bd))}
+.st.lost,.st.disc{color:var(--mfg);background:var(--muted)}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:4px;font:500 13px var(--ui);white-space:nowrap}
+.bdg.run{background:var(--acc);color:var(--acc-fg)}
+.bdg.ok{color:var(--suc);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--suc) 40%,var(--bd))}
+.bdg.ko{color:var(--des);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--des) 40%,var(--bd))}
+.bdg.mu{color:var(--mfg);background:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--muted);overflow:hidden;box-shadow:inset 0 0 0 1px var(--bd)}
+.bar>i{display:block;height:100%;background:var(--pri)}
+.al{display:flex;gap:10px;padding:10px 12px;border-radius:6px;border:1px solid var(--bd);font-size:13.5px;align-items:flex-start;line-height:1.45}
+.al b{font-weight:600}
+.al.w{border-color:color-mix(in oklab,var(--warn) 40%,var(--bd));background:color-mix(in oklab,var(--warn) 7%,var(--bg))}.al.w>.ic{color:var(--warn)}
+.al.e{border-color:color-mix(in oklab,var(--des) 40%,var(--bd));background:color-mix(in oklab,var(--des) 6%,var(--bg))}.al.e>.ic{color:var(--des)}
+.al.i{background:var(--muted)}.al.i>.ic{color:var(--pri)}
+.al.s{border-color:color-mix(in oklab,var(--suc) 40%,var(--bd));background:color-mix(in oklab,var(--suc) 6%,var(--bg))}.al.s>.ic{color:var(--suc)}
+.sk{background:var(--muted);border-radius:4px;height:12px;animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{50%{opacity:.5}}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin{animation:sp 1s linear infinite}
+.tl{list-style:none;margin:0;padding:0}
+.tl>li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:14px;position:relative;padding-bottom:18px}
+.tl>li::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--bd)}
+.tl>li.done::before{background:var(--pri)}
+.tl>li:last-child::before{display:none}
+.dot{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--bd);background:var(--bg);color:var(--mfg);font-size:12px;font-weight:600}
+.done .dot{background:var(--pri);color:var(--pri-fg);border-color:var(--pri)}
+.run .dot{border-color:var(--pri);color:var(--pri);box-shadow:0 0 0 3px color-mix(in oklab,var(--pri) 18%,transparent)}
+.tl .t{font-weight:600;line-height:28px}
+.tl .d{color:var(--mfg);font-size:13.5px;margin-top:-2px}
+.tl .tm{font-size:13px;color:var(--mfg);line-height:28px;font-variant-numeric:tabular-nums}
+.wait .t{color:var(--mfg);font-weight:500}
+.fig{font:500 20px/1.1 var(--mono);letter-spacing:-.03em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13.5px}
+.kv dt{color:var(--mfg)}.kv dd{margin:0;text-align:right}
+.ul{list-style:none;margin:0;padding:0}
+mark{background:color-mix(in oklab,var(--found) 55%,transparent);color:inherit;border-radius:2px;padding:0 2px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.seg span{height:32px;padding:0 16px;display:grid;place-items:center;border-right:1px solid var(--bd);font-weight:500}
+.seg span:last-child{border:0}.seg .on{background:var(--pri);color:var(--pri-fg)}
+.rc{border:1px solid var(--bd);border-radius:8px;padding:12px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
+.rc.on{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri);background:color-mix(in oklab,var(--acc) 50%,var(--bg))}
+.rc b{display:block}
+.stepper{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--mfg)}
+.stepper .s{display:flex;align-items:center;gap:8px}
+.stepper .n{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;border:1px solid var(--bd);font-size:12px;font-weight:600}
+.stepper .s.on{color:var(--fg);font-weight:500}.stepper .s.on .n{background:var(--pri);color:var(--pri-fg);border-color:var(--pri)}
+.stepper .s.ok .n{background:var(--acc);color:var(--acc-fg);border-color:transparent}
+.stepper .ln{width:28px;height:1px;background:var(--bd)}
+.toast{border:1px solid var(--bd);border-radius:8px;background:var(--card);box-shadow:var(--float);padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;width:360px}
+.toast b{display:block}
+.dlg{border:1px solid var(--bd);border-radius:10px;background:var(--card);box-shadow:var(--float);padding:20px;width:440px}
+.dlg h4{font:600 17px var(--ui);margin:0 0 6px}
+.dlg p{margin:0 0 18px;color:var(--mfg);font-size:14px}
+.dlg .row{display:flex;justify-content:flex-end;gap:8px}
+.attr{font-size:12.5px;color:var(--mfg);display:block}.attr .ic{display:inline-block;vertical-align:-2px;margin-right:6px}
+.attr a{color:var(--mfg)}
+.m .mn{padding:16px}
+.mrow{border-bottom:1px solid var(--bd);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.mrow b{font-weight:600}
+.mrow small{color:var(--mfg);font-size:12.5px}
+.sheet{position:absolute;inset:0;background:rgb(11 16 32/.45);display:flex}
+.sheet .sbar{background:var(--side);height:100%;width:290px;box-shadow:var(--float)}
+
+@media(max-width:900px){.top-g{grid-template-columns:1fr;gap:20px}.notes{grid-template-columns:1fr;gap:12px}}
+@media(prefers-reduced-motion:reduce){.spin,.sk{animation:none}}
+</style>
+
+<div class="top band">
+ <div class="wrap">
+  <div class="brandrow" id="brandrow"></div>
+  <div class="top-g">
+   <div>
+    <h1 class="t">Les écrans de Lqit v1, à relire avant de coder</h1>
+    <p class="lede">Chaque écran est dessiné avec les couleurs, les polices et les rayons de la charte v2 approuvée, avec les vrais textes en français. Rien ici n'est du code d'application : ce sont les références que chaque branche devra suivre.</p>
+   </div>
+   <div class="how">
+    <b>Comment relire</b>
+    <ul>
+     <li>Un écran par section, dans l'ordre du parcours.</li>
+     <li>Au-dessus de chaque écran : ses états, ses interactions, et les points à valider avec vous.</li>
+     <li>Les entreprises, chiffres et adresses sont fictifs.</li>
+    </ul>
+   </div>
+  </div>
+  <nav class="jump" aria-label="Écrans">
+   <a href="#shell">Structure de l'app</a><a href="#auth">Connexion</a><a href="#onboarding">Profil d'entreprise</a><a href="#icp">Profils cibles</a><a href="#launch">Nouvelle recherche</a><a href="#run">Recherche en cours</a><a href="#leads">Leads</a><a href="#lead">Fiche lead</a><a href="#states">États partagés</a>
+  </nav>
+ </div>
+</div>
+
+<section class="band" id="shell"><div class="wrap">
+ <div class="sh"><h2>Structure de l'app</h2><span class="route">layout (app), ici sur /recherches</span></div>
+ <div class="notes">
+  <div><h3>Ce qu'on voit</h3><ul><li>Sidebar <b>inset</b> façon dashboard-01 : marque, bouton « Nouvelle recherche », trois entrées de prospection, « Mon entreprise ».</li><li>En pied : le quota du jour (1 sur 3) et le menu du compte.</li><li>En-tête : bouton de repli, fil d'Ariane, action principale de la page.</li></ul></div>
+  <div><h3>Interactions</h3><ul><li><b>Ctrl/⌘ + B</b> replie la sidebar en icônes (52 px), avec info-bulle au survol.</li><li>Sous 768 px, elle devient un <b>Sheet</b> ouvert par le bouton menu.</li><li>L'état replié est gardé dans un cookie (comportement shadcn par défaut).</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>Noms d'entrées : « Recherches », « Leads », « Profils cibles », « Mon entreprise ».</li><li>Routes en français (/recherches, /icp, /entreprise), comme /connexion dans le kit.</li><li>Pas de tableau de bord en v1 : l'accueil est /recherches.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/recherches</b></div></div><div class="sc" data-w="1280" id="f-shell"></div></div>
+ <div class="vars">
+  <div><p class="cap">Sidebar repliée <span>(icônes seules)</span></p><div class="win"><div class="sc" data-w="1280" id="f-shell-col"></div></div></div>
+  <div><p class="cap">Mobile <span>(menu ouvert en Sheet)</span></p><div class="sc" data-w="392" data-max="392" id="f-shell-m"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="auth"><div class="wrap">
+ <div class="sh"><h2>Connexion et inscription</h2><span class="route">/connexion, /inscription</span></div>
+ <div class="notes">
+  <div><h3>États</h3><ul><li>Erreur d'identifiants : message sous le formulaire, champ mot de passe vidé.</li><li>Envoi : bouton désactivé avec indicateur, champs verrouillés.</li><li>Déjà connecté : renvoi vers /recherches depuis le layout (auth).</li></ul></div>
+  <div><h3>Interactions</h3><ul><li><b>Explorer la démo</b> connecte au compte de démonstration en un clic.</li><li>Inscription ouverte : nom, e-mail, mot de passe de 8 caractères minimum, puis /bienvenue.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>Pas de « mot de passe oublié » en v1 : aucun e-mail n'est envoyé (règle du zéro coût).</li><li>Panneau de marque à droite, masqué sur mobile.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/connexion</b></div></div><div class="sc" data-w="1280" id="f-auth"></div></div>
+ <div class="vars ph3">
+  <div><p class="cap">Inscription</p><div class="sc" data-w="460" id="f-signup"></div></div>
+  <div><p class="cap">Erreur d'identifiants</p><div class="sc" data-w="460" id="f-auth-err"></div></div>
+  <div><p class="cap">Mobile</p><div class="sc" data-w="392" data-max="392" id="f-auth-m"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="onboarding"><div class="wrap">
+ <div class="sh"><h2>Profil d'entreprise</h2><span class="route">/bienvenue, puis /entreprise pour modifier</span></div>
+ <div class="notes">
+  <div><h3>États</h3><ul><li><b>Étape 1</b> : coller l'adresse du site.</li><li><b>Lecture</b> : les pages lues s'affichent une à une (5 au maximum, environ 20 s).</li><li><b>Site illisible</b> : on propose de réessayer ou de remplir à la main.</li></ul></div>
+  <div><h3>Interactions</h3><ul><li>Chaque champ rédigé par l'IA porte l'étiquette « Proposé par l'IA » jusqu'à ce qu'on le modifie.</li><li>Les pages lues restent visibles à droite pour vérifier d'où vient chaque phrase.</li><li>« Enregistrer et continuer » mène aux suggestions de profils cibles.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>Trois étapes : site, profil, premier profil cible.</li><li>« Zone desservie » ajoutée au profil : elle sert de valeur par défaut aux profils cibles.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/bienvenue?etape=profil</b></div></div><div class="sc" data-w="1280" id="f-onb"></div></div>
+ <div class="vars ph3">
+  <div><p class="cap">Étape 1 <span>(adresse du site)</span></p><div class="sc" data-w="620" id="f-onb1"></div></div>
+  <div><p class="cap">Lecture en cours</p><div class="sc" data-w="620" id="f-onb-load"></div></div>
+  <div><p class="cap">Site illisible</p><div class="sc" data-w="620" id="f-onb-err"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="icp"><div class="wrap">
+ <div class="sh"><h2>Profils cibles (ICP)</h2><span class="route">/icp, /icp/[id]</span></div>
+ <div class="notes">
+  <div><h3>États</h3><ul><li>Aucun profil : état vide avec « Suggérer avec l'IA » en action principale.</li><li>Suggestions : cartes en pointillés, ajoutées d'un clic puis modifiables.</li><li>Suppression d'un profil utilisé : confirmation, ses leads sont gardés.</li></ul></div>
+  <div><h3>Interactions</h3><ul><li>Secteurs choisis dans une liste qui montre le tag OpenStreetMap correspondant.</li><li>Le panneau de droite traduit le profil en requête OpenStreetMap, en clair.</li><li>« Lancer une recherche » depuis la liste pré-remplit la page de lancement.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>La taille d'entreprise n'existe pas dans OSM : l'IA l'estime depuis le site.</li><li>« A un site web » coché par défaut, car sans site rien n'est lu.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/icp</b></div></div><div class="sc" data-w="1280" id="f-icp"></div></div>
+ <div style="margin-top:24px"><p class="cap">Modifier un profil</p><div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/icp/cafes-casablanca</b></div></div><div class="sc" data-w="1280" id="f-icp-edit"></div></div></div>
+</div></section>
+
+<section class="band" id="launch"><div class="wrap">
+ <div class="sh"><h2>Nouvelle recherche</h2><span class="route">/recherches/nouvelle?icp=…</span></div>
+ <div class="notes">
+  <div><h3>États</h3><ul><li><b>Compte démo</b> : bouton désactivé, avec la raison et un lien d'inscription.</li><li><b>Limite personnelle</b> : 3 recherches par jour atteintes.</li><li><b>Limite globale</b> : 30 recherches par jour pour toute l'app.</li></ul></div>
+  <div><h3>Interactions</h3><ul><li>Le récapitulatif à droite suit chaque choix, avec l'estimation de consommation.</li><li>Lancer crée la recherche, déclenche la tâche et ouvre directement la page de suivi.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>Objectif au choix : 10, 20 ou 30 leads (20 par défaut, ≤ 10 requêtes IA).</li><li>Google Maps visible mais désactivé, marqué « Plus tard », pour montrer que les sources sont extensibles.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/recherches/nouvelle?icp=cafes-casablanca</b></div></div><div class="sc" data-w="1280" id="f-launch"></div></div>
+ <div class="vars ph3">
+  <div><p class="cap">Compte démo</p><div class="sc" data-w="380" id="f-l-demo"></div></div>
+  <div><p class="cap">Limite personnelle atteinte</p><div class="sc" data-w="380" id="f-l-user"></div></div>
+  <div><p class="cap">Limite globale atteinte</p><div class="sc" data-w="380" id="f-l-glob"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="run"><div class="wrap">
+ <div class="sh"><h2>Recherche en cours</h2><span class="route">/recherches/[id]</span></div>
+ <div class="notes">
+  <div><h3>États</h3><ul><li>En file, en cours, terminée, échouée, annulée.</li><li>Bascule de fournisseur IA affichée dans la chronologie, sans action requise.</li><li>Une page rouverte plus tard relit la progression enregistrée.</li></ul></div>
+  <div><h3>Interactions</h3><ul><li>Progression en direct par les hooks temps réel de Trigger.dev.</li><li>Les leads apparaissent à droite dès qu'ils sont notés, avec le carré citron « trouvé ».</li><li>« Annuler » ouvre une confirmation ; les leads déjà notés sont gardés.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>La consommation remplace le coût : le coût affiché est toujours 0 MAD.</li><li>Une recherche échouée ne compte pas dans la limite du jour.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/recherches/r_8kq2m</b></div></div><div class="sc" data-w="1280" id="f-run"></div></div>
+ <div class="vars ph3">
+  <div><p class="cap">Terminée</p><div class="sc" data-w="520" id="f-run-ok"></div></div>
+  <div><p class="cap">Échouée</p><div class="sc" data-w="520" id="f-run-ko"></div></div>
+  <div><p class="cap">Confirmation d'annulation</p><div class="sc" data-w="480" id="f-run-cancel"></div></div>
+  <div><p class="cap">Mobile</p><div class="sc" data-w="392" data-max="392" id="f-run-m"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="leads"><div class="wrap">
+ <div class="sh"><h2>Leads</h2><span class="route">/leads?score=50&amp;tri=score</span></div>
+ <div class="notes">
+  <div><h3>États</h3><ul><li>Aucun lead, aucun résultat pour ces filtres, chargement, erreur (vignettes ci-dessous).</li><li>Sélection : barre d'actions groupées en bas (statut, export, suppression).</li></ul></div>
+  <div><h3>Interactions</h3><ul><li>Filtres et tri dans l'URL via nuqs : score, statut, ICP, source, recherche, page, tri, texte.</li><li>Clic sur une ligne : fiche lead. Le statut se change aussi directement dans la ligne.</li><li>Export CSV des leads filtrés.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>Score en badge mono : cobalt dès 75, bleu pâle de 50 à 74, gris en dessous.</li><li>Nouveau = carré citron, le seul usage du citron dans le tableau.</li><li>10 lignes par page.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/leads?score=50&amp;tri=score</b></div></div><div class="sc" data-w="1280" id="f-leads"></div></div>
+ <div class="vars" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))">
+  <div><p class="cap">Aucun lead</p><div class="sc" data-w="560" id="f-le-empty"></div></div>
+  <div><p class="cap">Aucun résultat pour ces filtres</p><div class="sc" data-w="560" id="f-le-none"></div></div>
+  <div><p class="cap">Chargement</p><div class="sc" data-w="560" id="f-le-load"></div></div>
+  <div><p class="cap">Erreur</p><div class="sc" data-w="560" id="f-le-err"></div></div>
+ </div>
+ <div class="vars ph3">
+  <div><p class="cap">Mobile <span>(cartes au lieu du tableau)</span></p><div class="sc" data-w="392" data-max="392" id="f-leads-m"></div></div>
+  <div><p class="cap">Filtres sur mobile <span>(Drawer)</span></p><div class="sc" data-w="392" data-max="392" id="f-leads-mf"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="lead"><div class="wrap">
+ <div class="sh"><h2>Fiche lead et preuves</h2><span class="route">/leads/[id]</span></div>
+ <div class="notes">
+  <div><h3>Ce qu'on voit</h3><ul><li>Le score, sa raison en une phrase et les critères du profil cible, un par un.</li><li>Les <b>preuves</b> : chaque page lue, sa date et l'extrait surligné qui justifie le score.</li><li>Les coordonnées publiques de l'entreprise et l'origine de la donnée.</li></ul></div>
+  <div><h3>Interactions</h3><ul><li>Statut modifiable en haut, historique des changements à droite.</li><li>Flèches précédent / suivant dans la liste filtrée (les filtres de l'URL sont gardés).</li><li>Supprimer : confirmation, puis retour à la liste.</li></ul></div>
+  <div class="ask"><h3>À valider</h3><ul><li>Uniquement des coordonnées d'entreprise, jamais de personne (loi 09-08).</li><li>Lien vers l'objet OpenStreetMap et mention ODbL sur la fiche.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/leads/l_3fz9a</b></div></div><div class="sc" data-w="1280" id="f-lead"></div></div>
+ <div class="vars ph3">
+  <div><p class="cap">Mobile</p><div class="sc" data-w="392" data-max="392" id="f-lead-m"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="states"><div class="wrap">
+ <div class="sh"><h2>États partagés</h2><span class="route">components/shared</span></div>
+ <div class="notes">
+  <div><h3>Compte démo</h3><ul><li>Bandeau sous l'en-tête sur toutes les pages, non masquable.</li><li>Recherches seedées visibles, lancement désactivé partout.</li></ul></div>
+  <div><h3>Retours</h3><ul><li>Toasts pour les actions réussies, avec « Annuler » quand c'est possible.</li><li>Confirmations via useConfirm, en Dialog sur ordinateur et Drawer sur mobile.</li></ul></div>
+  <div class="ask"><h3>OpenStreetMap</h3><ul><li>La licence ODbL impose la mention « © les contributeurs d'OpenStreetMap » avec un lien, sur chaque écran qui montre ces données : liste de leads, fiche, suivi de recherche, et dans l'export CSV.</li></ul></div>
+ </div>
+ <div class="win"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">lqit.vercel.app<b>/leads</b> <span>&nbsp;(compte démo)</span></div></div><div class="sc" data-w="1280" id="f-demo"></div></div>
+ <div class="vars">
+  <div><p class="cap">Toasts</p><div class="sc" data-w="400" id="f-toasts"></div></div>
+  <div><p class="cap">Confirmation</p><div class="sc" data-w="480" id="f-confirm"></div></div>
+ </div>
+</div></section>
+
+<footer class="band foot"><div class="wrap"><p>Une fois ces écrans validés, chacun est exporté en PNG avec un .md décrivant ses états dans prompt_material/&lt;branche&gt;/, comme le prévoit docs/06-ui.md. Données d'exemple fictives. Carte et lieux : © les contributeurs d'OpenStreetMap.</p></div></footer>
+
+<script>
+{
+const P={
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+plus:'<path d="M5 12h14M12 5v14"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+down:'<path d="m6 9 6 6 6-6"/>',updown:'<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>',
+right:'<path d="m9 18 6-6-6-6"/>',left:'<path d="m15 18-6-6 6-6"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',
+loader:'<path d="M21 12a9 9 0 1 1-6.22-8.56"/>',
+alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+panel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+spark:'<path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z"/>',
+menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
+lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+refresh:'<path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5"/>',
+filter:'<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+sort:'<path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>'};
+const I=(n,s=16,c='')=>`<svg class="ic ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const MARK=(s=28)=>{let t='';for(let r=0;r<3;r++)for(let c=0;c<3;c++){const f=(r===1&&c===2)?'fill="#F4C430"':'fill="#fff" fill-opacity=".32"';t+=`<rect x="${10+c*16}" y="${10+r*16}" width="12" height="12" rx="1.5" ${f}/>`}return `<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true" style="flex:none;display:block"><rect width="64" height="64" rx="12" fill="#1F45D6"/>${t}</svg>`};
+const SB=n=>n==null?'<span class="sb lo">…</span>':`<span class="sb ${n>=75?'hi':n>=50?'md':'lo'}">${n}</span>`;
+const STS={new:'Nouveau',qual:'Qualifié',cont:'Contacté',won:'Gagné',lost:'Perdu',disc:'Écarté'};
+const ST=k=>`<span class="st ${k}">${STS[k]}</span>`;
+const CB=on=>`<span class="cb ${on?'on':''}">${on?I('check',12):''}</span>`;
+const RB=on=>`<span class="cb r ${on?'on':''}"></span>`;
+const OSMA=`<div class="attr">${I('map',14)}Lieux : <a href="#states">© les contributeurs d'OpenStreetMap</a>, licence ODbL</div>`;
+
+const LEADS=[
+['Café Bloom','bloomcafe.ma','Maârif','Cafés à emporter',91,'new','OSM + site','il y a 2 h'],
+['Torréfaction Amal','torrefaction-amal.ma','Derb Sultan','Cafés à emporter',87,'qual','OSM + site','il y a 2 h'],
+['Moka Station','mokastation.ma','Anfa','Cafés à emporter',82,'cont','OSM + site','28 nov.'],
+['Pâtisserie Les Orangers','lesorangers.ma','Agdal, Rabat','Boulangeries Rabat-Salé',77,'won','OSM + site','21 nov.'],
+['Dar Atay','daratay.com','Habous','Cafés à emporter',74,'new','OSM + site','il y a 2 h'],
+['Le Petit Fournil','lepetitfournil.ma','Hassan, Rabat','Boulangeries Rabat-Salé',71,'qual','OSM + site','21 nov.'],
+['Brunch & Co','brunchco.ma','Racine','Cafés à emporter',68,'new','OSM + site','il y a 2 h'],
+['Café Zellige','cafezellige.ma','Aïn Diab','Cafés à emporter',61,'new','OSM','il y a 2 h'],
+['Snack Al Bahja','albahja-snack.ma','Hay Hassani','Cafés à emporter',54,'disc','OSM + site','28 nov.'],
+['Kahwa Lab','kahwalab.ma','Bourgogne','Cafés à emporter',52,'lost','OSM + site','28 nov.']];
+
+function sidebar(o){
+ const nav=[['recherches','Recherches','activity','4'],['leads','Leads','users','86'],['icp','Profils cibles','target','3']];
+ return `<aside class="sbar ${o.col?'col':''}">
+ <div class="sb-h">${MARK(28)}<span class="sb-t"><b>Lqit</b><small>Atlas Emballage</small></span></div>
+ <a class="it new ${o.demo?'off':''}" style="${o.demo?'opacity:.5':''}">${I('plus')}<span class="lbl">Nouvelle recherche</span></a>
+ <div class="sb-l">Prospection</div>
+ ${nav.map(n=>`<a class="it ${o.nav===n[0]?'on':''}">${I(n[2])}<span class="lbl">${n[1]}</span><span class="n lbl">${n[3]}</span></a>`).join('')}
+ <div class="sb-l">Compte</div>
+ <a class="it ${o.nav==='ent'?'on':''}">${I('building')}<span class="lbl">Mon entreprise</span></a>
+ <div class="sb-f">
+  <div class="quota"><div class="r"><span>Recherches aujourd'hui</span><b>${o.demo?'Démo':'1 sur 3'}</b></div><div class="bar"><i style="width:${o.demo?0:33}%"></i></div></div>
+  <div class="usr"><span class="av">${o.demo?'DE':'SB'}</span><span class="usr-t">${o.demo?'Compte démo<small>demo@lqit.app</small>':'Salma Bennani<small>salma@atlas-emballage.ma</small>'}</span><span class="chev">${I('updown',14)}</span></div>
+ </div></aside>`}
+const DEMO=`<div class="demo">${I('info')}<span><b>Compte de démonstration.</b> Vous voyez des recherches déjà terminées ; le lancement de nouvelles recherches est désactivé.</span><a class="btn p sm">Créer un compte gratuit</a></div>`;
+function shell(o){
+ return `<div class="app" style="height:${o.h||820}px">${sidebar(o)}<div class="ins"><header class="hd"><button class="ib" aria-label="Replier">${I('panel')}</button><span class="vsep"></span><nav class="bc">${o.crumbs.map((c,i)=>i===o.crumbs.length-1?`<b>${c}</b>`:`<span>${c}</span>${I('right',14)}`).join('')}</nav><div class="hd-r">${o.act||''}</div></header>${o.demo?DEMO:''}<div class="mn">${o.body}</div></div></div>`}
+function mob(o){
+ return `<div class="phone"><div class="notch"><span>9:41</span><span>5G</span></div><div class="app m" style="height:${o.h||760}px;flex-direction:column;background:var(--bg);position:relative"><header class="hd"><button class="ib o" aria-label="Menu">${I(o.back?'left':'menu')}</button><b style="font-weight:600">${o.title}</b><div class="hd-r">${o.act||''}</div></header>${o.demo?DEMO:''}<div class="mn" style="gap:12px">${o.body}</div>${o.over||''}</div></div>`}
+const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=`<div class="cv">${h}</div>`};
+const pane=(h,pad=20)=>`<div class="app" style="background:var(--bg);display:block;padding:${pad}px;border:1px solid var(--bd);border-radius:10px">${h}</div>`;
+
+document.getElementById('brandrow').innerHTML=`${MARK(28)}<span>Lqit</span>`;
+
+/* ---------- shell: recherches list ---------- */
+const RUNS=[['Cafés à emporter, Casablanca','run','En cours','Aujourd\'hui, 17:42','—','4 / 10'],['Boulangeries, Rabat-Salé','ok','Terminée','21 nov., 10:05','22','8 / 10'],['Cafés à emporter, Casablanca','ok','Terminée','28 nov., 15:30','19','9 / 10'],['Hôtels 3-4 étoiles, Marrakech','ko','Échouée','27 nov., 11:12','0','1 / 10']];
+const runsBody=`<div class="ph"><div><h1>Recherches</h1><p>Chaque recherche part d'un profil cible et tourne en arrière-plan.</p></div></div>
+<div class="pn"><table class="tb"><thead><tr><th>Profil cible</th><th>Statut</th><th>Lancée</th><th>Leads trouvés</th><th>Requêtes IA</th><th></th></tr></thead><tbody>
+${RUNS.map(r=>`<tr><td><b style="font-weight:600">${r[0]}</b></td><td><span class="bdg ${r[1]}">${r[1]==='run'?I('loader',14,'spin'):r[1]==='ok'?I('check',14):I('alert',14)}${r[2]}</span></td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td style="text-align:right">${I('right',16)}</td></tr>`).join('')}
+</tbody></table></div>`;
+set('f-shell',shell({nav:'recherches',crumbs:['Recherches'],h:560,body:runsBody,act:`<a class="btn p">${I('plus')}Nouvelle recherche</a>`}));
+set('f-shell-col',shell({nav:'leads',crumbs:['Leads'],col:true,h:420,body:`<div class="ph"><div><h1>Leads</h1><p>86 leads, dont 23 nouveaux</p></div></div><div class="pn"><table class="tb"><thead><tr><th>Entreprise</th><th>Quartier</th><th>Score</th><th>Statut</th></tr></thead><tbody>${LEADS.slice(0,4).map(l=>`<tr><td class="co"><b>${l[0]}</b><small>${l[1]}</small></td><td>${l[2]}</td><td>${SB(l[4])}</td><td>${ST(l[5])}</td></tr>`).join('')}</tbody></table></div>`}));
+set('f-shell-m',mob({title:'Recherches',h:640,body:runsBody,over:`<div class="sheet">${sidebar({nav:'recherches'})}<button class="ib" style="color:#fff;margin:8px" aria-label="Fermer">${I('x')}</button></div>`}));
+
+/* ---------- auth ---------- */
+const authForm=(o={})=>`<div style="width:360px;display:grid;gap:16px">
+ <div><h2 style="font:600 28px/1.1 var(--brand);letter-spacing:-.02em;margin:0 0 6px">${o.up?'Créer votre compte':'Bon retour'}</h2><p style="margin:0;color:var(--mfg)">${o.up?'Gratuit, sans carte bancaire. Vous décrirez votre entreprise juste après.':'Connectez-vous pour retrouver vos recherches et vos leads.'}</p></div>
+ ${o.up?`<div class="fd"><label>Nom</label><div class="in">Salma Bennani</div></div>`:''}
+ <div class="fd"><label>E-mail</label><div class="in ${o.err?'':o.up?'':'f'}">salma@atlas-emballage.ma</div></div>
+ <div class="fd"><label>Mot de passe</label><div class="in ${o.err?'e f':''}">${o.err?'<span class="ph-t">Saisissez à nouveau</span>':'••••••••••'}</div>${o.up?'<span class="hint">8 caractères minimum.</span>':''}</div>
+ ${o.err?`<div class="al e">${I('alert')}<span>E-mail ou mot de passe incorrect.</span></div>`:''}
+ <a class="btn p w">${o.up?'Créer mon compte':'Se connecter'}</a>
+ ${o.up?'':`<div style="display:flex;align-items:center;gap:10px;color:var(--mfg);font-size:13px"><span style="flex:1;height:1px;background:var(--bd)"></span>ou<span style="flex:1;height:1px;background:var(--bd)"></span></div><a class="btn o w">${I('users')}Explorer la démo, sans compte</a>`}
+ <p style="margin:0;font-size:13.5px;color:var(--mfg)">${o.up?'Déjà un compte ? <a style="color:var(--pri);font-weight:500">Se connecter</a>':'Pas encore de compte ? <a style="color:var(--pri);font-weight:500">Créer un compte</a>'}</p>
+</div>`;
+let grid='';for(let r=0;r<6;r++)for(let c=0;c<7;c++){const f=r===2&&c===4;grid+=`<div style="aspect-ratio:1;border-radius:6px;background:${f?'#F4C430':'rgb(255 255 255/.13)'}"></div>`}
+set('f-auth',`<div class="app" style="height:720px;background:var(--bg)">
+ <div style="flex:1;display:flex;flex-direction:column;padding:28px 40px"><div style="display:flex;align-items:center;gap:10px;font:600 17px var(--brand)">${MARK(28)}Lqit</div><div style="flex:1;display:grid;place-items:center">${authForm()}</div><p style="margin:0;font-size:12.5px;color:var(--mfg)">Données d'entreprises publiques uniquement.</p></div>
+ <div style="width:560px;margin:10px;border-radius:12px;background:#1F45D6;color:#fff;padding:40px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden">
+  <div style="font:600 64px/1 var(--brand);direction:rtl;text-align:left;color:#C9D4FF">لقيت</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px;position:relative">${grid}
+   <div style="position:absolute;left:calc(57% + 4px);top:calc(33% + 54px);background:#fff;color:#101423;border-radius:8px;padding:10px 12px;box-shadow:var(--float);width:210px;font-size:13px"><b style="display:block;font-size:14px">Café Bloom</b><span style="color:#5A6078">Maârif, Casablanca</span><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="st new" style="background:#fff;border-color:#E3E6EF;color:#101423">Nouveau</span><span class="sb hi" style="background:#1F45D6;color:#fff">91</span></div></div>
+  </div>
+  <p style="font:500 22px/1.3 var(--brand);margin:0;max-width:22ch;letter-spacing:-.01em">Trouvez les entreprises marocaines qui ont besoin de ce que vous vendez.</p>
+ </div></div>`);
+set('f-signup',pane(`<div style="display:grid;place-items:center;padding:20px 0">${authForm({up:true})}</div>`));
+set('f-auth-err',pane(`<div style="display:grid;place-items:center;padding:20px 0">${authForm({err:true})}</div>`));
+set('f-auth-m',`<div class="phone"><div class="notch"><span>9:41</span><span>5G</span></div><div class="app" style="height:600px;background:var(--bg);flex-direction:column;padding:20px 16px;gap:28px"><div style="display:flex;align-items:center;gap:10px;font:600 17px var(--brand)">${MARK(28)}Lqit</div><div style="zoom:.98">${authForm().replace('width:360px','width:100%')}</div></div></div>`);
+
+/* ---------- onboarding ---------- */
+const stepper=a=>`<div class="stepper">${['Votre site','Votre profil','Premier profil cible'].map((s,i)=>`${i?'<span class="ln"></span>':''}<span class="s ${i===a?'on':i<a?'ok':''}"><span class="n">${i<a?I('check',12):i+1}</span>${s}</span>`).join('')}</div>`;
+const onbTop=a=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--bd)"><div style="display:flex;align-items:center;gap:10px;font:600 16px var(--brand)">${MARK(26)}Lqit</div>${stepper(a)}<a class="btn sm">Se déconnecter</a></div>`;
+const fld=(l,v,ai=true,ta=false)=>`<div class="fd"><label>${l}${ai?`<span class="ai">${I('spark',12)}Proposé par l'IA</span>`:''}</label><div class="in ${ta?'ta':''}">${v}</div></div>`;
+set('f-onb',`<div class="app" style="height:740px;background:var(--bg);flex-direction:column">${onbTop(1)}
+ <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding:28px 40px;flex:1;overflow:hidden">
+  <div style="display:grid;gap:16px;align-content:start">
+   <div><h2 style="font:600 26px/1.15 var(--brand);letter-spacing:-.02em;margin:0 0 4px">Voici ce que nous avons compris</h2><p style="margin:0;color:var(--mfg)">Corrigez ce qui ne va pas : ce profil guide les profils cibles et la notation de chaque lead.</p></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">${fld('Nom de l\'entreprise','Atlas Emballage')}${fld('Site web','<span class="pre">https://</span>atlas-emballage.ma',false)}</div>
+   ${fld('Ce que vous vendez','Gobelets en carton imprimés, boîtes pâtissières, sacs kraft et couverts en bois pour la vente à emporter. Impression du logo du client dès 1 000 pièces.',true,true)}
+   ${fld('Vos clients aujourd\'hui','Cafés, boulangeries-pâtisseries et snacks indépendants, surtout à Casablanca et Rabat.',true,true)}
+   <div class="fd"><label>Points forts<span class="ai">${I('spark',12)}Proposé par l'IA</span></label><div class="in wr">${['Logo imprimé dès 1 000 pièces','Livraison en 48 h Casablanca-Rabat','Papier certifié FSC','Fabriqué à Aïn Sebaâ'].map(t=>`<span class="chip">${t}${I('x',12)}</span>`).join('')}<span class="ph-t" style="padding:0 6px">Ajouter…</span></div></div>
+   <div class="fd"><label>Zone desservie</label><div class="in wr">${['Casablanca','Rabat','Salé','Mohammedia'].map(t=>`<span class="chip">${I('pin',12)}${t}${I('x',12)}</span>`).join('')}</div><span class="hint">Reprise par défaut dans vos profils cibles.</span></div>
+   <div style="display:flex;justify-content:space-between;margin-top:4px"><a class="btn o">${I('left')}Changer de site</a><a class="btn p">Enregistrer et continuer${I('right')}</a></div>
+  </div>
+  <div class="pn" style="align-self:start"><div class="pn-h">Pages lues<small>4 pages, il y a 1 min</small></div><div class="pn-b" style="display:grid;gap:14px">
+   ${[['atlas-emballage.ma','« Votre logo sur nos gobelets, dès 1 000 pièces. »'],['atlas-emballage.ma/produits','« Gobelets 8, 12 et 16 oz, boîtes pâtissières, sacs kraft… »'],['atlas-emballage.ma/a-propos','« Depuis 2014, notre atelier d\'Aïn Sebaâ… »'],['atlas-emballage.ma/livraison','« Livraison en 48 h à Casablanca, Rabat et Mohammedia. »']].map(p=>`<div style="display:grid;gap:3px"><span style="display:flex;gap:6px;align-items:center;font-weight:500;font-size:13.5px">${I('file',14)}${p[0]}</span><span class="hint">${p[1]}</span></div>`).join('')}
+   <div class="al i">${I('info')}<span>Seules des pages publiques sont lues. Rien n'est envoyé à l'IA en dehors de leur texte.</span></div>
+  </div></div>
+ </div></div>`);
+const onbSmall=b=>`<div class="app" style="background:var(--bg);flex-direction:column;height:430px"><div style="padding:14px 24px;border-bottom:1px solid var(--bd)">${stepper(0)}</div><div style="padding:28px 40px;display:grid;gap:16px;align-content:start">${b}</div></div>`;
+const onbHead=`<div><h2 style="font:600 26px/1.15 var(--brand);letter-spacing:-.02em;margin:0 0 4px">Commençons par votre site web</h2><p style="margin:0;color:var(--mfg)">Lqit lit quelques pages publiques et rédige votre profil d'entreprise. Vous le corrigez ensuite.</p></div>`;
+set('f-onb1',onbSmall(`${onbHead}<div style="display:flex;gap:8px"><div class="in f" style="flex:1"><span class="pre">https://</span>atlas-emballage.ma</div><a class="btn p">Analyser</a></div><span class="hint">Accueil, à propos, produits : 5 pages au maximum, environ 20 secondes.</span><a style="color:var(--pri);font-weight:500;font-size:14px">Pas de site ? Remplir à la main</a>`));
+set('f-onb-load',onbSmall(`<div><h2 style="font:600 26px/1.15 var(--brand);letter-spacing:-.02em;margin:0 0 4px">Lecture de atlas-emballage.ma</h2><p style="margin:0;color:var(--mfg)">Gardez la page ouverte, c'est presque fini.</p></div>
+<ul class="tl" style="margin-top:6px">${[['done','Accueil','1 s'],['done','/produits','2 s'],['run','/a-propos',''],['','Rédaction du profil','']].map(s=>`<li class="${s[0]}" style="padding-bottom:10px"><span class="dot">${s[0]==='done'?I('check',14):s[0]==='run'?I('loader',14,'spin'):''}</span><span class="t" style="${s[0]?'':'color:var(--mfg);font-weight:500'}">${s[1]}</span><span class="tm">${s[2]}</span></li>`).join('')}</ul>`));
+set('f-onb-err',onbSmall(`${onbHead}<div style="display:flex;gap:8px"><div class="in e" style="flex:1"><span class="pre">https://</span>atlas-emballage.ma</div><a class="btn p">Analyser</a></div><div class="al e">${I('alert')}<span><b>Impossible de lire ce site.</b> Il n'a pas répondu en 15 secondes. Vérifiez l'adresse ou réessayez dans un instant.</span></div><div style="display:flex;gap:8px"><a class="btn o">${I('refresh')}Réessayer</a><a class="btn">Remplir à la main</a></div>`));
+
+/* ---------- ICP ---------- */
+const ICPS=[['Cafés à emporter, Casablanca',['Café','Restauration rapide'],'Casablanca, 15 km',['Vente à emporter','Site web'],'54','Aujourd\'hui'],['Boulangeries-pâtisseries, Rabat-Salé',['Boulangerie','Pâtisserie'],'Rabat et Salé, 10 km',['Site web'],'22','21 nov.'],['Hôtels 3-4 étoiles, Marrakech',['Hôtel'],'Marrakech, 20 km',['3 ou 4 étoiles','Site web'],'0','27 nov., échouée']];
+set('f-icp',shell({nav:'icp',crumbs:['Profils cibles'],h:600,act:'',body:`<div class="ph"><div><h1>Profils cibles</h1><p>Qui vous cherchez : secteur, zone et signaux. Chaque recherche part d'un profil.</p></div><div class="acts"><a class="btn o">${I('spark')}Suggérer avec l'IA</a><a class="btn p">${I('plus')}Nouveau profil</a></div></div>
+<div class="pn"><table class="tb"><thead><tr><th>Profil</th><th>Secteurs</th><th>Zone</th><th>Signaux</th><th>Leads</th><th>Dernière</th><th></th></tr></thead><tbody>
+${ICPS.map(r=>`<tr><td><b style="font-weight:600">${r[0]}</b></td><td><div style="display:flex;gap:4px">${r[1].map(c=>`<span class="chip">${c}</span>`).join('')}</div></td><td>${r[2]}</td><td><div style="display:flex;gap:4px">${r[3].map(c=>`<span class="chip">${c}</span>`).join('')}</div></td><td>${r[4]}</td><td>${r[5]}</td><td style="text-align:right"><div style="display:inline-flex;gap:4px"><a class="btn o sm">Lancer</a><button class="ib" aria-label="Plus">${I('more')}</button></div></td></tr>`).join('')}
+</tbody></table></div>
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;margin-top:4px">${I('spark',16)}Suggestions de l'IA <span class="hint" style="font-weight:400">d'après votre profil d'entreprise</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+${[['Snacks et sandwicheries, Mohammedia','Beaucoup de vente à emporter, et peu servis par les grossistes de Casablanca.',['Restauration rapide','Mohammedia, 8 km']],['Glaciers, Casablanca','Gobelets et pots imprimés, avec un pic de commandes d\'avril à septembre.',['Glacier','Casablanca, 15 km']]].map(s=>`<div class="pn" style="border-style:dashed;padding:14px 16px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${s[0]}</b><div style="display:flex;gap:6px"><a class="btn sm">Ignorer</a><a class="btn o sm">${I('plus',14)}Ajouter</a></div></div><span class="hint">${s[1]}</span><div style="display:flex;gap:4px">${s[2].map(c=>`<span class="chip">${c}</span>`).join('')}</div></div>`).join('')}
+</div>`}));
+set('f-icp-edit',shell({nav:'icp',crumbs:['Profils cibles','Cafés à emporter, Casablanca'],h:840,body:`<div class="ph"><div><h1>Cafés à emporter, Casablanca</h1><p>54 leads trouvés par ce profil, en 2 recherches.</p></div><div class="acts"><a class="btn o">Lancer une recherche${I('right')}</a></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px">
+ <div class="pn"><div class="pn-b" style="display:grid;gap:16px">
+  <div class="fd"><label>Nom du profil</label><div class="in">Cafés à emporter, Casablanca</div></div>
+  <div class="fd"><label>Secteurs</label><div class="in wr f">${[['Café','amenity=cafe'],['Restauration rapide','amenity=fast_food']].map(c=>`<span class="chip">${c[0]}<span class="osm">${c[1]}</span>${I('x',12)}</span>`).join('')}<span class="ph-t" style="padding:0 6px">Rechercher un secteur…</span></div><span class="hint">Chaque secteur correspond à un tag OpenStreetMap.</span></div>
+  <div style="display:grid;grid-template-columns:1fr 160px;gap:14px"><div class="fd"><label>Ville</label><div class="in">${I('pin',14)}Casablanca<span style="margin-left:auto">${I('down',14)}</span></div></div><div class="fd"><label>Rayon</label><div class="in">15 km<span style="margin-left:auto">${I('down',14)}</span></div></div></div>
+  <div class="fd"><label>Taille visée</label><div class="in">Indépendants et petites chaînes (1 à 5 adresses)<span style="margin-left:auto">${I('down',14)}</span></div><span class="hint">OpenStreetMap ne donne pas la taille : l'IA l'estime en lisant le site.</span></div>
+  <div class="fd"><span class="lab">Signaux recherchés</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+   ${[['Vente à emporter','takeaway=yes',1],['A un site web','website',1],['Horaires renseignés','opening_hours',0],['Terrasse','outdoor_seating=yes',0]].map(s=>`<div style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--bd);border-radius:6px;padding:9px 10px">${CB(s[2])}<span style="line-height:1.2"><span style="font-weight:500">${s[0]}</span><br><span class="osm">${s[1]}</span></span></div>`).join('')}
+  </div></div>
+  <div class="fd"><label>À exclure</label><div class="in ta">Grandes chaînes nationales et internationales, cafés d'hôtels.</div><span class="hint">Appliqué par l'IA au moment de la notation.</span></div>
+  <div style="display:flex;justify-content:space-between;border-top:1px solid var(--bd);padding-top:14px"><a class="btn d">${I('trash')}Supprimer</a><div style="display:flex;gap:8px"><a class="btn o">Annuler</a><a class="btn p">Enregistrer</a></div></div>
+ </div></div>
+ <div class="pn" style="align-self:start"><div class="pn-h">Ce que Lqit va chercher</div><div class="pn-b" style="display:grid;gap:12px;font-size:13.5px">
+  <div style="display:grid;gap:6px">${['Les lieux tagués <b>amenity=cafe</b> ou <b>amenity=fast_food</b>','avec <b>takeaway=yes</b> et une adresse <b>website</b>','dans un rayon de <b>15 km</b> autour de Casablanca'].map(t=>`<div style="display:flex;gap:8px">${I('check',14)}<span>${t}</span></div>`).join('')}</div>
+  <div class="al w">${I('alert')}<span>OpenStreetMap recense moins de commerces au Maroc que Google Maps. Si les résultats sont rares, élargissez le rayon ou retirez un signal.</span></div>
+  <div class="al i">${I('spark')}<span>Ensuite, l'IA lit chaque site, applique la taille et les exclusions, puis note le lead sur 100.</span></div>
+ </div></div>
+</div>`}));
+
+/* ---------- launch ---------- */
+const recap=(st)=>`<div class="pn"><div class="pn-h">Récapitulatif</div><div class="pn-b" style="display:grid;gap:14px">
+ <dl class="kv" style="margin:0"><dt>Profil</dt><dd>Cafés à emporter, Casablanca</dd><dt>Sources</dt><dd>OpenStreetMap, sites web</dd><dt>Objectif</dt><dd>20 leads</dd><dt>Durée</dt><dd>3 à 6 min</dd></dl>
+ <div style="border-top:1px solid var(--bd);padding-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[['1','requête OSM'],['≤ 10','requêtes IA'],['~25','pages lues']].map(f=>`<div><div class="fig">${f[0]}</div><div class="hint">${f[1]}</div></div>`).join('')}</div>
+ <div style="display:flex;justify-content:space-between;font-size:13.5px"><span class="hint">Coût</span><b>0 MAD, offres gratuites</b></div>
+ <div style="display:grid;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span>Recherches aujourd'hui</span><b>${st==='user'?'3 sur 3':'1 sur 3'}</b></div><div class="bar"><i style="width:${st==='user'?100:33}%"></i></div></div>
+ ${st==='demo'?`<div class="al i">${I('lock')}<span><b>Désactivé sur le compte démo.</b> Créez un compte gratuit pour lancer vos propres recherches.</span></div><a class="btn p w off">Lancer la recherche</a><a class="btn o w">Créer un compte gratuit</a>`
+ :st==='user'?`<div class="al w">${I('clock')}<span><b>Limite du jour atteinte.</b> Vous pourrez relancer demain à partir de 00:00, heure du Maroc.</span></div><a class="btn p w off">Lancer la recherche</a>`
+ :st==='glob'?`<div class="al w">${I('clock')}<span><b>Lqit a atteint sa limite partagée pour aujourd'hui.</b> Elle protège les quotas gratuits de tous. Réessayez demain.</span></div><a class="btn p w off">Lancer la recherche</a>`
+ :`<a class="btn p w">${I('search')}Lancer la recherche</a><span class="hint" style="text-align:center">Vous suivrez la recherche en direct.</span>`}
+</div></div>`;
+set('f-launch',shell({nav:'recherches',crumbs:['Recherches','Nouvelle recherche'],h:760,body:`<div class="ph"><div><h1>Nouvelle recherche</h1><p>Choisissez un profil cible, les sources et le nombre de leads voulu.</p></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start">
+ <div style="display:grid;gap:22px">
+  <div class="fd" style="gap:8px"><span class="lab">Profil cible</span><div style="display:grid;gap:8px">${ICPS.map((r,i)=>`<div class="rc ${i===0?'on':''}">${RB(i===0)}<span><b>${r[0]}</b><span class="hint">${r[1].join(', ')}, ${r[2]}</span></span><span class="hint">${r[4]} leads</span></div>`).join('')}</div></div>
+  <div class="fd" style="gap:8px"><span class="lab">Sources</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+   <div class="rc on" style="grid-template-columns:auto 1fr">${CB(1)}<span><b>OpenStreetMap</b><span class="hint">Toujours utilisée pour trouver les lieux.</span></span></div>
+   <div class="rc on" style="grid-template-columns:auto 1fr">${CB(1)}<span><b>Sites web</b><span class="hint">Lus pour extraire et noter.</span></span></div>
+   <div class="rc" style="grid-template-columns:auto 1fr;opacity:.55">${CB(0)}<span><b>Google Maps <span class="bdg mu" style="height:20px;font-size:12px">Plus tard</span></b><span class="hint">Payant, non branché.</span></span></div>
+  </div></div>
+  <div class="fd" style="gap:8px"><span class="lab">Nombre de leads visé</span><div style="display:flex;align-items:center;gap:14px"><div class="seg"><span>10</span><span class="on">20</span><span>30</span></div><span class="hint">Plus de leads demande plus de requêtes IA. 20 tient en 10 requêtes.</span></div></div>
+ </div>
+ ${recap('')}
+</div>`}));
+set('f-l-demo',pane(recap('demo'),0));
+set('f-l-user',pane(recap('user'),0));
+set('f-l-glob',pane(recap('glob'),0));
+
+/* ---------- run ---------- */
+const STEPS=[['done','Préparer la requête','<b>amenity=cafe, fast_food</b> avec takeaway=yes, à 15 km de Casablanca','3 s'],['done','Interroger OpenStreetMap','148 lieux trouvés, dont 41 avec un site web. Résultat gardé 7 jours en cache.','6 s'],['run','Lire les sites','14 pages lues sur 24. En cours : mokastation.ma/menu','1 min 52'],['','Extraire les informations','Nom, adresse, contacts publics, offre',''],['','Dédoublonner','Comparé à vos 86 leads existants',''],['','Noter chaque lead','Score sur 100 avec sa raison, par lots de 10',''],['','Enregistrer','','']];
+const tl=(steps)=>`<ul class="tl">${steps.map((s,i)=>`<li class="${s[0]} ${s[0]?'':'wait'}"><span class="dot">${s[0]==='done'?I('check',14):s[0]==='run'?I('loader',14,'spin'):s[0]==='ko'?I('x',14):i+1}</span><div><div class="t">${s[1]}</div>${s[2]?`<div class="d">${s[2]}</div>`:''}${s[0]==='run'?`<div class="bar" style="margin-top:8px;max-width:360px"><i style="width:58%"></i></div>`:''}${s[4]||''}</div><span class="tm">${s[3]}</span></li>`).join('')}</ul>`;
+const usage=`<div class="pn"><div class="pn-h">Consommation<small>quotas gratuits</small></div><div class="pn-b" style="display:grid;gap:14px">
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 10px">${[['4','sur 10 requêtes IA'],['21 380','jetons'],['14','pages lues'],['1','requête OSM']].map(f=>`<div><div class="fig">${f[0]}</div><div class="hint">${f[1]}</div></div>`).join('')}</div>
+ <dl class="kv" style="margin:0;border-top:1px solid var(--bd);padding-top:12px"><dt>Modèle</dt><dd>Groq, après Gemini</dd><dt>Coût</dt><dd>0 MAD</dd></dl></div></div>`;
+const found=`<div class="pn"><div class="pn-h">Trouvés jusqu'ici<small>3 notés</small></div><div class="pn-b" style="display:grid;gap:0;padding-block:4px">${[['Café Bloom','Maârif',91],['Dar Atay','Habous',74],['Brunch & Co','Racine',68],['Moka Station','Anfa',null]].map(l=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)">${l[2]!=null?'<span style="width:8px;height:8px;border-radius:2px;background:var(--found)"></span>':'<span style="width:8px"></span>'}<span style="flex:1;line-height:1.25"><b style="font-weight:600">${l[0]}</b><br><span class="hint">${l[1]}</span></span>${l[2]!=null?SB(l[2]):'<span class="hint">en lecture</span>'}</div>`).join('')}</div></div>`;
+const runStepsLive=STEPS.map((s,i)=>i===2?[...s.slice(0,4),`<div class="al w" style="margin-top:10px;max-width:520px">${I('refresh')}<span>17:45 : limite de Gemini atteinte. Bascule automatique vers Groq, aucune action de votre part.</span></div>`]:s);
+set('f-run',shell({nav:'recherches',crumbs:['Recherches','Cafés à emporter, Casablanca'],h:800,body:`<div class="ph"><div><h1>Cafés à emporter, Casablanca <span class="bdg run">${I('loader',14,'spin')}En cours</span></h1><p>Lancée aujourd'hui à 17:42, objectif 20 leads.</p></div><div class="acts"><a class="btn d">${I('ban')}Annuler la recherche</a></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start">
+ <div class="pn"><div class="pn-h">Étapes<small>3 étapes sur 7</small></div><div class="pn-b" style="padding-top:18px">${tl(runStepsLive)}</div></div>
+ <div style="display:grid;gap:16px">${usage}${found}</div>
+</div>${OSMA}`}));
+set('f-run-ok',pane(`<div style="display:grid;gap:14px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 18px var(--brand)">Cafés à emporter, Casablanca</b><span class="bdg ok">${I('check',14)}Terminée</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:1px solid var(--bd);border-radius:8px;padding:14px">${[['18','leads trouvés'],['12','nouveaux'],['6','déjà connus']].map(f=>`<div><div class="fig" style="font-size:24px">${f[0]}</div><div class="hint">${f[1]}</div></div>`).join('')}</div>
+<dl class="kv" style="margin:0"><dt>Durée</dt><dd>4 min 38</dd><dt>Requêtes IA</dt><dd>9 sur 10</dd><dt>Pages lues</dt><dd>24</dd></dl>
+<div style="display:flex;gap:8px"><a class="btn p">Voir les 12 nouveaux leads${I('right')}</a><a class="btn o">Relancer</a></div></div>`));
+set('f-run-ko',pane(`<div style="display:grid;gap:14px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 18px var(--brand)">Hôtels 3-4 étoiles, Marrakech</b><span class="bdg ko">${I('alert',14)}Échouée</span></div>
+${tl([['done','Préparer la requête','','2 s'],['ko','Interroger OpenStreetMap','Le serveur Overpass n\'a pas répondu après 3 essais.','1 min 34']])}
+<div class="al e">${I('alert')}<span><b>Aucun lead enregistré.</b> Cette recherche ne compte pas dans votre limite du jour.</span></div>
+<div style="display:flex;gap:8px"><a class="btn p">${I('refresh')}Relancer</a><a class="btn o">Modifier le profil</a></div></div>`));
+const confirmDlg=(t,p,a,b)=>`<div class="app" style="background:color-mix(in oklab,var(--fg) 40%,transparent);display:grid;place-items:center;padding:40px 20px"><div class="dlg"><h4>${t}</h4><p>${p}</p><div class="row"><a class="btn o">${a}</a><a class="btn dd">${b}</a></div></div></div>`;
+set('f-run-cancel',confirmDlg('Annuler cette recherche ?','Les 3 leads déjà notés seront enregistrés. Les étapes restantes ne seront pas lancées.','Continuer la recherche','Annuler la recherche'));
+set('f-run-m',mob({title:'Recherche',back:true,h:640,act:`<span class="bdg run">${I('loader',14,'spin')}En cours</span>`,body:`<div><b style="font:600 20px/1.2 var(--brand)">Cafés à emporter, Casablanca</b><p class="hint" style="margin:4px 0 0">Lancée à 17:42, objectif 20 leads.</p></div>${tl(STEPS.slice(0,5).map(s=>[s[0],s[1],s[0]==='run'?'14 pages sur 24':'',s[3]]))}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:1px solid var(--bd);border-radius:8px;padding:12px">${[['4','req. IA'],['14','pages'],['3','notés']].map(f=>`<div><div class="fig">${f[0]}</div><div class="hint">${f[1]}</div></div>`).join('')}</div><a class="btn d w">${I('ban')}Annuler la recherche</a>`}));
+
+/* ---------- leads ---------- */
+const toolbar=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="in" style="width:260px">${I('search',14)}<span class="ph-t">Entreprise ou domaine…</span></div>
+<a class="btn dash sm" style="border-style:solid;border-color:var(--pri);color:var(--acc-fg);background:var(--acc)">Score ≥ 50${I('x',12)}</a>
+${['Statut','Profil cible','Source','Recherche'].map(f=>`<a class="btn dash sm">${I('plus',14)}${f}</a>`).join('')}<a class="btn sm" style="color:var(--mfg)">Réinitialiser</a></div>`;
+const leadsTable=(rows,sel=[])=>`<div class="pn" style="overflow:hidden"><table class="tb"><thead><tr><th style="width:36px">${CB(0)}</th><th>Entreprise</th><th>Quartier</th><th>Profil cible</th><th style="color:var(--fg)">Score${I('down',14)}</th><th>Statut</th><th>Source</th><th>Trouvé</th><th></th></tr></thead><tbody>
+${rows.map((l,i)=>`<tr class="${sel.includes(i)?'sel':''}"><td>${CB(sel.includes(i))}</td><td class="co"><b>${l[0]}</b><small>${l[1]}</small></td><td>${l[2]}</td><td>${l[3]}</td><td>${SB(l[4])}</td><td>${ST(l[5])}</td><td>${l[6]}</td><td>${l[7]}</td><td><button class="ib" aria-label="Actions">${I('more')}</button></td></tr>`).join('')}
+</tbody></table></div>`;
+const pager=`<div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px"><span class="hint">1 à 10 sur 37 leads</span><div style="display:flex;gap:4px;align-items:center"><a class="btn o sm off">${I('left',14)}</a><a class="btn sm" style="background:var(--acc);color:var(--acc-fg)">1</a><a class="btn sm">2</a><a class="btn sm">3</a><a class="btn sm">4</a><a class="btn o sm">${I('right',14)}</a></div></div>`;
+const bulk=`<div style="position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;background:var(--fg);color:var(--bg);border-radius:8px;padding:6px 6px 6px 14px;box-shadow:var(--float);font-size:13.5px"><b>2 sélectionnés</b><span style="width:1px;height:18px;background:color-mix(in oklab,var(--bg) 30%,transparent);margin:0 4px"></span><a class="btn sm" style="color:var(--bg)">Changer le statut${I('down',14)}</a><a class="btn sm" style="color:var(--bg)">${I('download',14)}Exporter</a><a class="btn sm" style="color:var(--bg)">${I('trash',14)}Supprimer</a><button class="ib" style="color:var(--bg)" aria-label="Désélectionner">${I('x',14)}</button></div>`;
+const leadsHead=(demo)=>`<div class="ph"><div><h1>Leads</h1><p>86 leads, dont 23 nouveaux.</p></div><div class="acts"><a class="btn o">${I('download')}Exporter en CSV</a>${demo?'':''}</div></div>`;
+set('f-leads',shell({nav:'leads',crumbs:['Leads'],h:880,body:`<div style="display:flex;flex-direction:column;gap:14px;position:relative;flex:1">${leadsHead()}${toolbar}${leadsTable(LEADS,[1,4])}${pager}${OSMA}${bulk}</div>`}));
+const lePane=(h)=>pane(`<div style="display:grid;gap:14px">${toolbar.replace('width:260px','width:200px').replace(/\['Statut','Profil cible','Source','Recherche'\]/,'')}${h}</div>`,16);
+const statePanel=(ic,t,p,b,tone)=>`<div class="pn" style="padding:40px 24px;display:grid;justify-items:center;text-align:center;gap:8px"><span style="width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:${tone==='e'?'color-mix(in oklab,var(--des) 10%,var(--bg))':'var(--muted)'};color:${tone==='e'?'var(--des)':'var(--pri)'};border:1px solid var(--bd)">${I(ic,20)}</span><b style="font-size:15px">${t}</b><span class="hint" style="max-width:36ch">${p}</span><div style="margin-top:6px">${b}</div></div>`;
+set('f-le-empty',pane(statePanel('search','Aucun lead pour l\'instant','Lancez une première recherche à partir d\'un profil cible. Les leads apparaîtront ici, notés sur 100.',`<a class="btn p">${I('plus')}Nouvelle recherche</a>`),16));
+set('f-le-none',pane(statePanel('filter','Aucun lead ne correspond à ces filtres','Score ≥ 90 et statut « Gagné » ne donnent rien. Retirez un filtre pour élargir.',`<a class="btn o">Réinitialiser les filtres</a>`),16));
+set('f-le-load',pane(`<div class="pn" style="overflow:hidden"><table class="tb"><thead><tr><th>Entreprise</th><th>Quartier</th><th>Score</th><th>Statut</th></tr></thead><tbody>${[70,55,64,48,60].map(w=>`<tr><td><div class="sk" style="width:${w}%;margin-bottom:6px"></div><div class="sk" style="width:${w-20}%;height:9px"></div></td><td><div class="sk" style="width:70px"></div></td><td><div class="sk" style="width:38px;height:22px"></div></td><td><div class="sk" style="width:70px;height:22px"></div></td></tr>`).join('')}</tbody></table></div>`,16));
+set('f-le-err',pane(statePanel('alert','Impossible de charger les leads','La base de données n\'a pas répondu. Vos leads sont intacts : réessayez dans un instant.',`<a class="btn o">${I('refresh')}Réessayer</a>`,'e'),16));
+const mCards=LEADS.slice(0,6).map(l=>`<div class="mrow"><span><b>${l[0]}</b><br><small>${l[1]}, ${l[2]}</small></span>${SB(l[4])}<span style="grid-column:1/-1;display:flex;gap:6px;margin-top:4px">${ST(l[5])}<span class="hint" style="margin-left:auto">${l[7]}</span></span></div>`).join('');
+const mTool=`<div style="display:flex;gap:8px"><div class="in" style="flex:1">${I('search',14)}<span class="ph-t">Rechercher…</span></div><a class="btn o">${I('filter',14)}Filtres <span class="k">1</span></a></div>`;
+set('f-leads-m',mob({title:'Leads',h:760,act:`<button class="ib o" aria-label="Exporter">${I('download')}</button>`,body:`${mTool}<div class="hint">37 leads, triés par score</div><div>${mCards}</div>`}));
+set('f-leads-mf',mob({title:'Leads',h:760,body:`${mTool}<div>${mCards}</div>`,over:`<div class="sheet" style="align-items:flex-end"><div style="background:var(--bg);width:100%;border-radius:14px 14px 0 0;padding:10px 16px 20px;display:grid;gap:14px"><span style="width:40px;height:4px;border-radius:2px;background:var(--bd);justify-self:center"></span><b style="font-size:16px">Filtres</b>
+<div class="fd"><span class="lab">Score minimum</span><div class="seg" style="width:100%;display:grid;grid-template-columns:repeat(4,1fr)"><span>Tous</span><span class="on">50</span><span>75</span><span>90</span></div></div>
+<div class="fd"><span class="lab">Statut</span><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(STS).map(k=>`<span class="st ${k}" style="height:28px">${STS[k]}</span>`).join('')}</div></div>
+<div class="fd"><span class="lab">Profil cible</span><div class="in">Tous les profils<span style="margin-left:auto">${I('down',14)}</span></div></div>
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><a class="btn o">Réinitialiser</a><a class="btn p">Voir 37 leads</a></div></div></div>`}));
+
+/* ---------- lead detail ---------- */
+const crit=[['check','Secteur','Café, tag amenity=cafe'],['check','Zone','Maârif, à 4 km du centre de Casablanca'],['check','Vente à emporter','Indiquée sur OpenStreetMap et sur le site'],['check','Site web','Actif, 6 pages'],['help','Taille','2 adresses d\'après la page Contact : probable, non confirmé']];
+const evid=[['bloomcafe.ma/a-propos','Aujourd\'hui, 17:46','Nos deux adresses, Maârif et Gauthier, servent <mark>tous nos cafés à emporter</mark> dès 7 h 30.'],['bloomcafe.ma/carte','Aujourd\'hui, 17:46','Viennoiseries et cookies maison, <mark>vendus en boîte</mark> pour vos réunions.'],['bloomcafe.ma/contact','Aujourd\'hui, 17:47','Un café indépendant <mark>ouvert en 2021</mark>, deux adresses à Casablanca.']];
+const evidHtml=evid.map(e=>`<div style="border:1px solid var(--bd);border-radius:8px;padding:12px 14px;display:grid;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px"><a style="display:flex;gap:6px;align-items:center;font-weight:500;color:var(--pri);text-decoration:none">${I('file',14)}${e[0]}${I('ext',12)}</a><span class="hint">${e[1]}</span></div><p style="margin:0;font-size:14px;line-height:1.55">« ${e[2]} »</p></div>`).join('');
+const scoreCard=`<div class="pn"><div class="pn-b" style="display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start">
+ <div style="display:grid;gap:4px;justify-items:start"><div style="font:500 52px/1 var(--mono);letter-spacing:-.04em;color:var(--pri)">91</div><span class="hint">sur 100</span><span class="bdg run" style="margin-top:4px">Correspondance forte</span></div>
+ <div style="display:grid;gap:12px"><p style="margin:0;font-size:15px;line-height:1.55">Café indépendant qui met en avant la vente à emporter et vend ses pâtisseries en boîte : il a besoin de gobelets et de boîtes, et sa taille correspond à vos clients actuels.</p>
+ <div style="display:grid;gap:6px">${crit.map(c=>`<div style="display:grid;grid-template-columns:18px 130px 1fr;gap:8px;font-size:13.5px;align-items:center"><span style="color:${c[0]==='check'?'var(--suc)':'var(--warn)'}">${I(c[0],16)}</span><b style="font-weight:500">${c[1]}</b><span class="hint">${c[2]}</span></div>`).join('')}</div></div>
+</div></div>`;
+const contact=`<div class="pn"><div class="pn-h">Coordonnées publiques</div><div class="pn-b" style="display:grid;gap:10px;font-size:13.5px">
+ ${[['globe','bloomcafe.ma'],['phone','+212 522 00 00 00'],['mail','contact@bloomcafe.ma'],['pin','12 rue des Orangers, Maârif, Casablanca'],['clock','Lun. au sam., 7:30 à 20:00']].map(c=>`<div style="display:flex;gap:10px;align-items:flex-start"><span style="color:var(--mfg)">${I(c[0],15)}</span><span>${c[1]}</span></div>`).join('')}
+ <span class="hint" style="border-top:1px solid var(--bd);padding-top:10px">Coordonnées d'entreprise uniquement, aucune donnée personnelle.</span></div></div>`;
+const origin=`<div class="pn"><div class="pn-h">Origine</div><div class="pn-b" style="display:grid;gap:10px;font-size:13.5px">
+ <dl class="kv" style="margin:0"><dt>Lieu</dt><dd><a style="color:var(--pri)">node/11823456721</a></dd><dt>Recherche</dt><dd><a style="color:var(--pri)">Cafés à emporter, 2 déc.</a></dd><dt>Profil</dt><dd>Cafés à emporter, Casablanca</dd></dl>
+ ${OSMA}</div></div>`;
+const hist=`<div class="pn"><div class="pn-h">Historique</div><div class="pn-b" style="display:grid;gap:8px;font-size:13.5px">${[['Trouvé par la recherche','Aujourd\'hui, 17:48']].map(h=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${h[0]}</span><span class="hint">${h[1]}</span></div>`).join('')}</div></div>`;
+set('f-lead',shell({nav:'leads',crumbs:['Leads','Café Bloom'],h:900,act:`<span class="hint">2 sur 37</span><button class="ib o" aria-label="Précédent">${I('left')}</button><button class="ib o" aria-label="Suivant">${I('right')}</button>`,body:`<div class="ph"><div><h1>Café Bloom ${ST('new')}</h1><p style="display:flex;gap:14px"><span style="display:flex;gap:5px;align-items:center">${I('globe',14)}bloomcafe.ma</span><span style="display:flex;gap:5px;align-items:center">${I('pin',14)}Maârif, Casablanca</span></p></div><div class="acts"><a class="btn o">Statut : Nouveau${I('down',14)}</a><button class="ib o" aria-label="Plus">${I('more')}</button></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start">
+ <div style="display:grid;gap:16px">${scoreCard}<div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:15px">Preuves</b><span class="hint">3 pages lues par l'IA pour ce score</span></div>${evidHtml}</div>
+ <div style="display:grid;gap:16px">${contact}${origin}${hist}</div>
+</div>`}));
+set('f-lead-m',mob({title:'Café Bloom',back:true,h:780,act:`<button class="ib o" aria-label="Plus">${I('more')}</button>`,body:`<div style="display:flex;justify-content:space-between;align-items:center"><span><b style="font:600 22px var(--brand)">Café Bloom</b><br><span class="hint">bloomcafe.ma, Maârif</span></span><div style="font:500 36px/1 var(--mono);color:var(--pri);letter-spacing:-.04em">91</div></div><a class="btn o w" style="justify-content:space-between">Statut : Nouveau${I('down',14)}</a><p style="margin:0;font-size:14px">Café indépendant qui met en avant la vente à emporter et vend ses pâtisseries en boîte.</p><div style="display:grid;gap:6px">${crit.slice(0,4).map(c=>`<div style="display:flex;gap:8px;font-size:13.5px"><span style="color:var(--suc)">${I('check',16)}</span>${c[1]}</div>`).join('')}</div><b>Preuves</b>${evidHtml.split('<div style="border:1px solid var(--bd);border-radius:8px;padding:12px 14px').slice(0,3).join('<div style="border:1px solid var(--bd);border-radius:8px;padding:12px 14px')}</div></div>`}));
+
+/* ---------- states ---------- */
+set('f-demo',shell({nav:'leads',crumbs:['Leads'],demo:true,h:520,body:`${leadsHead(true)}${leadsTable(LEADS.slice(0,4))}`}));
+set('f-toasts',pane(`<div style="display:grid;gap:12px">
+ <div class="toast">${'<span style="color:var(--suc)">'+I('check')+'</span>'}<span><b>Profil enregistré</b><span class="hint">Vos profils cibles l'utiliseront dès la prochaine recherche.</span></span></div>
+ <div class="toast"><span style="color:var(--pri)">${I('search')}</span><span style="flex:1"><b>Recherche lancée</b><span class="hint">Cafés à emporter, Casablanca</span></span><a class="btn o sm">Suivre</a></div>
+ <div class="toast"><span style="color:var(--suc)">${I('check')}</span><span style="flex:1"><b>Statut changé : Qualifié</b><span class="hint">Torréfaction Amal</span></span><a class="btn o sm">${I('undo',14)}Annuler</a></div>
+ <div class="toast"><span style="color:var(--des)">${I('alert')}</span><span><b>Export impossible</b><span class="hint">Réessayez dans un instant.</span></span></div></div>`,16));
+set('f-confirm',confirmDlg('Supprimer Café Bloom ?','Le lead et ses 3 preuves seront supprimés. Si une prochaine recherche retrouve cette entreprise, elle reviendra comme nouveau lead.','Garder','Supprimer'));
+
+/* ---------- scaling ---------- */
+const fit=()=>{document.querySelectorAll('.sc').forEach(sc=>{const cv=sc.firstElementChild;if(!cv)return;const dw=+sc.dataset.w;cv.style.width=dw+'px';const mx=+(sc.dataset.max||0);const w=sc.clientWidth;const s=Math.min(1,w/dw);cv.style.transform=`scale(${s})`;if(mx&&w>dw){cv.style.left=((w-dw)/2)+'px'}else{cv.style.left='0'}sc.style.height=(cv.offsetHeight*s)+'px'})};
+const ro=new ResizeObserver(fit);document.querySelectorAll('.sc').forEach(s=>ro.observe(s));
+fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+}
+</script>

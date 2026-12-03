@@ -1,0 +1,486 @@
+<title>Lqit brand board v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan (frontend-design two-pass + impeccable "commit the world")
+   SUBJECT a lead-finding tool for Moroccan SMEs; "lqit" = "I found it"
+   WORLD the Jardin Majorelle: cobalt walls, citron-yellow pots. Cobalt is the working colour, yellow is only ever "the find"
+   COLOUR strategy: committed on the board's opening field, restrained inside the product (neutrals tinted cobalt, one accent)
+   SCENE office daylight, a desk, a long list to work through: light theme leads, dark is the same world at night
+   TYPE Alexandria for the brand voice (one family carries Latin and Arabic), Hanken Grotesk for UI, Martian Mono only for scores and figures
+   LAYOUT cobalt field with the mark large; then the three marks; then the product at work as one real screen; then states and tokens
+   Revised from the first pass: dropped Instrument Sans (a reflex face), dropped mono on domains and labels, dropped "A · B" meta strings, replaced glyph icons with drawn ones, moved search launch out of a modal */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#0B1020);--fg:light-dark(#101423,#E8ECF7);--surf:light-dark(#F4F6FB,#141A30);--card:light-dark(#FFFFFF,#10162A);
+--mfg:light-dark(#596079,#97A0BC);--bd:light-dark(#E1E5EF,#252D49);--pri:light-dark(#1F45D6,#7C9BFF);--prifg:light-dark(#FFFFFF,#0B1020);
+--acc:light-dark(#E9EEFD,#1A2550);--accfg:light-dark(#1636A8,#C3D0FF);--sun:light-dark(#F4C430,#F7CF4A);
+--des:light-dark(#C8322B,#F27A70);--ok:light-dark(#0A7A4B,#4CC98E);--warn:light-dark(#A15C07,#E9A23B);
+--cobalt:#1F45D6;--citron:#F4C430;
+--brand:"Alexandria","Hanken Grotesk",sans-serif;--ui:"Hanken Grotesk",system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--ui);margin:0;overflow-x:clip;caret-color:var(--pri);accent-color:var(--pri)}
+::selection{background:var(--citron);color:#101423}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:var(--brand);font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:8px}
+h3{font-size:17px;font-weight:600;margin:0 0 4px}
+p{margin:0}
+.intro{color:var(--mfg);max-width:66ch;margin-bottom:28px}
+.tnum{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* opening field */
+.field{background:var(--cobalt);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(40px,6vw,80px));padding-bottom:clamp(40px,6vw,80px)}
+.field .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.lock{display:flex;align-items:center;gap:clamp(16px,2.4vw,28px);flex-wrap:wrap}
+.lock .mk{width:clamp(88px,11vw,140px);height:auto}
+.lock .wm{height:clamp(84px,10vw,128px);width:auto;color:#fff}
+.lock .ar{font:600 clamp(36px,4.4vw,56px)/1 "Alexandria",sans-serif;color:#C9D4FF}
+.field h1{font-size:clamp(32px,4vw,48px);margin-bottom:14px}
+.field p{color:#DDE4FF;max-width:52ch}
+.field .ask{margin-top:20px;background:#fff;color:#101423;border-radius:8px;padding:14px 16px;font-size:15px;max-width:52ch}
+.field .ask b{font-weight:600}
+.field small{display:block;margin-top:14px;color:#B9C6FF;font-size:14px}
+/* marks */
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.dir{display:flex;flex-direction:column;gap:10px}
+.pair{display:grid;grid-template-rows:1fr 1fr;border-radius:10px;overflow:hidden;border:1px solid var(--bd)}
+.dir.rec .pair{border:2px solid var(--pri)}
+.tile{display:flex;align-items:center;justify-content:center;gap:12px;padding:26px 16px;min-height:132px}
+.tile.l{color-scheme:light;background:#fff;color:#101423}
+.tile.d{color-scheme:dark;background:#0B1020;color:#E8ECF7}
+.tile .mk{width:52px;height:52px;flex:none}
+.tile .wm{height:52px;width:auto}
+.tile .ar{font:600 26px/1 "Alexandria",sans-serif}
+.dir-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rec-tag{font-size:13px;font-weight:600;background:var(--citron);color:#101423;border-radius:4px;padding:1px 8px;white-space:nowrap}
+.fav{display:flex;align-items:flex-end;gap:12px;color:var(--mfg);font-size:13px}
+.fav span{display:grid;justify-items:center;gap:2px}
+.dir p{color:var(--mfg);font-size:15px}
+/* product screen */
+.app{border:1px solid var(--bd);border-radius:10px;overflow:hidden;display:grid;grid-template-columns:184px minmax(0,1fr);background:var(--bg);font-size:14px;line-height:1.45}
+.pv[data-scheme=light] .app,.pv[data-scheme=light] .states{color-scheme:light}
+.pv[data-scheme=dark] .app,.pv[data-scheme=dark] .states{color-scheme:dark}
+.pv .app,.pv .states{background:var(--bg);color:var(--fg)}
+.side{background:var(--surf);border-right:1px solid var(--bd);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.side .brand{display:flex;align-items:center;gap:8px;padding:2px 8px 14px;font:600 18px var(--brand)}
+.side .brand svg{width:26px;height:26px}
+.nav{display:flex;align-items:center;gap:9px;height:34px;padding:0 8px;border-radius:6px;color:var(--mfg);font-weight:500}
+.nav svg{width:16px;height:16px;flex:none}
+.nav.on{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--bd)}
+.nav .n{margin-left:auto;font-size:12.5px}
+.side .foot{margin-top:auto;padding:10px 8px 0;border-top:1px solid var(--bd);font-size:13px;color:var(--mfg)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 270px;min-height:560px}
+.list{padding:16px 18px;border-right:1px solid var(--bd)}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ph h4{font:600 22px/1.1 var(--brand);letter-spacing:-.015em;margin:0}
+.ph .c{color:var(--mfg)}
+.ph .act{margin-left:auto;display:flex;gap:8px}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.search{display:flex;align-items:center;gap:6px;height:32px;border:1px solid var(--bd);border-radius:6px;padding:0 10px;flex:1 1 180px;max-width:260px;color:var(--mfg)}
+.search svg{width:15px;height:15px;flex:none}
+.search input{border:0;background:none;font:14px var(--ui);color:var(--fg);outline:0;width:100%}
+.flt{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;font-size:13px;white-space:nowrap;background:var(--bg);color:var(--fg)}
+.flt b{font-weight:600;color:var(--accfg)}
+.flt.add{border-style:dashed;color:var(--mfg)}
+.flt svg{width:13px;height:13px}
+.scroll{overflow-x:auto}
+table.leads{width:100%;border-collapse:collapse;min-width:600px}
+.leads th{text-align:left;font-weight:500;font-size:13px;color:var(--mfg);height:32px;padding:0 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.leads td{height:46px;padding:0 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.leads tbody tr{cursor:pointer}
+.leads tbody tr:hover td{background:var(--surf)}
+.leads tr.picked td{background:var(--acc)}
+.leads .r{text-align:right}
+.co{display:flex;align-items:center;gap:8px}
+.co .fd{width:7px;height:7px;border-radius:50%;background:var(--sun);flex:none}
+.co .fd.x{background:transparent}
+.co b{font-weight:600}
+.co small{display:block;color:var(--mfg);font-size:13px}
+.sc{display:inline-flex;align-items:center;gap:8px}
+.sc .mono{font-size:13px;font-weight:600;width:3ch;text-align:right}
+.meter{display:flex;gap:2px}
+.meter i{width:5px;height:12px;border-radius:1px;background:var(--bd)}
+.hi .mono{color:var(--pri)}.hi .meter i.f{background:var(--pri)}
+.md .meter i.f{background:var(--mfg)}
+.lo .mono{color:var(--mfg)}.lo .meter i.f{background:color-mix(in oklab,var(--mfg) 45%,var(--bg))}
+.pager{display:flex;justify-content:space-between;align-items:center;color:var(--mfg);font-size:13px;padding-top:12px}
+/* detail pane */
+.det{padding:16px 16px;display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.det-h{display:flex;justify-content:space-between;gap:8px}
+.det-h h5{font:600 17px/1.2 var(--brand);margin:0}
+.det-h small{color:var(--mfg);font-size:13px}
+.big{display:grid;gap:4px}
+.big .mono{font-size:40px;font-weight:600;color:var(--pri);line-height:1}
+.big span:last-child{color:var(--mfg);font-size:13px}
+.why{font-size:14px}
+.ev h6{font-size:13px;font-weight:600;margin:0 0 6px}
+.ev a{display:block;color:var(--accfg);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;font-size:13.5px;overflow-wrap:anywhere}
+.ev blockquote{margin:3px 0 10px;padding:6px 10px;background:var(--surf);border-radius:6px;color:var(--fg);font-size:13.5px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:13.5px}
+.kv dt{color:var(--mfg)}.kv dd{margin:0}
+.det .btns{display:flex;gap:8px;margin-top:auto}
+/* atoms */
+.btn{font:600 14px var(--ui);height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;background:none;color:var(--fg);transition:background-color .12s,transform .08s}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:15px;height:15px}
+.b-pri{background:var(--pri);color:var(--prifg)}.b-pri:hover{background:color-mix(in oklab,var(--pri) 86%,#000)}
+.b-out{border-color:var(--bd);background:var(--bg)}.b-out:hover{background:var(--surf)}
+.b-gh:hover{background:var(--surf)}
+.b-des{background:var(--des);color:#fff}
+.b-sm{height:28px;font-size:13px;padding:0 10px}.b-lg{height:38px;padding:0 16px;font-size:15px}
+.b-ic{width:32px;padding:0;justify-content:center}
+.btn[disabled]{cursor:default}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin,.live{animation:none}.btn{transition:none}}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:4px;font-size:13px;font-weight:500;white-space:nowrap}
+.bdg i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-new{background:color-mix(in oklab,var(--sun) 22%,var(--bg));color:var(--fg)}.s-new i{background:var(--sun);box-shadow:0 0 0 1px color-mix(in oklab,var(--sun) 60%,var(--fg))}
+.s-qual{background:var(--acc);color:var(--accfg)}
+.s-cont{background:color-mix(in oklab,var(--warn) 13%,var(--bg));color:var(--warn)}
+.s-won{background:color-mix(in oklab,var(--ok) 13%,var(--bg));color:var(--ok)}
+.s-lost{background:color-mix(in oklab,var(--des) 11%,var(--bg));color:var(--des)}
+.s-disc{background:var(--surf);color:var(--mfg)}
+.live{animation:pl 1.4s ease-in-out infinite}
+@keyframes pl{50%{opacity:.3}}
+/* preview switch */
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:6px;padding:2px;gap:2px;margin-bottom:16px}
+.seg button{font:500 14px var(--ui);border:0;background:none;color:var(--mfg);padding:0 14px;border-radius:4px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--surf);color:var(--fg)}
+/* states */
+.states{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;border:1px solid var(--bd);border-radius:10px;padding:20px}
+.st h3{font-size:15px;margin-bottom:10px}
+.st+.st{margin-top:24px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.empty{border:1px solid var(--bd);border-radius:8px;padding:28px 20px;display:grid;justify-items:center;text-align:center;gap:8px;background:var(--surf)}
+.empty h4{font:600 17px var(--brand);margin:6px 0 0}
+.empty p{color:var(--mfg);max-width:44ch;font-size:14px}
+.stage{background:color-mix(in oklab,#0B1020 55%,var(--bg));border-radius:8px;padding:24px 16px;display:flex;justify-content:center}
+.dlg{background:var(--bg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 2px 4px rgb(11 16 32/.08),0 16px 40px -16px rgb(11 16 32/.35);width:100%;max-width:400px;padding:18px;font-size:14px}
+.dlg-h{display:flex;justify-content:space-between;gap:8px}
+.dlg h4,.drw h4{font:600 17px var(--brand);margin:0 0 2px}
+.dlg .ds,.drw .ds{color:var(--mfg);font-size:13.5px;margin-bottom:14px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--bd);border-radius:6px;margin-bottom:8px}
+.opt.on{border-color:var(--pri);background:var(--acc)}
+.opt .rd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd);flex:none;margin-top:2px}
+.opt.on .rd{border:5px solid var(--pri)}
+.opt small{display:block;color:var(--mfg);font-size:13px}
+.ft{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.phone{max-width:250px;margin:0 auto;border:1px solid var(--bd);border-radius:28px;padding:7px;background:var(--surf)}
+.scr{border-radius:22px;overflow:hidden;background:color-mix(in oklab,#0B1020 55%,var(--bg));height:380px;display:flex;flex-direction:column;justify-content:flex-end}
+.drw{background:var(--bg);border-radius:14px 14px 0 0;padding:8px 14px 14px;font-size:14px}
+.drw .hdl{width:40px;height:4px;border-radius:2px;background:var(--bd);margin:0 auto 12px}
+.drw .ft{flex-direction:column-reverse}.drw .ft .btn{width:100%;justify-content:center;height:40px}
+.cap{color:var(--mfg);font-size:13px;margin-top:8px;text-align:center}
+/* tokens */
+.tok{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.pal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;border-radius:10px;overflow:hidden}
+.pal div{padding:14px;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px}
+.pal div span{font-size:13px;opacity:.85}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.chips div{border:1px solid var(--bd);border-radius:6px;padding:8px;font-size:13px}
+.chips i{display:block;height:22px;border-radius:3px;margin-bottom:6px}
+.chips span{color:var(--mfg);display:block}
+.type-s{display:grid;gap:14px}
+.type-s .sp{border-bottom:1px solid var(--bd);padding-bottom:12px}
+.type-s .who{color:var(--mfg);font-size:13px}
+.scale{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:baseline;font-size:14px;margin-top:20px}
+.scale dt{color:var(--mfg);font-size:13px;white-space:nowrap}
+.scale dd{margin:0}
+.geo{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:20px;font-size:13px;color:var(--mfg)}
+.geo div{display:grid;justify-items:center;gap:4px}
+.geo i{display:block;width:48px;height:48px;border:1.5px solid var(--pri);background:var(--acc)}
+pre{overflow-x:auto;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:16px;font:12.5px/1.65 var(--mono);margin:12px 0 0;max-height:420px}
+details summary{cursor:pointer;font-weight:600;padding:8px 0;margin-top:20px}
+/* skills */
+.sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.sk h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sk .v{font-size:13px;font-weight:600;border-radius:4px;padding:1px 8px}
+.v.use{background:var(--acc);color:var(--accfg)}.v.later{background:var(--surf);color:var(--mfg)}
+.sk p{color:var(--mfg);font-size:15px;margin-top:6px}
+.sk code{font:12.5px var(--mono);background:var(--surf);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.list{border-right:0;border-bottom:1px solid var(--bd)}}
+@media(max-width:900px){.field .wrap,.dirs,.states,.tok,.sk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.app{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--bd);padding:8px}.side .brand{padding:0 8px 0 4px}.side .foot,.nav .n{display:none}.nav{flex:none}.ph .act{margin-left:0}}
+@media(max-width:600px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.states{padding:14px}.list{padding:14px 12px}}
+</style>
+
+<section class="band field">
+ <div class="wrap">
+  <div>
+   <div class="lock" id="heroLock"></div>
+  </div>
+  <div>
+   <h1>Lqit brand board v2</h1>
+   <p>The Jardin Majorelle gives Lqit its two colours: cobalt for everything you work with, and citron yellow for one thing only, the lead you just found.</p>
+   <div class="ask"><b>Your call:</b> pick a mark (Le carreau, Le point or Bilingue), and tell me whether you prefer this board or the first one. Then I make the full export set.</div>
+   <small>Built with frontend-design and impeccable. The first board stays at its own link for comparison.</small>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Three marks, one idea: something found</h2>
+  <p class="intro">Each mark sits on a cobalt tile, so it works as a favicon and an app icon as it is. The yellow is never decoration; it always marks the find.</p>
+  <div class="dirs" id="dirs"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--surf)">
+ <div class="wrap pv" id="pv" data-scheme="light">
+  <h2>The product at work</h2>
+  <p class="intro">One real screen, built only from shadcn components restyled through tokens: sidebar, filters in the URL, the leads table, and the evidence pane for the selected lead. Sample data.</p>
+  <div class="seg" role="group" aria-label="Thème de l’aperçu"><button id="t-l" aria-pressed="true">Light</button><button id="t-d" aria-pressed="false">Dark</button></div>
+  <div class="app">
+   <aside class="side" id="side"></aside>
+   <div class="main">
+    <div class="list">
+     <div class="ph"><h4>Leads</h4><span class="c tnum">128 au total</span>
+      <div class="act"><button class="btn b-out" id="openExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exporter</button><button class="btn b-pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouvelle recherche</button></div></div>
+     <div class="tbar">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Rechercher une entreprise" aria-label="Rechercher une entreprise"></label>
+      <span class="flt">Score min. <b class="tnum">70</b></span><span class="flt">Statut <b>Nouveau, Qualifié</b></span><span class="flt add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ville</span>
+     </div>
+     <div class="scroll"><table class="leads"><thead><tr><th>Entreprise</th><th>Ville</th><th>Score</th><th>Statut</th><th>Source</th><th class="r">Ajouté</th></tr></thead><tbody id="rows"></tbody></table></div>
+     <div class="pager"><span class="tnum" id="shown"></span><span class="row"><button class="btn b-out b-sm" disabled>Précédent</button><button class="btn b-out b-sm">Suivant</button></span></div>
+    </div>
+    <aside class="det" id="det" aria-live="polite"></aside>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap pv" id="pv2" data-scheme="light">
+  <h2>States and pieces</h2>
+  <p class="intro">The ResponsiveDialog is kept for short, focused choices such as an export. Launching a search gets its own page, since it is the main task and not an interruption.</p>
+  <div class="states">
+   <div>
+    <div class="st"><h3>ResponsiveDialog: dialog from 768px, drawer below</h3>
+     <div class="stage"><div class="dlg" id="dlgA"></div></div></div>
+    <div class="st"><h3>Empty state</h3>
+     <div class="empty"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" id="emptyMk"></svg>
+      <h4>Aucun lead pour l’instant</h4>
+      <p>Lancez une première recherche. Lqit parcourt Google Places et les sites des entreprises, puis note chaque lead selon votre profil client idéal.</p>
+      <div class="row" style="justify-content:center;margin-top:6px"><button class="btn b-pri">Lancer une recherche</button><button class="btn b-gh">Voir le compte démo</button></div></div></div>
+   </div>
+   <div>
+    <div class="st"><h3>Mobile drawer</h3><div class="phone"><div class="scr"><div class="drw" id="dlgB"><div class="hdl"></div></div></div></div><div class="cap">Same content, thumb-reachable actions</div></div>
+    <div class="st"><h3>Buttons</h3>
+     <div class="row"><button class="btn b-pri">Lancer la recherche</button><button class="btn b-out">Exporter</button><button class="btn b-gh">Modifier</button><button class="btn b-des">Supprimer le lead</button></div>
+     <div class="row" style="margin-top:8px"><button class="btn b-pri" disabled><span class="spin"></span>Recherche en cours</button><button class="btn b-out b-ic" aria-label="Plus d’actions"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button class="btn b-pri b-sm">Petit</button><button class="btn b-pri b-lg">Grand</button></div></div>
+    <div class="st"><h3>Lead status</h3>
+     <div class="row"><span class="bdg s-new"><i></i>Nouveau</span><span class="bdg s-qual"><i></i>Qualifié</span><span class="bdg s-cont"><i></i>Contacté</span><span class="bdg s-won"><i></i>Gagné</span><span class="bdg s-lost"><i></i>Perdu</span><span class="bdg s-disc"><i></i>Écarté</span></div></div>
+    <div class="st"><h3>Search run status</h3>
+     <div class="row"><span class="bdg s-disc">En attente</span><span class="bdg s-qual"><i class="live"></i>En cours, <span class="tnum">12 sur 25</span></span><span class="bdg s-won">Terminée</span><span class="bdg s-lost">Échec</span><span class="bdg s-disc">Annulée</span></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--surf)">
+ <div class="wrap">
+  <h2>Colour, type and shape</h2>
+  <p class="intro">Inside the product the colour is restrained: neutrals tinted toward cobalt, one working accent, and yellow kept for new finds. Light leads, because Lqit is used at a desk in daylight.</p>
+  <div class="tok">
+   <div>
+    <div class="pal">
+     <div style="background:#1F45D6;color:#fff">Cobalt, primary<span>#1F45D6, white text 7.3:1</span></div>
+     <div style="background:#F4C430;color:#101423">Citron, the find<span>#F4C430, fills only, never text</span></div>
+     <div style="background:#101423;color:#E8ECF7">Ink<span>#101423, cobalt-tinted</span></div>
+     <div style="background:#F4F6FB;color:#101423">Surface<span>#F4F6FB</span></div>
+    </div>
+    <div class="chips" id="chips"></div>
+   </div>
+   <div class="type-s">
+    <div class="sp"><div style="font:600 clamp(28px,3vw,38px)/1.1 var(--brand);letter-spacing:-.02em">Vos prochains clients, trouvés. <span style="color:var(--mfg)">لقيت</span></div><div class="who">Alexandria 600 for brand moments and page titles. One family covers Latin and Arabic.</div></div>
+    <div class="sp"><div style="font-size:16px">Lqit a visité 38 sites et retenu 25 entreprises à Casablanca.</div><div class="who">Hanken Grotesk 400 to 600 for all UI text, with tabular figures in columns.</div></div>
+    <div class="sp"><div class="mono" style="font-size:30px;font-weight:600;color:var(--pri)">92 <span style="color:var(--fg)">74</span> <span style="color:var(--mfg)">31</span></div><div class="who">Martian Mono for scores and key figures only, never for labels or domains.</div></div>
+    <dl class="scale"><dt>Page title</dt><dd style="font:600 24px var(--brand)">Leads</dd><dt>Section</dt><dd style="font-size:17px;font-weight:600">Cliniques dentaires, Casablanca</dd><dt>Body</dt><dd>14px in the app, 16px on the site</dd><dt>Meta</dt><dd style="font-size:13px;color:var(--mfg)">Ajouté il y a 2 h, via Google Places</dd></dl>
+    <div class="geo"><div><i style="border-radius:4px"></i>4px small</div><div><i style="border-radius:6px"></i>6px controls</div><div><i style="border-radius:10px"></i>10px panels</div><div><i style="border-radius:0;box-shadow:0 2px 4px rgb(11 16 32/.08),0 16px 40px -16px rgb(11 16 32/.35);border-color:var(--bd);background:var(--bg)"></i>Shadow: floating only</div></div>
+   </div>
+  </div>
+  <details><summary>globals.css tokens for shadcn and Tailwind v4</summary><pre id="css"></pre></details>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>The three skills, and which ones to keep</h2>
+  <p class="intro">I read all three from their sources before using anything. They are compatible in pairs, not all at once.</p>
+  <div class="sk">
+   <div><h3>frontend-design <span class="v use">Use</span></h3><p>Anthropic’s skill. Short guidance on picking a direction from the subject, a plan-then-critique pass, and a list of generated-design tells. No scripts. It shaped this board’s plan and the cuts from v1.</p></div>
+   <div><h3>impeccable <span class="v use">Use</span></h3><p>The most useful for the app: it separates product UI (dense, consistent, restrained) from marketing pages, and has commands for design systems and audits. Its installer also adds hooks and downloads a native binary, so I read its guidance directly instead of running it here.</p></div>
+   <div><h3>design-taste-frontend <span class="v later">Landing page only</span></h3><p>Built for marketing sites: one section per screen, photographs, hero entrance, a gate script that runs on every stop. Good for the Lqit site later; wrong for a dense app, and its rules fight impeccable’s on the same project.</p></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const COB='#1F45D6',CIT='#F4C430';
+const WM=(ink)=>`<svg class="wm" viewBox="0 0 144 112" fill="none" stroke="${ink}" stroke-width="12" role="img" aria-label="lqit"><path d="M10 12V85"/><circle cx="52" cy="60" r="19"/><path d="M71 35V108M95 35V85M124 20V85M112 41H138"/><circle cx="95" cy="17" r="8" fill="${CIT}" stroke="none"/></svg>`;
+const cells=(found)=>{let s='';for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=10+c*16,y=10+r*16,f=r*3+c==found;s+=`<rect x="${x}" y="${y}" width="12" height="12" rx="1.5" fill="${f?CIT:'#fff'}" fill-opacity="${f?1:.32}"/>`}return s};
+const MK={
+ carreau:(sz)=>`<svg class="mk" ${sz?`width="${sz}" height="${sz}"`:''} viewBox="0 0 64 64" role="img" aria-label="Lqit"><rect width="64" height="64" rx="12" fill="${COB}"/>${cells(5)}</svg>`,
+ point:(sz)=>`<svg class="mk" ${sz?`width="${sz}" height="${sz}"`:''} viewBox="0 0 64 64" role="img" aria-label="Lqit"><rect width="64" height="64" rx="12" fill="${COB}"/><rect x="27" y="29" width="10" height="24" fill="#fff"/><circle cx="32" cy="17" r="7" fill="${CIT}"/></svg>`,
+ bilingue:(sz)=>`<svg class="mk" ${sz?`width="${sz}" height="${sz}"`:''} viewBox="0 0 64 64" role="img" aria-label="Lqit"><rect width="64" height="64" rx="12" fill="${COB}"/><text x="32" y="44" text-anchor="middle" font-family="Alexandria" font-weight="700" font-size="34" fill="#fff">ق</text><circle cx="45" cy="15" r="5" fill="${CIT}"/></svg>`};
+const D=[
+ {k:'carreau',n:'Le carreau',rec:1,p:'A grid of nine tiles with one found. It reads as zellige without copying a pattern, and it is the product in one picture: many businesses, one good lead. The grid also gives the UI a loading and empty-state motif.'},
+ {k:'point',n:'Le point',p:'The first board’s favourite, now with the yellow dot. The mark is the i of the wordmark, so the two always agree. Simple and strong at 16px, but less specific to Morocco.'},
+ {k:'bilingue',n:'Bilingue',p:'The Arabic letter qaf from لقيت, with the find as a yellow point. It says where Lqit comes from most clearly, but French-speaking visitors may not read it, and the letter needs redrawing by hand before export.'}];
+const tile=(d,c)=>`<div class="tile ${c}">${MK[d.k]()}${WM(c=='l'?'#101423':'#E8ECF7')}</div>`;
+document.getElementById('dirs').innerHTML=D.map(d=>`<article class="dir${d.rec?' rec':''}"><div class="dir-h"><h3>${d.n}</h3>${d.rec?'<span class="rec-tag">Recommended</span>':''}</div><div class="pair">${tile(d,'l')}${tile(d,'d')}</div><div class="fav">${[16,24,32,48].map(s=>`<span>${MK[d.k](s)}${s}px</span>`).join('')}</div><p>${d.p}</p></article>`).join('');
+document.getElementById('heroLock').innerHTML=MK.carreau()+WM('#fff')+'<span class="ar">لقيت</span>';
+document.getElementById('emptyMk').outerHTML=`<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map(i=>`<rect x="${10+i%3*16}" y="${10+Math.floor(i/3)*16}" width="12" height="12" rx="1.5" fill="none" stroke="var(--mfg)" stroke-opacity=".5" stroke-dasharray="3 2"/>`).join('')}</svg>`;
+
+const ic={leads:'<path d="M4 6h16M4 12h16M4 18h10"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',icp:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',biz:'<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/>'};
+const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+document.getElementById('side').innerHTML=`<div class="brand">${MK.carreau()}Lqit</div>
+<a class="nav on">${svg(ic.leads)}Leads<span class="n tnum">128</span></a><a class="nav">${svg(ic.search)}Recherches<span class="n tnum">6</span></a><a class="nav">${svg(ic.icp)}Profils clients<span class="n tnum">3</span></a><a class="nav">${svg(ic.biz)}Mon entreprise</a>
+<div class="foot">Compte démo<br>Recherches restantes : <span class="tnum">2</span></div>`;
+
+const R=[
+ {n:'Clinique Dentaire Al Amal',d:'clinique-alamal.ma',v:'Casablanca',s:92,st:['s-qual','Qualifié'],src:'Google Places',t:'il y a 2 h',f:0,why:'Centre dentaire de 3 fauteuils à Maârif, prise de rendez-vous en ligne, aucun outil de relance patient visible.',ev:[['clinique-alamal.ma/rendez-vous','« Prenez rendez-vous en ligne 7j/7 »'],['Fiche Google Places','4,7 sur 5, 312 avis, ouvert le samedi']],tel:'05 22 00 00 00',role:'Dr Salma Idrissi, directrice'},
+ {n:'Centre Dentaire Anfa Smile',d:'anfasmile.ma',v:'Casablanca',s:87,st:['s-new','Nouveau'],src:'Site web',t:'il y a 2 h',f:1,why:'Implantologie et orthodontie, deux sites à Casablanca, recrute une assistante : activité en croissance.',ev:[['anfasmile.ma/equipe','« Nous recrutons une assistante dentaire »'],['anfasmile.ma','Deux cabinets : Anfa et Bourgogne']],tel:'05 22 00 00 01',role:'Accueil'},
+ {n:'Cabinet Dr Bennani',d:'dr-bennani.ma',v:'Rabat',s:74,st:['s-new','Nouveau'],src:'Google Places',t:'il y a 3 h',f:1,why:'Orthodontiste à Agdal, site sans formulaire de contact : marge claire sur la prise de rendez-vous.',ev:[['dr-bennani.ma','Pas de formulaire, téléphone seulement']],tel:'05 37 00 00 02',role:'Dr Omar Bennani'},
+ {n:'Polyclinique Ennour',d:'polyclinique-ennour.ma',v:'Tanger',s:58,st:['s-cont','Contacté'],src:'Google Places',t:'hier',f:0,why:'Clinique générale, le dentaire n’est qu’un service parmi huit.',ev:[['polyclinique-ennour.ma/services','8 services, dont dentaire']],tel:'05 39 00 00 03',role:'Direction'},
+ {n:'Dentaire Atlas Marrakech',d:'atlasdentaire.ma',v:'Marrakech',s:31,st:['s-disc','Écarté'],src:'Site web',t:'28 nov.',f:0,why:'Hors de la zone cible et un seul praticien.',ev:[['atlasdentaire.ma','Un praticien, Guéliz']],tel:'05 24 00 00 04',role:'Dr Karim Alaoui'}];
+const band=v=>v>=70?'hi':v>=40?'md':'lo';
+const meter=v=>`<span class="meter">${[...Array(10)].map((_,i)=>`<i class="${i<Math.round(v/10)?'f':''}"></i>`).join('')}</span>`;
+let pick=0;
+const draw=()=>{
+ const q=(document.getElementById('q').value||'').toLowerCase();
+ const L=R.map((r,i)=>[r,i]).filter(([r])=>!q||r.n.toLowerCase().includes(q)||r.v.toLowerCase().includes(q));
+ document.getElementById('rows').innerHTML=L.map(([r,i])=>`<tr data-i="${i}" class="${i==pick?'picked':''}" tabindex="0"><td><div class="co"><span class="fd ${r.f?'':'x'}" title="${r.f?'Nouveau depuis votre dernière visite':''}"></span><div><b>${r.n}</b><small>${r.d}</small></div></div></td><td>${r.v}</td><td><span class="sc ${band(r.s)}"><span class="mono">${r.s}</span>${meter(r.s)}</span></td><td><span class="bdg ${r.st[0]}"><i></i>${r.st[1]}</span></td><td>${r.src}</td><td class="r tnum" style="color:var(--mfg)">${r.t}</td></tr>`).join('')||`<tr><td colspan="6" style="color:var(--mfg)">Aucune entreprise ne correspond à « ${q.replace(/[&<>"']/g,'')} ».</td></tr>`;
+ document.getElementById('shown').textContent=`${L.length} affichés sur 128`;
+ const r=R[pick];
+ document.getElementById('det').innerHTML=`<div class="det-h"><div><h5>${r.n}</h5><small>${r.v}, via ${r.src}</small></div><button class="btn b-gh b-ic" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="big ${band(r.s)}"><span class="mono">${r.s}</span><span>sur 100 pour « Cliniques dentaires, Casablanca »</span></div>
+ <p class="why">${r.why}</p>
+ <div class="ev"><h6>Ce que Lqit a lu</h6>${r.ev.map(e=>`<a>${e[0]}</a><blockquote>${e[1]}</blockquote>`).join('')}</div>
+ <dl class="kv"><dt>Contact</dt><dd>${r.role}</dd><dt>Téléphone</dt><dd class="tnum">${r.tel}</dd><dt>Statut</dt><dd><span class="bdg ${r.st[0]}"><i></i>${r.st[1]}</span></dd></dl>
+ <div class="btns"><button class="btn b-pri">Marquer qualifié</button><button class="btn b-out">Écarter</button></div>`;
+};
+document.getElementById('rows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr){pick=+tr.dataset.i;draw()}});
+document.getElementById('rows').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-i]');if(tr&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick=+tr.dataset.i;draw()}});
+document.getElementById('q').addEventListener('input',draw);
+draw();
+
+const form=`<div class="dlg-h"><div><h4>Exporter les leads</h4><p class="ds">Un fichier CSV, lisible dans Excel et Google Sheets.</p></div></div>
+<div class="opt on"><span class="rd"></span><div>Les leads filtrés<small><span class="tnum">5</span> leads, score 70 et plus, nouveaux ou qualifiés</small></div></div>
+<div class="opt"><span class="rd"></span><div>Tous les leads<small><span class="tnum">128</span> leads, toutes recherches confondues</small></div></div>
+<div class="ft"><button class="btn b-out">Annuler</button><button class="btn b-pri">Exporter 5 leads</button></div>`;
+document.getElementById('dlgA').innerHTML=form;
+document.getElementById('dlgB').insertAdjacentHTML('beforeend',form);
+
+const C=[['Muted text','#596079','#97A0BC'],['Border','#E1E5EF','#252D49'],['Accent tint','#E9EEFD','#1A2550'],['Success','#0A7A4B','#4CC98E'],['Warning','#A15C07','#E9A23B'],['Destructive','#C8322B','#F27A70'],['Dark ground','#0B1020','#0B1020'],['Dark cobalt','#7C9BFF','#7C9BFF']];
+document.getElementById('chips').innerHTML=C.map(c=>`<div><i style="background:linear-gradient(90deg,${c[1]} 50%,${c[2]} 50%)"></i>${c[0]}<span>${c[1]}${c[1]!=c[2]?' / '+c[2]:''}</span></div>`).join('');
+
+const sw=(m)=>['pv','pv2'].forEach(id=>document.getElementById(id).dataset.scheme=m);
+const bl=document.getElementById('t-l'),bd=document.getElementById('t-d');
+const set=m=>{sw(m);bl.setAttribute('aria-pressed',m=='light');bd.setAttribute('aria-pressed',m=='dark')};
+bl.onclick=()=>set('light');bd.onclick=()=>set('dark');
+try{const t=document.documentElement.dataset.theme;if(t=='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))set('dark')}catch(e){}
+
+document.getElementById('css').textContent=`@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.375rem;                            /* 6px controls */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.195 0.031 271.9);        /* ink #101423 */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.195 0.031 271.9);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.195 0.031 271.9);
+  --primary: oklch(0.471 0.224 265.8);           /* cobalt #1F45D6 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.973 0.007 268.5);
+  --secondary-foreground: oklch(0.195 0.031 271.9);
+  --muted: oklch(0.973 0.007 268.5);
+  --muted-foreground: oklch(0.493 0.041 272.6);
+  --accent: oklch(0.95 0.021 271.2);
+  --accent-foreground: oklch(0.397 0.185 265.5);
+  --found: oklch(0.84 0.16 89.2);                /* citron #F4C430, fills only */
+  --destructive: oklch(0.551 0.188 27.9);
+  --success: oklch(0.511 0.118 157.6);
+  --warning: oklch(0.543 0.123 61.8);
+  --border: oklch(0.922 0.014 268.5);
+  --input: oklch(0.922 0.014 268.5);
+  --ring: oklch(0.471 0.224 265.8);
+  --sidebar: oklch(0.973 0.007 268.5);
+}
+
+.dark {
+  --background: oklch(0.177 0.034 269.6);
+  --foreground: oklch(0.943 0.015 270);
+  --card: oklch(0.206 0.041 269.9);
+  --card-foreground: oklch(0.943 0.015 270);
+  --popover: oklch(0.206 0.041 269.9);
+  --popover-foreground: oklch(0.943 0.015 270);
+  --primary: oklch(0.71 0.15 269.3);
+  --primary-foreground: oklch(0.177 0.034 269.6);
+  --secondary: oklch(0.224 0.044 271);
+  --secondary-foreground: oklch(0.943 0.015 270);
+  --muted: oklch(0.224 0.044 271);
+  --muted-foreground: oklch(0.708 0.042 271.2);
+  --accent: oklch(0.281 0.08 269.8);
+  --accent-foreground: oklch(0.863 0.067 272.8);
+  --found: oklch(0.866 0.152 91.8);
+  --destructive: oklch(0.715 0.149 26.4);
+  --success: oklch(0.751 0.141 159.4);
+  --warning: oklch(0.764 0.142 72.2);
+  --border: oklch(0.304 0.052 270.9);
+  --input: oklch(0.304 0.052 270.9);
+  --ring: oklch(0.71 0.15 269.3);
+  --sidebar: oklch(0.224 0.044 271);
+}
+
+@theme inline {
+  --font-brand: var(--font-alexandria);          /* next/font/google */
+  --font-sans: var(--font-hanken-grotesk);
+  --font-mono: var(--font-martian-mono);         /* scores and key figures only */
+  --radius-sm: calc(var(--radius) - 2px);        /* 4px */
+  --radius-md: var(--radius);                    /* 6px */
+  --radius-lg: calc(var(--radius) + 4px);        /* 10px panels, dialog */
+  --shadow-float: 0 2px 4px rgb(11 16 32 / .08), 0 16px 40px -16px rgb(11 16 32 / .35);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-found: var(--found);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground font-sans text-sm; caret-color: var(--primary); }
+  ::selection { background: var(--found); color: oklch(0.195 0.031 271.9); }
+  table { font-variant-numeric: tabular-nums; }
+}`;
+}
+</script>
