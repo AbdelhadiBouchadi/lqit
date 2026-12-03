@@ -17,6 +17,10 @@ A visitor clicks «Explorer la démo, sans compte» and lands in a complete, bel
 
 **Context7 checks:** Trigger.dev 4 `schedules.task` (cron, timezone) and the free plan's schedule limit (if schedules need a paid plan, stop and say so); Better Auth `signIn.email` from the client.
 
+**Built in `01-design-system`, use as is** (`docs/06-ui.md` §9): confirmations through `useConfirm` (`if (await confirm()) …`) and every modal through `ResponsiveDialog`; lists through the shared `DataTable` (TanStack Table **v9**, row selection only: sorting, filtering and paging stay server-side in the URL); `PageHeader`, `EmptyState`/`ErrorState`/`LoadingState`, `ScoreBadge`, `FoundMarker`, `Stat`, `RelativeTime`, `OsmAttribution`, `CommandSelect`. Don't rebuild any of them.
+
+**Shell for this branch:** the demo banner goes in `SiteHeader`'s banner slot; `nav-quota` gets a demo variant («Démo» badge) through its props. No new route, so no breadcrumb page.
+
 ## 3. Demo identity
 
 - `src/lib/demo.ts` (server-only): `isDemoUser(user) = user.email === env.DEMO_ACCOUNT_EMAIL`. No `isDemo` column, no role (declared choice: one env value, nothing to migrate).

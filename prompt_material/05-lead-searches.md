@@ -18,6 +18,10 @@ The core of Lqit. From a profil cible, the user launches a search; a Trigger.dev
 
 **Context7 / installed-docs checks:** Overpass QL (`around`, `nwr`, regex values, `out center tags`, `[timeout]`, `[maxsize]`) and the Overpass usage policy; Trigger.dev 4 `schemaTask`, `queue({ concurrencyLimit })`, `metadata.set/append/increment`, `runs.cancel`, `auth.createPublicToken` scoped to one run, `useRealtimeRun` options (`skipColumns`, `onComplete`), machine presets; AI SDK 7 `Output.array`/`Output.object` with arrays; Drizzle `onConflictDoNothing` with a partial unique index target; `date_trunc` with `AT TIME ZONE 'Africa/Casablanca'`.
 
+**Built in `01-design-system`, use as is** (`docs/06-ui.md` §9): confirmations through `useConfirm` (`if (await confirm()) …`) and every modal through `ResponsiveDialog`; lists through the shared `DataTable` (TanStack Table **v9**, row selection only: sorting, filtering and paging stay server-side in the URL); `PageHeader`, `EmptyState`/`ErrorState`/`LoadingState`, `ScoreBadge`, `FoundMarker`, `Stat`, `RelativeTime`, `OsmAttribution`, `CommandSelect`. Don't rebuild any of them.
+
+**Shell and routes for this branch:** pass `usageToday` to the `nav-quota` props and `counts.searches` to «Recherches». Add `@breadcrumb/recherches/nouvelle/page.tsx` and `@breadcrumb/recherches/[searchId]/page.tsx` (client name crumb), and **remove `/recherches/nouvelle` from `UNBUILT_ROUTES`**. **Move the run status labels** from `system.*` in `fr.json` into `searches.status.*` and point the `/systeme` samples and badges at the new keys. The «+ Nouvelle recherche» action on `/recherches` is the `PageHeader` action in the content area (as in `searches-list.png`), not in the site header, which stays trigger + breadcrumb only.
+
 ## 3. Data model
 
 `lead_searches`:

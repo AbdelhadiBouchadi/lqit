@@ -20,7 +20,7 @@ import {
 
 import { NavMain } from "./nav-main";
 import { NavQuota } from "./nav-quota";
-import { NavUser } from "./nav-user";
+import { SessionNavUser } from "./session-nav-user";
 
 type Props = ComponentProps<typeof Sidebar> & {
   /** The user's company, under «Lqit» (wired in 03-business-profile; not rendered until then). */
@@ -28,13 +28,10 @@ type Props = ComponentProps<typeof Sidebar> & {
   counts?: ComponentProps<typeof NavMain>["counts"];
   /** Today's searches (wired in 05-lead-searches; hidden until then). */
   quota?: ComponentProps<typeof NavQuota>;
-  /** The signed-in user (wired in 02-auth; hidden until then). */
-  user?: ComponentProps<typeof NavUser>["user"];
-  onSignOut?: () => void;
 };
 
 /** The Lqit sidebar (shell-desktop.png): lockup, «Nouvelle recherche», the two nav groups, quota and account. */
-export const AppSidebar = ({ companyName, counts, quota, user, onSignOut, ...props }: Props) => {
+export const AppSidebar = ({ companyName, counts, quota, ...props }: Props) => {
   const t = useTranslations();
   const { isMobile, setOpenMobile, state } = useSidebar();
   const showTooltip = state === "collapsed" && !isMobile;
@@ -75,12 +72,11 @@ export const AppSidebar = ({ companyName, counts, quota, user, onSignOut, ...pro
         <NavMain counts={counts} />
       </SidebarContent>
 
-      {quota || user ? (
-        <SidebarFooter className="gap-2 group-data-[collapsible=icon]:px-0">
-          {quota ? <NavQuota {...quota} /> : null}
-          {user ? <NavUser user={user} onSignOut={onSignOut} /> : null}
-        </SidebarFooter>
-      ) : null}
+      {/* The account row is always there: every (dashboard) page requires a session (02-auth). */}
+      <SidebarFooter className="gap-2 group-data-[collapsible=icon]:px-0">
+        {quota ? <NavQuota {...quota} /> : null}
+        <SessionNavUser />
+      </SidebarFooter>
 
       <SidebarRail aria-label={t("common.a11y.toggleSidebar")} title={t("common.a11y.toggleSidebar")} />
     </Sidebar>

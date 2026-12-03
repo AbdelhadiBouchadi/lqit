@@ -14,6 +14,10 @@ export const env = createEnv({
     DATABASE_URL_UNPOOLED: z.url(),
     /** Trigger.dev secret key (tr_dev_… locally, tr_prod_… on Vercel). */
     TRIGGER_SECRET_KEY: z.string().startsWith("tr_"),
+    /** Signs Better Auth's session cookies (`openssl rand -base64 32`). Rotating it signs every user out. */
+    BETTER_AUTH_SECRET: z.string().min(32),
+    /** Better Auth's base URL: http://localhost:3000 locally, the *.vercel.app URL on Vercel. */
+    BETTER_AUTH_URL: z.url(),
   },
   client: {
     /** Public base URL: http://localhost:3000 locally, the *.vercel.app URL in production. */

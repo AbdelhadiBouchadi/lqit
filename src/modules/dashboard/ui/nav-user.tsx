@@ -14,22 +14,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
 
+import { getInitials } from "../lib/get-initials";
 import { ThemeMenu } from "./theme-menu";
 
 interface Props {
   user: { name: string; email: string };
-  /** Wired to `useSignOut()` in 02-auth. Sign-out lives only here (docs/06-ui.md §8). */
+  /** `useSignOut().signOut` (SessionNavUser). Sign-out lives only here (docs/06-ui.md §8). */
   onSignOut?: () => void;
+  /** `useSignOut().isSigningOut`: the item shows a spinner and ignores clicks until the page changes. */
+  isSigningOut?: boolean;
 }
-
-/** «Salma Bennani» → «SB»: first letters of the first and last words. */
-const getInitials = (name: string) => {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase();
-};
 
 const UserIdentity = ({ user }: Pick<Props, "user">) => (
   <>
@@ -46,7 +42,7 @@ const UserIdentity = ({ user }: Pick<Props, "user">) => (
 );
 
 /** The account row at the bottom of the sidebar: initials, name, e-mail, and the menu with «Thème» and «Se déconnecter». */
-export const NavUser = ({ user, onSignOut }: Props) => {
+export const NavUser = ({ user, onSignOut, isSigningOut = false }: Props) => {
   const t = useTranslations("dashboard.user");
   const { isMobile } = useSidebar();
 
@@ -75,8 +71,8 @@ export const NavUser = ({ user, onSignOut }: Props) => {
             <DropdownMenuSeparator />
             <ThemeMenu />
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onSignOut}>
-              <LogOutIcon aria-hidden />
+            <DropdownMenuItem onClick={onSignOut} disabled={isSigningOut}>
+              {isSigningOut ? <Spinner aria-hidden /> : <LogOutIcon aria-hidden />}
               {t("signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>

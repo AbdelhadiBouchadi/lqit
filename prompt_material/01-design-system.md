@@ -20,7 +20,7 @@ Turn the approved brand and screens into code: the Lqit theme on shadcn (Base UI
 - **This branch's references:** `prompt_material/01-design-system/` — the PNGs and `screens.md`.
 - `brand/README.md`, `brand/tokens/globals.css`, `brand/tokens/fonts.ts`.
 
-**Context7 / installed-docs checks required before writing each part** (state in your reply which you checked): shadcn 4 CLI `add` with the Base UI registry and `base-nova` (`sidebar`, `dashboard-01` block), Base UI `Drawer`, `Dialog`, `Menu`, `Select`, `Combobox`/`Popover`, `Tooltip` (provider), Tailwind v4 `@theme inline` and `@custom-variant dark`, `next/font/google` variable fonts, TanStack Table v8 (row selection, `getRowId`), `sonner` (actions on toasts), Next.js 16 parallel routes (`@slot` + `default.tsx`), `next-intl` 4 `useFormatter` relative time.
+**Context7 / installed-docs checks required before writing each part** (state in your reply which you checked): shadcn 4 CLI `add` with the Base UI registry and `base-nova` (`sidebar`, `dashboard-01` block), Base UI `Drawer`, `Dialog`, `Menu`, `Select`, `Combobox`/`Popover`, `Tooltip` (provider), Tailwind v4 `@theme inline` and `@custom-variant dark`, `next/font/google` variable fonts, TanStack Table v9 (row selection, `getRowId`), `sonner` (actions on toasts), Next.js 16 parallel routes (`@slot` + `default.tsx`), `next-intl` 4 `useFormatter` relative time.
 
 ## 3. Tokens and fonts
 

@@ -1,22 +1,18 @@
 import 'server-only';
 
 import { initTRPC, TRPCError } from '@trpc/server';
-import { headers } from 'next/headers';
 import { cache } from 'react';
 import superjson from 'superjson';
 import z, { ZodError } from 'zod';
 
-// import { auth } from "@/lib/auth";   ← from branch 02-auth
+import { getSession } from '@/lib/auth';
 
-/** The session slot. 02-auth replaces this with Better Auth's session type. */
-type Session = { user: { id: string } };
-
-/** Built once per request; cache() dedupes it across the RSC render and the HTTP handler. */
+/**
+ * Built once per request; cache() dedupes it across the RSC render and the HTTP handler. The session is Better Auth's
+ * (validated against the database, never the cookie alone): tier 3 of docs/02-auth.md §3, the authoritative one.
+ */
 export const createTRPCContext = cache(async () => {
-  const requestHeaders = await headers();
-  // 02-auth: const session = await auth.api.getSession({ headers: requestHeaders });
-  const session = null as Session | null;
-  void requestHeaders;
+  const session = await getSession();
   return { session };
 });
 
