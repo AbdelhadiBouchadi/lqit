@@ -27,6 +27,7 @@ export const auth = betterAuth({
 });
 ```
 
+- **Read the session through `getSession()`**, exported by `src/lib/auth.ts` next to `auth`: `cache(async () => auth.api.getSession({ headers: await headers() }))`. The `(auth)` layout, the pages and the tRPC context all call it, and `cache()` makes it one database lookup per request however many of them run (added in `02-auth`).
 - Better Auth's tables (`user`, `session`, `account`, `verification`) go in `schema.ts` through its CLI (`pnpm dlx auth@<pinned> generate`), then **a normal Drizzle migration**. The CLI never migrates the database itself.
 - No `role`, no `isActive`, no `disableSignUp`, no session `databaseHooks`: those are DentaFlow's staff-only rules. If a user field is ever added, it's a column in `schema.ts` + a migration, `input: false` if the user must not set it, and the client then needs `inferAdditionalFields<typeof auth>()`.
 - No organization, multi-session or billing plugins.
@@ -125,12 +126,16 @@ export const config = {
 
 ```
 src/modules/auth/
-├── constants.ts          AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH, AUTH_SUCCESS_REDIRECT, AUTH_SIGN_OUT_REDIRECT, AUTH_ERROR_MESSAGE_KEYS
+├── constants.ts          AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH, AUTH_SUCCESS_REDIRECT, AUTH_SIGN_UP_REDIRECT, AUTH_SIGN_OUT_REDIRECT,
+│                         PASSWORD_MIN/MAX_LENGTH, NAME_MAX_LENGTH, AUTH_ERROR_MESSAGE_KEYS. Pure: proxy.ts imports it
 ├── errors.ts             getAuthErrorMessageKey(code, status) — pure, unit-tested
 ├── schemas.ts            signInSchema, signUpSchema (+ SignInValues, SignUpValues)
 ├── hooks/use-sign-out.ts the one sign-out path
 └── ui/
-    ├── auth-shell.tsx    Server Component: lockup, centred column, footer line
+    ├── auth-shell.tsx        Server Component: lockup, form column, footer line, brand panel (split screen)
+    ├── auth-brand-panel.tsx  Server Component: the cobalt panel, a `.light` island, hidden under 1024px
+    ├── auth-form-alert.tsx   the inline error slot above the submit button
+    ├── auth-switch-link.tsx  «Pas encore de compte ? Créer un compte» / «Déjà un compte ? Se connecter»
     ├── password-field.tsx
     ├── sign-in-form.tsx  "use client"
     ├── sign-up-form.tsx  "use client"
@@ -143,16 +148,11 @@ src/modules/auth/
 
 ```tsx
 // src/app/(auth)/layout.tsx
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { AUTH_SUCCESS_REDIRECT } from "@/modules/auth/constants";
 import AuthShell from "@/modules/auth/ui/auth-shell";
-
-interface Props {
-  children: React.ReactNode;
-}
 
 /**
  * Tier 2a (§3): proxy.ts only sees cookie presence and can't tell a valid
@@ -160,8 +160,8 @@ interface Props {
  * happens here, where getSession is authoritative. One call covers every
  * (auth) route.
  */
-const AuthLayout = async ({ children }: Props) => {
-  const session = await auth.api.getSession({ headers: await headers() });
+const AuthLayout = async ({ children }: LayoutProps<"/">) => {
+  const session = await getSession();
   if (session) redirect(AUTH_SUCCESS_REDIRECT);
 
   return <AuthShell>{children}</AuthShell>;
@@ -283,7 +283,7 @@ One hook, `modules/auth/hooks/use-sign-out.ts`, used by every «Se déconnecter�
 
 - returns `{ signOut, isSigningOut }`;
 - ignores a second call while one is in flight (a menu item can fire twice);
-- `authClient.signOut({ fetchOptions: { onSuccess, onError } })`: on success, toast `auth.signOut.success`, `router.push(AUTH_SIGN_OUT_REDIRECT)`, `router.refresh()`, and **never** clears `isSigningOut` (the button keeps spinning during navigation); on error, clear it and toast the mapped key;
+- `authClient.signOut({ fetchOptions: { onSuccess, onError } })`: on success, `queryClient.clear()` (the next account on this browser must not see this one's cached queries), `router.replace(AUTH_SIGN_OUT_REDIRECT)` (a client navigation, so the toast survives; **no** `router.refresh()`, which cancels the navigation in Next 16.4, and `/connexion` is dynamic anyway), toast `auth.signOut.success`, and **never** clear `isSigningOut` (the item keeps spinning during navigation); on error, clear it and toast the mapped key;
 - `try/catch` around it: a rejection means a network failure ⇒ clear the flag, toast `auth.errors.network`.
 
 ## 6. Demo account (branch `07-demo-and-limits`)
