@@ -18,6 +18,10 @@ A new user pastes their website; a Trigger.dev task reads up to 5 public pages a
 
 **Context7 / installed-docs checks:** AI SDK 7 `generateText` + `Output.object` and the mock model in `ai/test` (`node_modules/ai/docs/`); `@ai-sdk/google`, `@ai-sdk/groq`, `@openrouter/ai-sdk-provider` structured-output support for each model you put in the chain; Trigger.dev 4 `schemaTask`, `queue`, `metadata`, `tasks.trigger` with `publicAccessToken`, `useRealtimeRun` (`node_modules/@trigger.dev/sdk/skills/`); nuqs 2 `parseAsStringLiteral` + `urlKeys`; Base UI combobox/chips.
 
+**Built in `01-design-system`, use as is** (`docs/06-ui.md` §9): confirmations through `useConfirm` (`if (await confirm()) …`) and every modal through `ResponsiveDialog`; lists through the shared `DataTable` (TanStack Table **v9**, row selection only: sorting, filtering and paging stay server-side in the URL); `PageHeader`, `EmptyState`/`ErrorState`/`LoadingState`, `ScoreBadge`, `FoundMarker`, `Stat`, `RelativeTime`, `OsmAttribution`, `CommandSelect`. Don't rebuild any of them.
+
+**Shell and routes for this branch:** pass the company name from `dashboard.getSummary` to the sidebar header. `/entreprise`: add `src/app/(dashboard)/@breadcrumb/entreprise/page.tsx` («Mon entreprise») and **remove `/entreprise` from `UNBUILT_ROUTES`** in `modules/dashboard/constants.ts` so its nav link prefetches again. `/bienvenue` lives in the `(onboarding)` group, outside the shell: no breadcrumb.
+
 ## 3. Data model (refines `02-architecture-plan.md` §4 to match the approved screen)
 
 `business_profiles` — one per user (unique `user_id`):

@@ -18,6 +18,10 @@ In the UI the word is **«profil cible»**; «ICP» appears only in the route `/
 
 **Context7 checks:** OSM wiki for every tag in the allow-list (exact keys and values: `amenity=cafe`, `amenity=fast_food`, `shop=bakery`, `shop=pastry`, `amenity=ice_cream`, `tourism=hotel` + `stars`, `takeaway`, `outdoor_seating`, `opening_hours`, `website`, `contact:website`), Base UI combobox (multiple, chips), react-hook-form `useFieldArray` if used, Trigger.dev `schemaTask`.
 
+**Built in `01-design-system`, use as is** (`docs/06-ui.md` §9): confirmations through `useConfirm` (`if (await confirm()) …`) and every modal through `ResponsiveDialog`; lists through the shared `DataTable` (TanStack Table **v9**, row selection only: sorting, filtering and paging stay server-side in the URL); `PageHeader`, `EmptyState`/`ErrorState`/`LoadingState`, `ScoreBadge`, `FoundMarker`, `Stat`, `RelativeTime`, `OsmAttribution`, `CommandSelect`. Don't rebuild any of them.
+
+**Shell and routes for this branch:** pass `counts.icps` to the «Profils cibles» nav item. Add `@breadcrumb/icp/page.tsx`, `@breadcrumb/icp/nouveau/page.tsx` and `@breadcrumb/icp/[icpId]/page.tsx` (the last one with the client name crumb), and **remove `/icp` from `UNBUILT_ROUTES`**.
+
 ## 3. Data model
 
 `icps`:

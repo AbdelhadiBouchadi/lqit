@@ -1,6 +1,6 @@
 # 02-auth — Better Auth, sign-in, sign-up, protected shell
 
-**Branch:** `feat/02-auth` (fixes: `fix/02-auth`) · **Prompt file:** `02-auth.md` · **Depends on:** `01-design-system` · **Next:** `03-business-profile`
+**Branch:** `feat/02-auth` (fixes: `fix/02-auth`) · **Prompt file:** `02-auth.md` · **Depends on:** `01-design-system` and `fix/01-theme` · **Next:** `03-business-profile`
 
 ## 0. Before the agent starts (the human does this)
 
@@ -16,6 +16,10 @@ Open sign-up and sign-in with e-mail and password (Better Auth), the `(auth)` sc
 `AGENTS.md`, `docs/02-auth.md` (the contract), `docs/03-trpc.md` §1 and §6, `docs/04-slice.md` §6, `docs/08-i18n.md` §5, `docs/01-database.md`, `docs/07-testing.md`. Designs: `prompt_material/02-auth/` (PNGs + `screens.md`) and the «Connexion et inscription» section of `design/lqit-screens-v1.html`.
 
 **Context7 / installed-docs checks** (state which you checked): Better Auth 1.7 Next.js integration, `drizzleAdapter`, `nextCookies`, `getSessionCookie`, the error codes returned by `signIn.email` / `signUp.email`, the CLI (`auth` package) `generate`; Next.js 16 `proxy.ts`; Base UI `InputGroup`.
+
+**Built in `01-design-system`, use as is** (`docs/06-ui.md` §9): confirmations through `useConfirm` (`if (await confirm()) …`) and every modal through `ResponsiveDialog`; lists through the shared `DataTable` (TanStack Table **v9**, row selection only: sorting, filtering and paging stay server-side in the URL); `PageHeader`, `EmptyState`/`ErrorState`/`LoadingState`, `ScoreBadge`, `FoundMarker`, `Stat`, `RelativeTime`, `OsmAttribution`, `CommandSelect`. Don't rebuild any of them.
+
+**Shell and routes for this branch:** wire `nav-user`'s `onSignOut` prop to `useSignOut()` and pass the session's name and e-mail. The menu already holds the «Thème» group from `fix/01-theme`: keep it above «Se déconnecter», and remove the temporary theme card from `/systeme` if the menu now covers it (keep it if `/systeme` still renders without a session). `/connexion` and `/inscription` are in `(auth)`, outside the shell: no breadcrumb page, nothing to remove from `UNBUILT_ROUTES`. `/systeme` is dev-only through `env.NODE_ENV` (already in `src/env.ts`); keep it that way when adding the session check.
 
 ## 3. What the approved design changes in `docs/02-auth.md`
 
