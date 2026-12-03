@@ -35,6 +35,7 @@ Not tested automatically: visual match with the design, copy quality. Those are 
   2. The page shows the `health` result rendered by a `useSuspenseQuery` view, and **no request to `/api/trpc` happens on first paint** (`page.on("request")`).
   3. No `console.error` during load.
   4. From `02-auth`: an anonymous visit to a protected route lands on `/connexion`.
+- From `02-auth`, specs import `test` and `expect` from `e2e/support/auth.ts`, not from `@playwright/test`. Its `signedIn` fixture signs up a fresh account (`…@e2e.lqit.test`) through Better Auth's API before the test; it skips when there's no database (in CI, `HAS_DATABASE` is false when the `DATABASE_URL` secret is absent). Every test also gets its own `X-Forwarded-For` address, so Better Auth's sign-in/sign-up rate limit (3 per 10 s per IP in production) never trips across parallel tests. `e2e/auth.spec.ts` holds the auth flows.
 - Use the Playwright MCP to explore and debug, but the committed spec is the test.
 
 ## 4. Lint

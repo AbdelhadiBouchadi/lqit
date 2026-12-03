@@ -55,16 +55,19 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      # The build validates env. Repository secrets when set; otherwise placeholders, since nothing in the
-      # build or the smoke test connects to the database or Trigger.dev yet. DB tests skip when the secret is absent.
+      # The build validates env. Repository secrets when set; otherwise placeholders. Tests that create an account
+      # need the Neon secret: HAS_DATABASE tells the specs (e2e/support/auth.ts), and they skip cleanly without it.
       - name: Build and smoke test
         run: pnpm test:e2e
         env:
           CI: "true"
+          HAS_DATABASE: ${{ secrets.DATABASE_URL != '' }}
           DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://ci:ci@localhost:5432/ci' }}
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED || 'postgresql://ci:ci@localhost:5432/ci' }}
           TRIGGER_SECRET_KEY: ${{ secrets.TRIGGER_SECRET_KEY || 'tr_ci_placeholder' }}
           NEXT_PUBLIC_APP_URL: http://localhost:3000
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-placeholder-secret-at-least-32-characters' }}
+          BETTER_AUTH_URL: http://localhost:3000
 
       - name: Upload Playwright report
         if: failure()
