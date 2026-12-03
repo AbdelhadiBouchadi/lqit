@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 
+import { ThemeMenu } from "./theme-menu";
+
 interface Props {
   user: { name: string; email: string };
   /** Wired to `useSignOut()` in 02-auth. Sign-out lives only here (docs/06-ui.md §8). */
@@ -43,7 +45,7 @@ const UserIdentity = ({ user }: Pick<Props, "user">) => (
   </>
 );
 
-/** The account row at the bottom of the sidebar: initials, name, e-mail, and the menu with «Se déconnecter». */
+/** The account row at the bottom of the sidebar: initials, name, e-mail, and the menu with «Thème» and «Se déconnecter». */
 export const NavUser = ({ user, onSignOut }: Props) => {
   const t = useTranslations("dashboard.user");
   const { isMobile } = useSidebar();
@@ -70,6 +72,8 @@ export const NavUser = ({ user, onSignOut }: Props) => {
                 <UserIdentity user={user} />
               </DropdownMenuLabel>
             </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <ThemeMenu />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onSignOut}>
               <LogOutIcon aria-hidden />

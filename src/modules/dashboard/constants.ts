@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ActivityIcon, BuildingIcon, TargetIcon, UsersIcon } from "lucide-react";
+import { ActivityIcon, BuildingIcon, MonitorIcon, MoonIcon, SunIcon, TargetIcon, UsersIcon } from "lucide-react";
 import type { Route } from "next";
 
 /**
@@ -56,3 +56,13 @@ export const prefetchFor = (href: string) => (UNBUILT_ROUTES.has(href) ? false :
 
 /** Mirrors SIDEBAR_COOKIE_NAME in components/ui/sidebar.tsx (not exported there): the shell reads it to restore the state. */
 export const SIDEBAR_COOKIE_NAME = "sidebar_state";
+
+/** next-themes theme names (the provider's defaults with `enableSystem`). The value is also the key under `dashboard.theme`. */
+export type ThemeValue = "light" | "dark" | "system";
+
+/** The user menu's «Thème» choices, in display order (docs/06-ui.md §10). */
+export const THEME_OPTIONS: readonly { value: ThemeValue; icon: LucideIcon }[] = [
+  { value: "light", icon: SunIcon },
+  { value: "dark", icon: MoonIcon },
+  { value: "system", icon: MonitorIcon },
+];

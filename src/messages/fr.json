@@ -92,6 +92,12 @@
     "user": {
       "menu": "Menu du compte",
       "signOut": "Se déconnecter"
+    },
+    "theme": {
+      "label": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
     }
   },
   "searches": {
@@ -111,6 +117,7 @@
     "light": "Clair",
     "dark": "Sombre",
     "sections": {
+      "theme": "Thème",
       "buttons": "Boutons",
       "badges": "Badges",
       "scores": "Scores et nouveaux leads",
@@ -225,6 +232,9 @@
     "health": {
       "serverTime": "Heure du serveur : {time}",
       "error": "Le serveur ne répond pas. Rechargez la page dans quelques instants."
+    },
+    "theme": {
+      "description": "Le thème se choisit dans le menu du compte, qui ne s’affiche qu’une fois connecté. En attendant 02-auth, le même choix est repris ici."
     }
   }
 }

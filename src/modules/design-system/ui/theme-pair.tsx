@@ -12,7 +12,9 @@ interface Props {
 
 /**
  * One section of /systeme: the same sample in the light theme and in `.dark`, so both are reviewed together.
- * The `.dark` class rescopes every token for its subtree. Popups and toasts render in <body>, so they stay light.
+ * The `.dark` and `.light` classes rescope every token for their subtree, whatever the app theme. Two limits: `dark:`
+ * utilities match any `.dark` ancestor, so in the dark app they also apply inside the «Clair» half; and popups and
+ * toasts render in <body>, so they follow the app theme, not the half they were opened from.
  */
 export const ThemePair = async ({ title, children, stacked = false }: Props) => {
   const t = await getTranslations("system");
