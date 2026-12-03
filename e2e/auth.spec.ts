@@ -66,6 +66,23 @@ test.describe("signed out", () => {
     await expect(password).toHaveAttribute("type", "password");
   });
 
+  test("a request that never reaches the server shows the network message and frees the form", async ({ page }) => {
+    await page.route("**/api/auth/sign-in/email", (route) => route.abort("internetdisconnected"));
+    await page.goto("/connexion");
+    await expect(page.getByLabel("E-mail")).toHaveAttribute("aria-required", "true");
+    await expect(page.getByLabel("Mot de passe", { exact: true })).toHaveAttribute("aria-required", "true");
+
+    await page.getByLabel("E-mail").fill("hors-ligne@e2e.lqit.test");
+    await page.getByLabel("Mot de passe", { exact: true }).fill("un-mot-de-passe");
+    await page.getByRole("button", { name: "Se connecter" }).click();
+
+    await expect(page.getByTestId("auth-form-error")).toHaveText(
+      "Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.",
+    );
+    await expect(page.getByRole("button", { name: "Se connecter" })).toBeEnabled();
+    await expect(page.getByLabel("E-mail")).toBeEnabled();
+  });
+
   test("/inscription validates in French before calling the server", async ({ page }) => {
     const authCalls: string[] = [];
     page.on("request", (request) => {
@@ -146,6 +163,8 @@ test.describe("with an account", () => {
     await expect(password).toHaveValue("");
     await expect(password).toHaveAttribute("placeholder", "Saisissez à nouveau");
     await expect(password).toHaveAttribute("aria-invalid", "true");
+    const alertId = await page.getByTestId("auth-form-error").getAttribute("id");
+    await expect(password).toHaveAttribute("aria-describedby", new RegExp(`(^| )${alertId}( |$)`));
     await expect(password).toBeFocused();
     await expect(page).toHaveURL(/\/connexion$/);
     await page.screenshot({ path: `${SCREENSHOTS}/connexion-erreur.png` });

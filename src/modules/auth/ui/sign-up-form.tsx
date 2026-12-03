@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Controller, useForm } from "react-hook-form";
 
@@ -15,6 +15,7 @@ import { authClient } from "@/lib/auth-client";
 
 import { AUTH_SIGN_UP_REDIRECT, type AuthErrorMessageKey } from "../constants";
 import { getAuthErrorMessageKey } from "../errors";
+import { describedBy } from "../lib/described-by";
 import { type SignUpValues, signUpSchema } from "../schemas";
 import { AuthFormAlert } from "./auth-form-alert";
 import { PasswordField } from "./password-field";
@@ -26,6 +27,7 @@ export const SignUpForm = () => {
   // Held through the navigation, cleared only on error (see SignInForm).
   const [isPending, setIsPending] = useState(false);
   const [errorKey, setErrorKey] = useState<AuthErrorMessageKey | null>(null);
+  const alertId = useId();
 
   const form = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
@@ -36,9 +38,15 @@ export const SignUpForm = () => {
     setErrorKey(null);
     setIsPending(true);
 
-    const { error } = await authClient.signUp.email(values);
-    if (error) {
-      const key = getAuthErrorMessageKey(error.code, error.status);
+    let key: AuthErrorMessageKey | null;
+    try {
+      const { error } = await authClient.signUp.email(values);
+      key = error ? getAuthErrorMessageKey(error.code, error.status) : null;
+    } catch {
+      // A rejection means the request never got a response (offline, DNS, aborted).
+      key = "auth.errors.network";
+    }
+    if (key) {
       flushSync(() => {
         setIsPending(false);
         setErrorKey(key);
@@ -51,6 +59,8 @@ export const SignUpForm = () => {
     // A full navigation, for the same reasons as SignInForm: a new identity starts with empty client caches.
     window.location.assign(AUTH_SIGN_UP_REDIRECT);
   };
+
+  const isEmailTaken = errorKey === "auth.errors.emailTaken";
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate aria-busy={isPending}>
@@ -68,6 +78,7 @@ export const SignUpForm = () => {
                 autoFocus
                 disabled={isPending}
                 placeholder={t("namePlaceholder")}
+                aria-required
                 aria-invalid={fieldState.invalid}
                 aria-describedby={fieldState.invalid ? `${field.name}-error` : undefined}
               />
@@ -92,8 +103,9 @@ export const SignUpForm = () => {
                 spellCheck={false}
                 disabled={isPending}
                 placeholder={t("emailPlaceholder")}
-                aria-invalid={fieldState.invalid || errorKey === "auth.errors.emailTaken"}
-                aria-describedby={fieldState.invalid ? `${field.name}-error` : undefined}
+                aria-required
+                aria-invalid={fieldState.invalid || isEmailTaken}
+                aria-describedby={describedBy(fieldState.invalid && `${field.name}-error`, isEmailTaken && alertId)}
               />
               {fieldState.invalid ? <FieldError id={`${field.name}-error`} error={fieldState.error} /> : null}
             </Field>
@@ -109,7 +121,7 @@ export const SignUpForm = () => {
           description={t("passwordHint")}
         />
 
-        <AuthFormAlert messageKey={errorKey} />
+        <AuthFormAlert id={alertId} messageKey={errorKey} />
 
         <Button type="submit" disabled={isPending} className="w-full">
           {isPending ? (

@@ -9,6 +9,8 @@ import { FieldError } from "@/components/shared/field-error";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
+import { describedBy } from "../lib/described-by";
+
 interface Props<TValues extends FieldValues> {
   control: Control<TValues>;
   /** A path of the form's values: a typo is a compile error. */
@@ -22,6 +24,8 @@ interface Props<TValues extends FieldValues> {
   description?: string;
   /** Marks the input invalid for an error shown elsewhere (the sign-in form's inline alert). */
   invalid?: boolean;
+  /** The id of that error, added to the input's `aria-describedby` while it applies. */
+  errorId?: string;
 }
 
 /**
@@ -37,6 +41,7 @@ export const PasswordField = <TValues extends FieldValues>({
   placeholder,
   description,
   invalid = false,
+  errorId,
 }: Props<TValues>) => {
   const t = useTranslations("auth.password");
   const [isVisible, setIsVisible] = useState(false);
@@ -46,7 +51,7 @@ export const PasswordField = <TValues extends FieldValues>({
       control={control}
       name={name}
       render={({ field, fieldState }) => {
-        const describedBy = fieldState.invalid ? `${field.name}-error` : description ? `${field.name}-hint` : undefined;
+        const ownMessageId = fieldState.invalid ? `${field.name}-error` : description ? `${field.name}-hint` : undefined;
 
         return (
           <Field data-invalid={fieldState.invalid}>
@@ -62,8 +67,10 @@ export const PasswordField = <TValues extends FieldValues>({
                 spellCheck={false}
                 disabled={disabled}
                 placeholder={placeholder}
+                // aria-required, not required: the form is noValidate and Zod owns the messages.
+                aria-required
                 aria-invalid={fieldState.invalid || invalid}
-                aria-describedby={describedBy}
+                aria-describedby={describedBy(ownMessageId, invalid && errorId)}
               />
               <InputGroupAddon align="inline-end">
                 <InputGroupButton

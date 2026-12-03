@@ -14,7 +14,7 @@ Everything the user does with what Lqit found: a dense, filterable, sortable tab
 
 `AGENTS.md`, `docs/00-checklist.md`, `docs/04-slice.md` (§3 params, §4 views, §5 mutations), `docs/03-trpc.md` §6, `docs/06-ui.md`, `docs/08-i18n.md` §4. Designs: `prompt_material/06-leads/` and the sections «Leads» and «Fiche lead et preuves» of `design/lqit-screens-v1.html`.
 
-**Context7 checks:** nuqs 2 `createLoader` with `urlKeys`, `parseAsStringLiteral`, `parseAsArrayOf`, `clearOnDefault`; TanStack Table v8 row selection with server pagination; Drizzle dynamic `where` with `and(...)`, `ilike`, `count()` over the same filter; Base UI `Select` inline in a table cell without triggering the row click; RFC 4180 CSV escaping; `Blob` download in the browser.
+**Context7 checks:** nuqs 2 `createLoader` with `urlKeys`, `parseAsStringLiteral`, `parseAsArrayOf`, `clearOnDefault`; TanStack Table v9 row selection with server pagination; Drizzle dynamic `where` with `and(...)`, `ilike`, `count()` over the same filter; Base UI `Select` inline in a table cell without triggering the row click; RFC 4180 CSV escaping; `Blob` download in the browser.
 
 **Built in `01-design-system`, use as is** (`docs/06-ui.md` §9): confirmations through `useConfirm` (`if (await confirm()) …`) and every modal through `ResponsiveDialog`; lists through the shared `DataTable` (TanStack Table **v9**, row selection only: sorting, filtering and paging stay server-side in the URL); `PageHeader`, `EmptyState`/`ErrorState`/`LoadingState`, `ScoreBadge`, `FoundMarker`, `Stat`, `RelativeTime`, `OsmAttribution`, `CommandSelect`. Don't rebuild any of them.
 

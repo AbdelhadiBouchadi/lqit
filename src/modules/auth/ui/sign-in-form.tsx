@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Controller, useForm } from "react-hook-form";
 
@@ -27,6 +27,7 @@ export const SignInForm = () => {
   // still in flight. Cleared only on the error path, where the user stays on this screen.
   const [isPending, setIsPending] = useState(false);
   const [errorKey, setErrorKey] = useState<AuthErrorMessageKey | null>(null);
+  const alertId = useId();
 
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
@@ -37,9 +38,15 @@ export const SignInForm = () => {
     setErrorKey(null);
     setIsPending(true);
 
-    const { error } = await authClient.signIn.email(values);
-    if (error) {
-      const key = getAuthErrorMessageKey(error.code, error.status);
+    let key: AuthErrorMessageKey | null;
+    try {
+      const { error } = await authClient.signIn.email(values);
+      key = error ? getAuthErrorMessageKey(error.code, error.status) : null;
+    } catch {
+      // A rejection means the request never got a response (offline, DNS, aborted).
+      key = "auth.errors.network";
+    }
+    if (key) {
       // Re-enable the fields synchronously: a disabled input can't take focus.
       flushSync(() => {
         setIsPending(false);
@@ -81,6 +88,7 @@ export const SignInForm = () => {
                 autoFocus
                 disabled={isPending}
                 placeholder={t("emailPlaceholder")}
+                aria-required
                 aria-invalid={fieldState.invalid}
                 aria-describedby={fieldState.invalid ? `${field.name}-error` : undefined}
               />
@@ -96,10 +104,11 @@ export const SignInForm = () => {
           autoComplete="current-password"
           disabled={isPending}
           invalid={hasWrongCredentials}
+          errorId={alertId}
           placeholder={hasWrongCredentials ? t("passwordRetryPlaceholder") : undefined}
         />
 
-        <AuthFormAlert messageKey={errorKey} />
+        <AuthFormAlert id={alertId} messageKey={errorKey} />
 
         <Button type="submit" disabled={isPending} className="w-full">
           {isPending ? (
