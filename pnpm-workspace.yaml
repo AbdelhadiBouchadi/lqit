@@ -1,0 +1,19 @@
+# pnpm 12 reads its settings here (it ignores most keys in .npmrc).
+saveExact: true
+
+# Install scripts: deny by default, allow only what is proven necessary.
+# These ship prebuilt native binaries as optional dependencies, so their scripts are not needed.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  "@parcel/watcher": false # next-intl message extractor (unused)
+  "@swc/core": false # next-intl message extractor (unused)
+  esbuild: false # drizzle-kit, tsx, trigger.dev CLI; platform binary comes from @esbuild/<platform>
+  "@depot/cli": false # only used by `trigger.dev deploy` remote builds, not by `trigger.dev dev`
+
+minimumReleaseAgeExclude:
+  - "@trigger.dev/build@4.9.1"
+  - "@trigger.dev/core@4.9.1"
+  - "@trigger.dev/schema-to-json@4.9.1"
+  - "@trigger.dev/sdk@4.9.1"
+  - trigger.dev@4.9.1
