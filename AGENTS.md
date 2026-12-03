@@ -8,26 +8,26 @@ Read this file first, every session. Then read the `docs/` file for the area you
 
 ## 1. Stack (pinned, December 2026)
 
-| Concern | Package | Pin |
-| --- | --- | --- |
-| Runtime | Node.js | 24 LTS (`.nvmrc`, `engines`) |
-| Package manager | pnpm | 12.x (`packageManager` field). Never npm or yarn |
-| Framework | `next` | 16.4.x, App Router, Turbopack, `src/` dir |
-| UI runtime | `react`, `react-dom` | 19.x |
-| Language | `typescript` | 6.0.x, `strict: true`. Not 7.x: typescript-eslint supports `<6.1` |
-| API | `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query` | 11.x. Never `@trpc/react-query` |
-| Data cache | `@tanstack/react-query` | 5.x |
-| Serializer | `superjson` | 2.x, on both ends of tRPC |
-| ORM / driver | `drizzle-orm` 0.45.x, `drizzle-kit` 0.31.x, `@neondatabase/serverless` 1.x | Neon HTTP. Not the 1.0 RC |
-| Auth | `better-auth` | 1.7.x (branch `02-auth`) |
-| i18n | `next-intl` | 4.x, French only, no locale routing |
-| URL state | `nuqs` | 2.x |
-| Validation | `zod` | 4.x (`import { z } from "zod"`) |
-| Forms | `react-hook-form` 7.x + `@hookform/resolvers` | |
-| UI kit | `shadcn` CLI 4.x, **Base UI** (`@base-ui/react`, style `base-nova`) + `tailwindcss` 4.x | `render` prop, never `asChild`; no Radix packages. CSS-first config, no `tailwind.config.ts` |
-| AI | `ai` 7.x + `@ai-sdk/google`, `@ai-sdk/groq`, `@openrouter/ai-sdk-provider` | Free tiers only: Gemini → Groq → OpenRouter `:free`. ESM only, `instructions` not `system` |
-| Jobs | `@trigger.dev/sdk` + `@trigger.dev/react-hooks` | 4.x |
-| Tests | `vitest` 5.x, `@playwright/test` 1.x | |
+| Concern         | Package                                                                                 | Pin                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Runtime         | Node.js                                                                                 | 24 LTS (`.nvmrc`, `engines`)                                                                 |
+| Package manager | pnpm                                                                                    | 12.x (`packageManager` field). Never npm or yarn                                             |
+| Framework       | `next`                                                                                  | 16.4.x, App Router, Turbopack, `src/` dir                                                    |
+| UI runtime      | `react`, `react-dom`                                                                    | 19.x                                                                                         |
+| Language        | `typescript`                                                                            | 6.0.x, `strict: true`. Not 7.x: typescript-eslint supports `<6.1`                            |
+| API             | `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`                            | 11.x. Never `@trpc/react-query`                                                              |
+| Data cache      | `@tanstack/react-query`                                                                 | 5.x                                                                                          |
+| Serializer      | `superjson`                                                                             | 2.x, on both ends of tRPC                                                                    |
+| ORM / driver    | `drizzle-orm` 0.45.x, `drizzle-kit` 0.31.x, `@neondatabase/serverless` 1.x              | Neon HTTP. Not the 1.0 RC                                                                    |
+| Auth            | `better-auth`                                                                           | 1.7.x (branch `02-auth`)                                                                     |
+| i18n            | `next-intl`                                                                             | 4.x, French only, no locale routing                                                          |
+| URL state       | `nuqs`                                                                                  | 2.x                                                                                          |
+| Validation      | `zod`                                                                                   | 4.x (`import { z } from "zod"`)                                                              |
+| Forms           | `react-hook-form` 7.x + `@hookform/resolvers`                                           |                                                                                              |
+| UI kit          | `shadcn` CLI 4.x, **Base UI** (`@base-ui/react`, style `base-nova`) + `tailwindcss` 4.x | `render` prop, never `asChild`; no Radix packages. CSS-first config, no `tailwind.config.ts` |
+| AI              | `ai` 7.x + `@ai-sdk/google`, `@ai-sdk/groq`, `@openrouter/ai-sdk-provider`              | Free tiers only: Gemini → Groq → OpenRouter `:free`. ESM only, `instructions` not `system`   |
+| Jobs            | `@trigger.dev/sdk` + `@trigger.dev/react-hooks`                                         | 4.x                                                                                          |
+| Tests           | `vitest` 5.x, `@playwright/test` 1.x                                                    |                                                                                              |
 
 Exact versions live in `package.json` and `docs/09-versions.md`. Never upgrade a major version inside a feature branch.
 
@@ -83,7 +83,7 @@ src/
 7. **Next.js 16:** `await` every `params`, `searchParams`, `cookies()`, `headers()`. `proxy.ts`, never `middleware.ts`. `cacheComponents` stays off (`docs/03-trpc.md` §7).
 8. **Secrets** stay in `src/lib/*` and procedures. Read env vars through `import { env } from "@/env"` only (lint forbids `process.env` elsewhere in `src/`). Never read or print `.env*` files; `.env.example` lists the names. A new variable goes in `src/env.ts` and `.env.example` in the same commit.
 9. **AI and network calls to third parties** (models, Overpass, website fetch) run inside Trigger.dev tasks or the `agent` slice, never in a page render.
-10. **Version control is Abdelhadi's, never yours.** He creates the repo and branches (one per feature, named like its prompt file: `04-icps` ↔ `prompt_material/04-icps.md`), stages, commits, switches, merges, pushes and opens PRs. You may only read git state (`git status`, `diff`, `log`, `show`, `branch` listing) and read-only `gh` / GitHub MCP. The hook blocks every git/gh write. When work is ready, stop and hand off (rule in §5).
+10. **Version control is Abdelhadi's, never yours.** He creates the repo and branches (one per feature: `feat/XX-name` for the feature, `fix/XX-name` for a fix to it; the prompt file keeps the bare name: `feat/04-icps` ↔ `prompt_material/04-icps.md`; to find your prompt, read `git branch --show-current` and drop the `feat/` or `fix/` prefix), stages, commits, switches, merges, pushes and opens PRs. You may only read git state (`git status`, `diff`, `log`, `show`, `branch` listing) and read-only `gh` / GitHub MCP. The hook blocks every git/gh write. When work is ready, stop and hand off (rule in §5).
 11. **Designs first.** Build UI only from the approved design in `prompt_material/<branch>/` (PNGs + `screens.md`; the full design is `design/lqit-screens-v1.html`). If a screen has no approved design, stop and ask.
 12. **Zero cost.** Never add a service, package, API or plan that needs a credit card, a prepaid balance or a paid tier. AI calls are batched and throttled to fit free quotas; a 429 falls back to the next free provider. Unsure if something is free ⇒ stop and ask (`docs/11-zero-cost.md`).
 
@@ -98,7 +98,7 @@ src/
 
 A branch is done only when all of these pass, and you paste the output summary in your final message:
 
-1. `pnpm typecheck` (`tsc --noEmit`) clean
+1. `pnpm typecheck` (`next typegen && tsc --noEmit`) clean
 2. `pnpm lint` clean (no warnings left for later)
 3. `pnpm test` clean (Vitest)
 4. `pnpm build` clean
@@ -109,20 +109,20 @@ A branch is done only when all of these pass, and you paste the output summary i
 
 ## 7. Docs — read when
 
-| File | Read when |
-| --- | --- |
-| `docs/00-checklist.md` | Adding or changing a slice. Follow it in order |
-| `docs/01-database.md` | Touching `schema.ts`, a migration, or `seed.ts` |
-| `docs/02-auth.md` | Sessions, `proxy.ts`, procedure tiers, Better Auth |
-| `docs/03-trpc.md` | tRPC setup, page prefetch and hydration, types, Next.js 16 page rules |
-| `docs/04-slice.md` | Writing schemas, procedures, params, views, forms, mutations |
-| `docs/05-ai-agent.md` | AI calls, Overpass, page fetching, Trigger.dev tasks, live progress, quotas |
-| `docs/06-ui.md` | Any UI: tokens, fonts, shared composites, designs-first rule |
-| `docs/07-testing.md` | Writing tests, the smoke test, the done checklist |
-| `docs/08-i18n.md` | Any visible string, dates, numbers, French copy rules |
-| `docs/09-versions.md` | Installing or upgrading a package, checking syntax |
-| `docs/10-agent-tooling.md` | Skills, MCP servers, hooks: what exists and why |
-| `docs/11-zero-cost.md` | Adding any service, package or API; anything touching quotas or free-tier limits |
+| File                       | Read when                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `docs/00-checklist.md`     | Adding or changing a slice. Follow it in order                                   |
+| `docs/01-database.md`      | Touching `schema.ts`, a migration, or `seed.ts`                                  |
+| `docs/02-auth.md`          | Sessions, `proxy.ts`, procedure tiers, Better Auth                               |
+| `docs/03-trpc.md`          | tRPC setup, page prefetch and hydration, types, Next.js 16 page rules            |
+| `docs/04-slice.md`         | Writing schemas, procedures, params, views, forms, mutations                     |
+| `docs/05-ai-agent.md`      | AI calls, Overpass, page fetching, Trigger.dev tasks, live progress, quotas      |
+| `docs/06-ui.md`            | Any UI: tokens, fonts, shared composites, designs-first rule                     |
+| `docs/07-testing.md`       | Writing tests, the smoke test, the done checklist                                |
+| `docs/08-i18n.md`          | Any visible string, dates, numbers, French copy rules                            |
+| `docs/09-versions.md`      | Installing or upgrading a package, checking syntax                               |
+| `docs/10-agent-tooling.md` | Skills, MCP servers, hooks: what exists and why                                  |
+| `docs/11-zero-cost.md`     | Adding any service, package or API; anything touching quotas or free-tier limits |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

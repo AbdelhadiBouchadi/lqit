@@ -19,9 +19,14 @@ export const env = createEnv({
     /** Public base URL: http://localhost:3000 locally, the *.vercel.app URL in production. */
     NEXT_PUBLIC_APP_URL: z.url(),
   },
-  // Next.js inlines NEXT_PUBLIC_* at build time only when written out literally, so client vars are listed here.
+  shared: {
+    /** Set by Next.js itself (`next dev` → development, `next build`/`start` → production). Gates dev-only pages (/systeme). */
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  },
+  // Next.js inlines NEXT_PUBLIC_* at build time only when written out literally, so client (and shared) vars are listed here.
   experimental__runtimeEnv: {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NODE_ENV: process.env.NODE_ENV,
   },
   // `PORT=` in a .env file means "unset", not "empty string".
   emptyStringAsUndefined: true,

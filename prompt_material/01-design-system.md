@@ -1,11 +1,11 @@
 # 01-design-system — tokens, fonts, shared composites, app shell
 
-**Branch:** `01-design-system` · **Depends on:** `00-foundation` · **Next:** `02-auth`
+**Branch:** `feat/01-design-system` (fixes: `fix/01-design-system`) · **Prompt file:** `01-design-system.md` · **Depends on:** `00-foundation` · **Next:** `02-auth`
 
 ## 0. Before the agent starts (the human does this)
 
 1. `00-foundation` is merged into `main` and CI is green.
-2. `git switch main && git pull && git switch -c 01-design-system`.
+2. `git switch main && git pull && git switch -c feat/01-design-system`.
 3. `frontend-design` and `impeccable` are installed (see `00-foundation` §7). The agent loads both for this branch.
 
 ## 1. Goal
@@ -24,12 +24,12 @@ Turn the approved brand and screens into code: the Lqit theme on shadcn (Base UI
 
 ## 3. Tokens and fonts
 
-| Do | Spec |
-| --- | --- |
-| Theme | Merge `brand/tokens/globals.css` into `src/app/globals.css` over the shadcn output. Keep every shadcn variable name (`--primary`, `--sidebar-*`, `--chart-*`…), add `--found`, `--found-foreground`, `--success`, `--warning` and their `@theme inline` mappings. Base radius `0.375rem`. Light theme leads; `.dark` defined from the board. `body { position: relative; }` (Base UI Drawer on iOS) |
-| Fonts | `brand/tokens/fonts.ts` → `src/lib/fonts.ts`. Variables on `<html>` in the root layout. `font-sans` = Hanken Grotesk, `font-display` = Alexandria, `font-mono` = Martian Mono. `tabular-nums` utility on tables |
-| Density | Controls 32px (`h-8`), table rows 44–46px, borders not shadows; shadows only on popover, menu, dialog, drawer, toast |
-| Citron rule | `--found` is a fill only (new-lead square, logo tile). Never text, never a button. Add a lint-free convention: the only consumers are `FoundMarker` and the logo |
+| Do          | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme       | Merge `brand/tokens/globals.css` into `src/app/globals.css` over the shadcn output. `shadcn add` can write into `brand/tokens/globals.css` (it takes the first `globals.css` it finds, as `init` did in `00`): check `git diff brand/` after every `add` and restore the file if touched. Keep every shadcn variable name (`--primary`, `--sidebar-*`, `--chart-*`…), add `--found`, `--found-foreground`, `--success`, `--warning` and their `@theme inline` mappings. Base radius `0.375rem`. Light theme leads; `.dark` defined from the board. `body { position: relative; }` (Base UI Drawer on iOS) |
+| Fonts       | `brand/tokens/fonts.ts` → `src/lib/fonts.ts`. Variables on `<html>` in the root layout. `font-sans` = Hanken Grotesk, `font-display` = Alexandria, `font-mono` = Martian Mono. `tabular-nums` utility on tables                                                                                                                                                                                                                                                                                                                                                                                           |
+| Density     | Controls 32px (`h-8`), table rows 44–46px, borders not shadows; shadows only on popover, menu, dialog, drawer, toast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Citron rule | `--found` is a fill only (new-lead square, logo tile). Never text, never a button. Add a lint-free convention: the only consumers are `FoundMarker` and the logo                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## 4. shadcn components
 
@@ -47,23 +47,23 @@ Variants to add in `components/ui/` (tokens and variants only):
 
 The contracts are in `docs/06-ui.md` §5. Build all of them now, plus the ones below that the approved screens need in 2+ slices:
 
-| Component | Contract | Seen in |
-| --- | --- | --- |
-| `page-header.tsx` | Title (Alexandria 28/600), optional status badge next to the title, description, actions slot right-aligned | every screen |
-| `responsive-dialog.tsx` | Dialog ≥768px, Base UI Drawer below | confirmations, filters |
-| `confirm-dialog.tsx` + `src/hooks/use-confirm.tsx` | `const [ConfirmDialog, confirm] = useConfirm({ title, description, confirmLabel, cancelLabel, variant })`. `confirm()` → `Promise<boolean>`. Destructive variant = red confirm button | `confirm-dialog.png`, `run-cancel-confirm.png` |
-| `data-table.tsx` | Generic over TanStack Table. Props: `columns`, `data`, `onRowClick?`, `getRowId`, `enableRowSelection?`, `onSelectionChange?`, `stickyHeader`. Dense rows, hover tint, selected row = accent tint | lists |
-| `selection-bar.tsx` | Floating bar at the bottom centre: «N sélectionnés» + actions slot. Shown when selection > 0 | `leads-list.png` |
-| `data-pagination.tsx` | «1 à 10 sur 37 leads» left, numbered pages right. Stateless | lists |
-| `empty-state.tsx` / `loading-state.tsx` / `error-state.tsx` | The only three ways to show those states. Empty: icon tile, title, description, optional action. Error: same with «Réessayer» calling `reset` from the ErrorBoundary. Loading: skeleton rows (table variant) or a centred spinner (panel variant) | `leads-*.png` in `06-leads` |
-| `score-badge.tsx` | Martian Mono, 0–100. **≥75 cobalt fill + white text; 50–74 pale cobalt tint + cobalt text; <50 grey**. `size` sm/lg (the lead page shows 91 large with «sur 100») | leads, run |
-| `found-marker.tsx` | The citron square (8px, radius 2) with an `aria-label` «Nouveau». The only citron in the app UI | leads, run |
-| `status-select.tsx` | **Not here yet**: lives in `leads` (one slice). Listed so nobody builds it twice |
-| `osm-attribution.tsx` | Map icon + «Lieux : © les contributeurs d'OpenStreetMap, licence ODbL», link to `https://www.openstreetmap.org/copyright`, muted 13px | run, leads, lead |
-| `field-error.tsx` | As `docs/06-ui.md` §5 | forms |
-| `command-select.tsx` | Searchable select; multi mode renders chips with a secondary mono hint (the OSM tag) and an × per chip | `04-icps` secteurs |
-| `stat.tsx` | A key figure: value (Martian Mono 24) + label (13 muted). Used by the run usage card and the completed-run summary | run |
-| `relative-time.tsx` | «il y a 2 h», «28 nov.», «Aujourd'hui, 17:42» through `useFormatter` and the named formats; `<time dateTime>` | lists |
+| Component                                                   | Contract                                                                                                                                                                                                                                          | Seen in                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `page-header.tsx`                                           | Title (Alexandria 28/600), optional status badge next to the title, description, actions slot right-aligned                                                                                                                                       | every screen                                   |
+| `responsive-dialog.tsx`                                     | Dialog ≥768px, Base UI Drawer below                                                                                                                                                                                                               | confirmations, filters                         |
+| `confirm-dialog.tsx` + `src/hooks/use-confirm.tsx`          | `const [ConfirmDialog, confirm] = useConfirm({ title, description, confirmLabel, cancelLabel, variant })`. `confirm()` → `Promise<boolean>`. Destructive variant = red confirm button                                                             | `confirm-dialog.png`, `run-cancel-confirm.png` |
+| `data-table.tsx`                                            | Generic over TanStack Table. Props: `columns`, `data`, `onRowClick?`, `getRowId`, `enableRowSelection?`, `onSelectionChange?`, `stickyHeader`. Dense rows, hover tint, selected row = accent tint                                                 | lists                                          |
+| `selection-bar.tsx`                                         | Floating bar at the bottom centre: «N sélectionnés» + actions slot. Shown when selection > 0                                                                                                                                                      | `leads-list.png`                               |
+| `data-pagination.tsx`                                       | «1 à 10 sur 37 leads» left, numbered pages right. Stateless                                                                                                                                                                                       | lists                                          |
+| `empty-state.tsx` / `loading-state.tsx` / `error-state.tsx` | The only three ways to show those states. Empty: icon tile, title, description, optional action. Error: same with «Réessayer» calling `reset` from the ErrorBoundary. Loading: skeleton rows (table variant) or a centred spinner (panel variant) | `leads-*.png` in `06-leads`                    |
+| `score-badge.tsx`                                           | Martian Mono, 0–100. **≥75 cobalt fill + white text; 50–74 pale cobalt tint + cobalt text; <50 grey**. `size` sm/lg (the lead page shows 91 large with «sur 100»)                                                                                 | leads, run                                     |
+| `found-marker.tsx`                                          | The citron square (8px, radius 2) with an `aria-label` «Nouveau». The only citron in the app UI                                                                                                                                                   | leads, run                                     |
+| `status-select.tsx`                                         | **Not here yet**: lives in `leads` (one slice). Listed so nobody builds it twice                                                                                                                                                                  |
+| `osm-attribution.tsx`                                       | Map icon + «Lieux : © les contributeurs d'OpenStreetMap, licence ODbL», link to `https://www.openstreetmap.org/copyright`, muted 13px                                                                                                             | run, leads, lead                               |
+| `field-error.tsx`                                           | As `docs/06-ui.md` §5                                                                                                                                                                                                                             | forms                                          |
+| `command-select.tsx`                                        | Searchable select; multi mode renders chips with a secondary mono hint (the OSM tag) and an × per chip                                                                                                                                            | `04-icps` secteurs                             |
+| `stat.tsx`                                                  | A key figure: value (Martian Mono 24) + label (13 muted). Used by the run usage card and the completed-run summary                                                                                                                                | run                                            |
+| `relative-time.tsx`                                         | «il y a 2 h», «28 nov.», «Aujourd'hui, 17:42» through `useFormatter` and the named formats; `<time dateTime>`                                                                                                                                     | lists                                          |
 
 Toasts: `sonner` themed from tokens. Success toasts may carry an «Annuler» action (undo) or «Suivre» (link); error toasts are title + one line. See `toasts.png`.
 
@@ -84,11 +84,11 @@ Follow `docs/06-ui.md` §8 (start from `dashboard-01`, move the files, delete th
 
 ## 7. Routes in this branch
 
-| Route | File | Content |
-| --- | --- | --- |
-| `/` | `src/app/page.tsx` | `redirect("/recherches")`. The `00-foundation` home view is deleted |
-| `/recherches` | `src/app/(dashboard)/recherches/page.tsx` | Placeholder until `05`: `PageHeader` «Recherches» + `EmptyState` (queryless, Server Component) |
-| `/systeme` | `src/app/(dashboard)/systeme/page.tsx` | **Dev-only** design-system page: `notFound()` when `env.NODE_ENV === "production"`. Shows every variant from §4–5 with French sample data (the board's examples), light and dark side by side. It also keeps the `health.check` prefetch + `useSuspenseQuery` that proves hydration (moved from the old home view). Not in the nav |
+| Route         | File                                      | Content                                                                                                                                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`           | `src/app/page.tsx`                        | `redirect("/recherches")`. The `00-foundation` home view is deleted                                                                                                                                                                                                                                                                |
+| `/recherches` | `src/app/(dashboard)/recherches/page.tsx` | Placeholder until `05`: `PageHeader` «Recherches» + `EmptyState` (queryless, Server Component)                                                                                                                                                                                                                                     |
+| `/systeme`    | `src/app/(dashboard)/systeme/page.tsx`    | **Dev-only** design-system page: `notFound()` when `env.NODE_ENV === "production"`. Shows every variant from §4–5 with French sample data (the board's examples), light and dark side by side. It also keeps the `health.check` prefetch + `useSuspenseQuery` that proves hydration (moved from the old home view). Not in the nav |
 
 No auth yet: the shell renders for anyone. `proxy.ts` is untouched.
 
@@ -103,6 +103,7 @@ No Better Auth, no tables, no tRPC procedures beyond `health`, no feature screen
 ## 10. Acceptance
 
 **What the agent checks** (paste the output summary)
+
 1. `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm test:e2e` clean.
 2. Unit tests: `isActiveHref`, score band function (`getScoreBand(74) === "medium"`, `75 → "high"`, `49 → "low"`), `clampPage` if moved.
 3. Smoke test grows: `/recherches` renders the shell in French; the sidebar collapses with `Control+B`; `/systeme` hydrates `health` with zero `/api/trpc` calls on first paint; at 390px wide the sidebar is a Sheet.
@@ -110,6 +111,7 @@ No Better Auth, no tables, no tRPC procedures beyond `health`, no feature screen
 5. A Playwright screenshot of `/systeme` and `/recherches` (desktop + 390px) attached to the reply, for the human to compare.
 
 **What only the human can check** (state these, never claim them)
+
 1. The shell matches `shell-desktop.png`, `shell-collapsed.png`, `shell-mobile-sheet.png`; toasts and the confirm dialog match `toasts.png` and `confirm-dialog.png`.
 2. `/systeme` looks like the brand board in light and dark.
 3. Keyboard: tab through the sidebar and `/systeme`; every control has a visible cobalt focus ring.

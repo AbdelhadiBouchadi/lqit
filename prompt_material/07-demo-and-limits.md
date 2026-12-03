@@ -1,10 +1,10 @@
 # 07-demo-and-limits — public demo account, quota guards, cap tuning
 
-**Branch:** `07-demo-and-limits` · **Depends on:** `06-leads` · **Next:** v1 release, then the landing-site project
+**Branch:** `feat/07-demo-and-limits` (fixes: `fix/07-demo-and-limits`) · **Prompt file:** `07-demo-and-limits.md` · **Depends on:** `06-leads` · **Next:** v1 release, then the landing-site project
 
 ## 0. Before the agent starts (the human does this)
 
-1. `06` merged, CI green, `git switch -c 07-demo-and-limits`.
+1. `06` merged, CI green, `git switch -c feat/07-demo-and-limits`.
 2. Choose the demo password (long, random; it will be public in the client bundle, which is fine for a read-mostly public account). `.env.local`, Vercel and the Trigger.dev environments: `DEMO_ACCOUNT_EMAIL=demo@lqit.app`, `NEXT_PUBLIC_DEMO_ACCOUNT_EMAIL=demo@lqit.app`, `NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD=…`.
 
 ## 1. Goal
@@ -26,27 +26,27 @@ A visitor clicks «Explorer la démo, sans compte» and lands in a complete, bel
 
 ## 4. Seed (`src/database/seed.ts`, demo section)
 
-Idempotent, fixed ids, the demo user created through Better Auth's server API (hashed password from env), then: the Atlas Emballage business profile (with source pages), the three profils cibles and two suggestions from `04`, four finished searches (three `completed`, one `failed`), realistic progress JSON and usage counters for each (≤ 10 AI requests per 20 leads), ~80 leads across all statuses and score bands with evidence, criteria and `found` events, a few status changes in the history. All companies fictitious, `.ma` domains, `+212` numbers that are clearly fake (`00 00 00`). `pnpm db:seed:demo` runs only this section (for production).
+Idempotent, fixed ids, the demo user created through Better Auth's server API (hashed password from env), then: the Atlas Emballage business profile (with source pages), the three profils cibles and two suggestions from `04`, four finished searches (three `completed`, one `failed`), realistic progress JSON and usage counters for each (≤ 10 AI requests per 20 leads), ~80 leads across all statuses and score bands with evidence, criteria and `found` events, a few status changes in the history. All companies fictitious, `.ma` domains, `+212` numbers that are clearly fake (`00 00 00`). `pnpm db:seed:demo` runs only this section (for production); like `db:seed`, its script uses `tsx --env-file-if-exists=.env.local --conditions=react-server` (`docs/01-database.md` §2).
 
 ## 5. Screens
 
-| Where | Spec |
-| --- | --- |
-| `/connexion` | `sign-in-demo-button.png`: under «Se connecter», a divider «ou» and the outline button «👥 Explorer la démo, sans compte». It signs in with the public demo credentials through `authClient.signIn.email`, with the same pending state as the form, then `/recherches`. No proxy or route exception |
+| Where                    | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/connexion`             | `sign-in-demo-button.png`: under «Se connecter», a divider «ou» and the outline button «👥 Explorer la démo, sans compte». It signs in with the public demo credentials through `authClient.signIn.email`, with the same pending state as the form, then `/recherches`. No proxy or route exception                                                                                                                                                                            |
 | Every `(dashboard)` page | `demo-banner.png`: a full-width banner under the header bar (the slot from `01`), cobalt tint, not dismissible: «Compte de démonstration. Vous voyez des recherches déjà terminées ; le lancement de nouvelles recherches est désactivé.» + «Créer un compte gratuit» (→ sign-out then `/inscription`, through `useSignOut` with a redirect override). Sidebar user row shows «DE», «Compte démo», the demo e-mail; the quota card shows the «Démo» badge instead of «1 sur 3» |
-| `/recherches/nouvelle` | `new-search-demo.png`: the form works, the recap shows a cobalt info alert «Désactivé sur le compte démo. Créez un compte gratuit pour lancer vos propres recherches.», «Lancer la recherche» disabled, plus an outline «Créer un compte gratuit» under it |
-| Other blocked actions | «Suggérer avec l'IA», «Relire le site», «Relancer», «Analyser» are disabled with a tooltip carrying the same sentence (derived from the launch design; say so in the PR) |
+| `/recherches/nouvelle`   | `new-search-demo.png`: the form works, the recap shows a cobalt info alert «Désactivé sur le compte démo. Créez un compte gratuit pour lancer vos propres recherches.», «Lancer la recherche» disabled, plus an outline «Créer un compte gratuit» under it                                                                                                                                                                                                                     |
+| Other blocked actions    | «Suggérer avec l'IA», «Relire le site», «Relancer», «Analyser» are disabled with a tooltip carrying the same sentence (derived from the launch design; say so in the PR)                                                                                                                                                                                                                                                                                                       |
 
 ## 6. Limits and usage
 
 - Caps stay as built in `05`: `DAILY_RUN_CAP_PER_USER` (3) and `DAILY_RUN_CAP_GLOBAL` (30), failed runs excluded, day boundary Africa/Casablanca.
-- Script `pnpm usage:report` (`scripts/usage-report.ts`, reads through `db`, prints a table): per completed run over the last 30 days, average and p90 of `aiRequests`, tokens, `overpassRequests`, `pagesFetched`, duration, plus providers used and fallback count. The PR description includes its output from the `dev` branch and a recommendation: keep or change the caps, checked against the free limits in `docs/11-zero-cost.md` (Gemini Flash-Lite ~500/day ⇒ 30 runs × ≤ 10 calls = 300 leaves room for drafts and suggestions; Trigger.dev $5/month compute).
+- Script `pnpm usage:report` (`scripts/usage-report.ts`, run with the same `tsx` flags as `db:seed`, reads through `db`, prints a table): per completed run over the last 30 days, average and p90 of `aiRequests`, tokens, `overpassRequests`, `pagesFetched`, duration, plus providers used and fallback count. The PR description includes its output from the `dev` branch and a recommendation: keep or change the caps, checked against the free limits in `docs/11-zero-cost.md` (Gemini Flash-Lite ~500/day ⇒ 30 runs × ≤ 10 calls = 300 leaves room for drafts and suggestions; Trigger.dev $5/month compute).
 - AI quota exhaustion message for the user (from `05`) is reviewed for tone with `french-copy-quality`.
 - `docs/11-zero-cost.md` gets a dated line with the measured averages.
 
 ## 7. Release checklist (in the PR description, done by the human)
 
-Production Neon branch migrated (`pnpm db:migrate` against `main`), `pnpm db:seed:demo` run once on production, Trigger.dev **prod** environment deployed (`pnpm dlx trigger.dev@4.9.1 deploy`) with its env vars, `reset-demo` schedule active, Vercel production env vars set, the demo button works on `*.vercel.app`.
+Production Neon branch migrated and seeded by passing its URLs inline (`DATABASE_URL_UNPOOLED=<prod direct> pnpm db:migrate`, then `DATABASE_URL=<prod pooled> pnpm db:seed:demo`; a variable already set in the shell wins over `.env.local`), Trigger.dev **prod** environment deployed (`pnpm dlx trigger.dev@4.9.1 deploy`) with its env vars, `reset-demo` schedule active, Vercel production env vars set, the demo button works on `*.vercel.app`.
 
 ## 8. Must NOT
 
@@ -55,6 +55,7 @@ No exemption for the demo in `proxy.ts`, no demo flag the client can set, no pai
 ## 9. Acceptance
 
 **Agent checks**
+
 1. Done checklist clean.
 2. Unit: `isDemoUser`; each blocked procedure refuses the demo with `FORBIDDEN` and the key (procedure tests with a mocked context).
 3. E2E (DB secret): «Explorer la démo» lands on `/recherches` with the banner; the launch button is disabled with the explanation; changing a lead status works; «Créer un compte gratuit» ends on `/inscription` signed out.
@@ -62,6 +63,7 @@ No exemption for the demo in `proxy.ts`, no demo flag the client can set, no pai
 5. `pnpm usage:report` output pasted.
 
 **Only the human can check**
+
 1. Screens match `demo-banner.png`, `new-search-demo.png`, `sign-in-demo-button.png`.
 2. In the Trigger.dev dashboard the demo account never triggers `run-lead-search`, `draft-business-profile` or `suggest-icps`.
 3. After a night, the demo is back to its seeded state.

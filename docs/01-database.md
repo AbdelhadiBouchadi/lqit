@@ -6,9 +6,9 @@ Read this before touching `src/database/schema.ts`, any migration, or `seed.ts`.
 
 ```ts
 // src/database/index.ts
-import "server-only";
-import { drizzle } from "drizzle-orm/neon-http";
-import { env } from "@/env";
+import 'server-only';
+import { drizzle } from 'drizzle-orm/neon-http';
+import { env } from '@/env';
 
 export const db = drizzle(env.DATABASE_URL); // pooled URL
 ```
@@ -23,13 +23,15 @@ export const db = drizzle(env.DATABASE_URL); // pooled URL
 
 ```ts
 // drizzle.config.ts
-import "dotenv/config";
-import { defineConfig } from "drizzle-kit";
+import { config } from 'dotenv';
+import { defineConfig } from 'drizzle-kit';
+
+config({ path: '.env.local' }); // `dotenv/config` only reads .env; secrets live in .env.local
 
 export default defineConfig({
-  out: "./drizzle",
-  schema: "./src/database/schema.ts",
-  dialect: "postgresql",
+  out: './drizzle',
+  schema: './src/database/schema.ts',
+  dialect: 'postgresql',
   dbCredentials: { url: process.env.DATABASE_URL_UNPOOLED! }, // direct URL for DDL; config files are the one place outside src/env.ts that read process.env
   strict: true,
   verbose: true,
@@ -42,9 +44,11 @@ export default defineConfig({
   "db:migrate": "drizzle-kit migrate",
   "db:check": "drizzle-kit check",
   "db:studio": "drizzle-kit studio",
-  "db:seed": "tsx src/database/seed.ts"
+  "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server src/database/seed.ts"
 }
 ```
+
+Every script that runs app code outside Next (`db:seed`, `scripts/*`) uses `tsx --env-file-if-exists=.env.local --conditions=react-server`: the first loads the secrets, the second makes `import "server-only"` resolve outside Next. `trigger.config.ts` sets the same `react-server` condition for tasks.
 
 **`drizzle-kit push` is forbidden at every stage, including local dev.** A hook blocks it, and there is no `db:push` script. Hand-written SQL (unique indexes on expressions, CHECK constraints) lives in `drizzle/` and `push` would drop it.
 
@@ -54,18 +58,18 @@ Workflow, always: edit `schema.ts` → `pnpm db:generate` → **read the generat
 
 ## 3. Conventions
 
-| Rule | Why |
-| --- | --- |
-| IDs are `text` + `$defaultFn(() => nanoid())`. Never `serial` | Non-enumerable, known before insert |
-| **Every domain table has `userId` → `user.id`, `onDelete: "cascade"`** | Tenancy is a column. Deleting an account is one statement |
-| Every table has `createdAt` + `updatedAt`, `notNull().defaultNow()`; `updatedAt` also `.$onUpdate(() => new Date())` | Stable ordering, honest timestamps |
-| States are `pgEnum`, **values English snake_case** | The DB rejects bad states; French is presentation |
-| Structured AI output stored as `jsonb`, typed with `.$type<z.infer<typeof schema>>()` | One Zod contract for AI output, DB and UI |
-| No money columns: the app is free and every service is free (`docs/11-zero-cost.md`). Runs store usage counters (`aiRequests`, `inputTokens`, `outputTokens`, `overpassRequests`, `pagesFetched`) as `integer` | Quota use per run is known |
-| Instants are `timestamp with time zone` (`{ withTimezone: true }`) | Store UTC, render Africa/Casablanca |
-| Nullable means "not yet known". Never `""` or `0` as unknown | Honest data |
-| Containment FKs cascade (`leads.searchId`); reference FKs `set null` (`leads.icpId`) | Deleting an ICP must not delete found leads |
-| An index on every filtered or sorted column, composite starting with `user_id` for list screens | Every list is scoped by user first |
+| Rule                                                                                                                                                                                                           | Why                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| IDs are `text` + `$defaultFn(() => nanoid())`. Never `serial`                                                                                                                                                  | Non-enumerable, known before insert                       |
+| **Every domain table has `userId` → `user.id`, `onDelete: "cascade"`**                                                                                                                                         | Tenancy is a column. Deleting an account is one statement |
+| Every table has `createdAt` + `updatedAt`, `notNull().defaultNow()`; `updatedAt` also `.$onUpdate(() => new Date())`                                                                                           | Stable ordering, honest timestamps                        |
+| States are `pgEnum`, **values English snake_case**                                                                                                                                                             | The DB rejects bad states; French is presentation         |
+| Structured AI output stored as `jsonb`, typed with `.$type<z.infer<typeof schema>>()`                                                                                                                          | One Zod contract for AI output, DB and UI                 |
+| No money columns: the app is free and every service is free (`docs/11-zero-cost.md`). Runs store usage counters (`aiRequests`, `inputTokens`, `outputTokens`, `overpassRequests`, `pagesFetched`) as `integer` | Quota use per run is known                                |
+| Instants are `timestamp with time zone` (`{ withTimezone: true }`)                                                                                                                                             | Store UTC, render Africa/Casablanca                       |
+| Nullable means "not yet known". Never `""` or `0` as unknown                                                                                                                                                   | Honest data                                               |
+| Containment FKs cascade (`leads.searchId`); reference FKs `set null` (`leads.icpId`)                                                                                                                           | Deleting an ICP must not delete found leads               |
+| An index on every filtered or sorted column, composite starting with `user_id` for list screens                                                                                                                | Every list is scoped by user first                        |
 
 ## 4. Constraints the database enforces
 
