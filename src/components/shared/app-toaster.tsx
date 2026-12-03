@@ -5,11 +5,12 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 /**
  * The app's single <Toaster />: bottom-right on desktop, top on mobile (toasts.png).
- * v1 has no theme switch, so toasts stay light whatever the OS says; a later dark switch drops `theme`.
+ * The theme comes from components/ui/sonner.tsx, which reads next-themes' `useTheme()` (default "system"), so toasts
+ * follow the Clair / Sombre / Système switch live. Don't pass `theme` here: it would pin them.
  * Usage: `toast.success(t("…"), { description, action: { label: t("common.actions.undo"), onClick } })`.
  */
 export const AppToaster = () => {
   const isMobile = useIsMobile();
 
-  return <Toaster theme="light" position={isMobile ? "top-center" : "bottom-right"} closeButton={false} />;
+  return <Toaster position={isMobile ? "top-center" : "bottom-right"} closeButton={false} />;
 };

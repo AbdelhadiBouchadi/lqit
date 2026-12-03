@@ -10,7 +10,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
+/*
+ * Light tokens. `.light` repeats them so a light island inside the dark app (the «Clair» half of /systeme's ThemePair)
+ * rescopes like `.dark` does; next-themes also puts `light` on <html> in light mode, with the same values.
+ */
+:root,
+.light {
+  color-scheme: light; /* native controls and scrollbars follow the theme */
   --radius: 0.375rem; /* 6px: controls */
   --background: oklch(1 0 0);
   --foreground: oklch(0.195 0.031 271.9); /* ink #101423 */
@@ -50,8 +56,9 @@
   --float-shadow: 0 2px 4px rgb(11 16 32 / 0.08), 0 16px 40px -16px rgb(11 16 32 / 0.35);
 }
 
-/* Light leads (office daylight); dark is the same world at night. No switch in v1: /systeme previews it. */
+/* Light leads (office daylight); dark is the same world at night. next-themes sets the class (docs/06-ui.md §10). */
 .dark {
+  color-scheme: dark;
   --background: oklch(0.177 0.034 269.6);
   --foreground: oklch(0.943 0.015 270);
   --card: oklch(0.206 0.041 269.9);
