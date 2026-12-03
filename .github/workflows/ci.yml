@@ -1,0 +1,75 @@
+# CI for Lqit (docs/07-testing.md §5). Free plan budget: 2,000 Actions minutes a month on a private repo,
+# so one job installs once and runs every check; pnpm store and Playwright browsers are cached.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm version comes from package.json "packageManager".
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Static checks never run the app: no secrets, validation skipped.
+      - name: Typecheck
+        run: pnpm typecheck
+        env:
+          SKIP_ENV_VALIDATION: "1"
+      - name: Lint
+        run: pnpm lint
+        env:
+          SKIP_ENV_VALIDATION: "1"
+      - name: Unit tests
+        run: pnpm test
+        env:
+          SKIP_ENV_VALIDATION: "1"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # The build validates env. Repository secrets when set; otherwise placeholders, since nothing in the
+      # build or the smoke test connects to the database or Trigger.dev yet. DB tests skip when the secret is absent.
+      - name: Build and smoke test
+        run: pnpm test:e2e
+        env:
+          CI: "true"
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://ci:ci@localhost:5432/ci' }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED || 'postgresql://ci:ci@localhost:5432/ci' }}
+          TRIGGER_SECRET_KEY: ${{ secrets.TRIGGER_SECRET_KEY || 'tr_ci_placeholder' }}
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

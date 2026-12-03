@@ -1,0 +1,30 @@
+import { createEnv } from "@t3-oss/env-nextjs";
+import { z } from "zod";
+
+/**
+ * The ONLY file in src/ that reads process.env (lint enforces it).
+ * Imported by next.config.ts, so a missing or malformed variable fails `next dev` and `next build`.
+ * A new variable goes here and in .env.example in the same commit (AGENTS.md §4 rule 8).
+ */
+export const env = createEnv({
+  server: {
+    /** Neon `dev` branch, pooled connection: the app and Trigger.dev tasks. */
+    DATABASE_URL: z.url(),
+    /** Same Neon branch, direct connection: drizzle-kit only (DDL needs a session). */
+    DATABASE_URL_UNPOOLED: z.url(),
+    /** Trigger.dev secret key (tr_dev_… locally, tr_prod_… on Vercel). */
+    TRIGGER_SECRET_KEY: z.string().startsWith("tr_"),
+  },
+  client: {
+    /** Public base URL: http://localhost:3000 locally, the *.vercel.app URL in production. */
+    NEXT_PUBLIC_APP_URL: z.url(),
+  },
+  // Next.js inlines NEXT_PUBLIC_* at build time only when written out literally, so client vars are listed here.
+  experimental__runtimeEnv: {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  },
+  // `PORT=` in a .env file means "unset", not "empty string".
+  emptyStringAsUndefined: true,
+  // Only the CI lint job sets this: it runs without secrets and never executes the app.
+  skipValidation: !!process.env.SKIP_ENV_VALIDATION,
+});

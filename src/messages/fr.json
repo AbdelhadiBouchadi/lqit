@@ -1,0 +1,23 @@
+{
+  "app": {
+    "name": "Lqit",
+    "description": "Vos prochains clients, trouvés. Leads qualifiés pour les entreprises au Maroc."
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Réessayez dans quelques instants.",
+    "auth": {
+      "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer."
+    }
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "tooLong": "Ce texte est trop long."
+  },
+  "home": {
+    "title": "Lqit se met en place",
+    "intro": "L’application est en cours de construction. Cette page vérifie que le serveur répond.",
+    "serverTime": "Heure du serveur : {time}",
+    "loading": "Chargement…",
+    "error": "Le serveur ne répond pas. Rechargez la page dans quelques instants."
+  }
+}
