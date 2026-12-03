@@ -3,8 +3,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
-import { Toaster } from "@/components/ui/sonner";
+import { AppToaster } from "@/components/shared/app-toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { env } from "@/env";
+import { fontVariables } from "@/lib/fonts";
 import { TRPCReactProvider } from "@/trpc/client";
 
 import "./globals.css";
@@ -21,18 +23,21 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 /**
- * Providers, outermost first: i18n (every component may translate), URL state, then data.
- * Fonts are the system stack for now; brand fonts arrive in 01-design-system.
+ * Providers, outermost first: i18n (every component may translate), URL state, data, then Base UI's tooltip
+ * provider (one shared delay for every tooltip, the collapsed sidebar's included).
+ * The three brand fonts are self-hosted by next/font; their CSS variables sit on <html>.
  */
 const RootLayout = async ({ children }: LayoutProps<"/">) => (
-  <html lang="fr" suppressHydrationWarning>
+  <html lang="fr" className={fontVariables} suppressHydrationWarning>
     <body className="min-h-dvh antialiased">
-      {/* v4: inherits locale, messages, time zone and formats from src/i18n/request.ts */}
+      {/* v4: inherits locale, messages, time zone, formats and `now` from src/i18n/request.ts */}
       <NextIntlClientProvider>
         <NuqsAdapter>
           <TRPCReactProvider>
-            {children}
-            <Toaster />
+            <TooltipProvider>
+              {children}
+              <AppToaster />
+            </TooltipProvider>
           </TRPCReactProvider>
         </NuqsAdapter>
       </NextIntlClientProvider>

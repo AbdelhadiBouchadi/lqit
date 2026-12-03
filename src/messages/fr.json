@@ -13,11 +13,218 @@
     "required": "Ce champ est obligatoire.",
     "tooLong": "Ce texte est trop long."
   },
-  "home": {
-    "title": "Lqit se met en place",
-    "intro": "L’application est en cours de construction. Cette page vérifie que le serveur répond.",
-    "serverTime": "Heure du serveur : {time}",
-    "loading": "Chargement…",
-    "error": "Le serveur ne répond pas. Rechargez la page dans quelques instants."
+  "common": {
+    "actions": {
+      "cancel": "Annuler",
+      "confirm": "Confirmer",
+      "retry": "Réessayer",
+      "close": "Fermer",
+      "follow": "Suivre",
+      "undo": "Annuler",
+      "remove": "Retirer {label}",
+      "clearSelection": "Désélectionner"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "range": "{from} à {to} sur {total} {noun}",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "page": "Page {page}"
+    },
+    "selection": {
+      "count": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+      "selectAll": "Tout sélectionner",
+      "selectRow": "Sélectionner la ligne"
+    },
+    "table": {
+      "empty": "Aucune ligne à afficher."
+    },
+    "states": {
+      "loading": "Chargement…",
+      "errorTitle": "Le chargement a échoué"
+    },
+    "osm": {
+      "attribution": "Lieux : <link>© les contributeurs d’OpenStreetMap</link>, licence ODbL"
+    },
+    "score": {
+      "label": "Score : {score} sur 100",
+      "outOf": "sur 100"
+    },
+    "found": {
+      "label": "Nouveau"
+    },
+    "badges": {
+      "ai": "Proposé par l’IA",
+      "later": "Plus tard"
+    },
+    "time": {
+      "todayAt": "Aujourd’hui, {time}"
+    },
+    "commandSelect": {
+      "placeholder": "Rechercher…",
+      "empty": "Aucun résultat."
+    },
+    "a11y": {
+      "breadcrumb": "Fil d’Ariane",
+      "toggleSidebar": "Afficher ou masquer le menu",
+      "sidebarTitle": "Menu",
+      "sidebarDescription": "Navigation de Lqit",
+      "closeMenu": "Fermer le menu"
+    }
+  },
+  "dashboard": {
+    "nav": {
+      "label": "Navigation principale",
+      "newSearch": "Nouvelle recherche",
+      "groups": {
+        "prospecting": "Prospection",
+        "account": "Compte"
+      },
+      "searches": "Recherches",
+      "leads": "Leads",
+      "icps": "Profils cibles",
+      "company": "Mon entreprise"
+    },
+    "quota": {
+      "title": "Recherches aujourd’hui",
+      "usage": "{used} sur {limit}"
+    },
+    "user": {
+      "menu": "Menu du compte",
+      "signOut": "Se déconnecter"
+    }
+  },
+  "searches": {
+    "list": {
+      "metaTitle": "Recherches",
+      "title": "Recherches",
+      "description": "Chaque recherche part d’un profil cible et tourne en arrière-plan.",
+      "emptyTitle": "Aucune recherche pour l’instant",
+      "emptyDescription": "Lancez une première recherche à partir d’un profil cible. Elle tourne en arrière-plan et ses leads arrivent notés sur 100."
+    }
+  },
+  "system": {
+    "metaTitle": "Système de design",
+    "title": "Système de design",
+    "description": "Chaque composant partagé et ses variantes, en clair et en sombre. Page de développement, absente en production.",
+    "devOnly": "Développement",
+    "light": "Clair",
+    "dark": "Sombre",
+    "sections": {
+      "buttons": "Boutons",
+      "badges": "Badges",
+      "scores": "Scores et nouveaux leads",
+      "alerts": "Alertes",
+      "forms": "Formulaires",
+      "table": "Tableau, sélection et pagination",
+      "states": "États vide, chargement et erreur",
+      "feedback": "Toasts et confirmations",
+      "figures": "Chiffres clés et dates",
+      "shell": "Pied de la sidebar",
+      "osm": "Attribution OpenStreetMap",
+      "health": "Hydratation"
+    },
+    "buttons": {
+      "primary": "Lancer la recherche",
+      "outline": "Exporter en CSV",
+      "secondary": "Remplir à la main",
+      "ghost": "Modifier",
+      "destructive": "Supprimer",
+      "destructiveOutline": "Annuler la recherche",
+      "link": "Voir la fiche",
+      "disabled": "Lancement désactivé",
+      "loading": "Analyse en cours"
+    },
+    "leadStatus": {
+      "new": "Nouveau",
+      "qualified": "Qualifié",
+      "contacted": "Contacté",
+      "won": "Gagné",
+      "lost": "Perdu",
+      "discarded": "Écarté"
+    },
+    "runStatus": {
+      "queued": "En file",
+      "running": "En cours",
+      "completed": "Terminée",
+      "failed": "Échouée",
+      "canceled": "Annulée"
+    },
+    "alerts": {
+      "infoBody": "Ensuite, l’IA lit chaque site, applique la taille et les exclusions, puis note le lead sur 100.",
+      "warningBody": "OpenStreetMap recense moins de commerces au Maroc que Google Maps. Si les résultats sont rares, élargissez le rayon ou retirez un signal.",
+      "destructiveTitle": "Impossible de lire ce site.",
+      "destructiveBody": "Il n’a pas répondu en 15 secondes. Vérifiez l’adresse ou réessayez dans un instant."
+    },
+    "forms": {
+      "website": "Site web",
+      "websitePrefix": "https://",
+      "websitePlaceholder": "votre-entreprise.ma",
+      "offer": "Ce que vous vendez",
+      "offerPlaceholder": "Gobelets en carton imprimés, boîtes pâtissières…",
+      "sectors": "Secteurs",
+      "sectorsHint": "Le tag OpenStreetMap correspondant s’affiche à côté de chaque secteur.",
+      "city": "Ville",
+      "cityPlaceholder": "Choisissez une ville",
+      "goal": "Nombre de leads visé",
+      "hasWebsite": "A un site web",
+      "errorField": "Nom de l’entreprise"
+    },
+    "table": {
+      "company": "Entreprise",
+      "district": "Quartier",
+      "score": "Score",
+      "status": "Statut",
+      "found": "Trouvé",
+      "noun": "leads",
+      "changeStatus": "Changer le statut",
+      "export": "Exporter",
+      "delete": "Supprimer"
+    },
+    "states": {
+      "emptyTitle": "Aucun lead pour l’instant",
+      "emptyDescription": "Lancez une première recherche à partir d’un profil cible. Les leads apparaîtront ici, notés sur 100.",
+      "noResultsTitle": "Aucun lead ne correspond à ces filtres",
+      "noResultsDescription": "Score ≥ 90 et statut « Gagné » ne donnent rien. Retirez un filtre pour élargir.",
+      "resetFilters": "Réinitialiser les filtres",
+      "errorTitle": "Impossible de charger les leads",
+      "errorDescription": "La base de données n’a pas répondu. Vos leads sont intacts : réessayez dans un instant.",
+      "panelLoading": "Chargement en panneau"
+    },
+    "toasts": {
+      "show": "Afficher les quatre toasts",
+      "profileSavedTitle": "Profil enregistré",
+      "profileSavedDescription": "Vos profils cibles l’utiliseront dès la prochaine recherche.",
+      "searchStartedTitle": "Recherche lancée",
+      "statusChangedTitle": "Statut changé : {status}",
+      "exportFailedTitle": "Export impossible",
+      "exportFailedDescription": "Réessayez dans un instant."
+    },
+    "confirm": {
+      "deleteLead": "Supprimer un lead",
+      "deleteTitle": "Supprimer {name} ?",
+      "deleteDescription": "Le lead et ses {count} preuves seront supprimés. Si une prochaine recherche retrouve cette entreprise, elle reviendra comme nouveau lead.",
+      "keep": "Garder",
+      "delete": "Supprimer",
+      "cancelRun": "Annuler une recherche",
+      "cancelRunTitle": "Annuler cette recherche ?",
+      "cancelRunDescription": "Les {count} leads déjà notés seront enregistrés. Les étapes restantes ne seront pas lancées.",
+      "continueRun": "Continuer la recherche",
+      "confirmCancelRun": "Annuler la recherche",
+      "result": "Dernière réponse : {answer, select, true {confirmé} other {annulé}}"
+    },
+    "figures": {
+      "aiRequests": "sur 10 requêtes IA",
+      "tokens": "jetons",
+      "pages": "pages lues",
+      "osmRequests": "requête OSM",
+      "relative": "Date relative",
+      "calendar": "Date du jour",
+      "older": "Date plus ancienne"
+    },
+    "health": {
+      "serverTime": "Heure du serveur : {time}",
+      "error": "Le serveur ne répond pas. Rechargez la page dans quelques instants."
+    }
   }
 }

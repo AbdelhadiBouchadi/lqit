@@ -12,5 +12,8 @@ export default getRequestConfig(async () => ({
   locale: "fr",
   timeZone: APP_TIME_ZONE,
   formats,
+  // One "now" per request, inherited by NextIntlClientProvider: server and client format «il y a 2 h» from the same
+  // instant, so relative times never cause a hydration mismatch (useNow then ticks on the client).
+  now: new Date(),
   messages: (await import("../messages/fr.json")).default,
 }));
