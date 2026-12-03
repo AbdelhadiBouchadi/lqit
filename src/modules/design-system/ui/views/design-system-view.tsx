@@ -9,7 +9,6 @@ import { FormsSample } from "../samples/forms-sample";
 import { FiguresSample, ShellFooterSample, StatesSample } from "../samples/state-samples";
 import { AlertsSample, BadgesSample, ButtonsSample, OsmSample, ScoresSample } from "../samples/static-samples";
 import { TableSample } from "../samples/table-sample";
-import { ThemeSample } from "../samples/theme-sample";
 import { ThemePair } from "../theme-pair";
 
 interface Props {
@@ -37,16 +36,6 @@ const DesignSystemView = async ({ health }: Props) => {
           {t("sections.health")}
         </h2>
         <div className="rounded-xl border bg-background p-4">{health}</div>
-      </section>
-
-      <section className="grid gap-3" aria-labelledby="systeme-theme">
-        <h2 id="systeme-theme" className="font-display text-lg font-semibold tracking-[-0.01em]">
-          {t("sections.theme")}
-        </h2>
-        <div className="grid justify-items-start gap-3 rounded-xl border bg-background p-4">
-          <p className="max-w-prose text-[13px] text-muted-foreground">{t("theme.description")}</p>
-          <ThemeSample />
-        </div>
       </section>
 
       <ThemePair title={t("sections.buttons")}>

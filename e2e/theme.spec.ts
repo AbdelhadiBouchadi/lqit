@@ -1,9 +1,12 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, openAccountMenu, test } from "./support/auth";
 
 /**
  * fix/01-theme: next-themes sets `.dark` on <html> before first paint (no flash), the Clair / Sombre / Système switch
  * persists in localStorage, toasts follow it, and no load logs an error or a hydration warning.
- * The switch lives on /systeme until 02-auth renders the user menu; /systeme is a 404 in CI (`pnpm start`).
+ * 02-auth: the switch lives in the account menu, so its tests sign in first (`signedIn`, skipped without the Neon
+ * secret). The no-flash tests use /connexion, which renders without an account.
  */
 
 // Config files are the one place outside src/env.ts that read process.env: CI runs `pnpm start`, where /systeme is a 404.
@@ -42,9 +45,9 @@ const classAtDomContentLoaded = (page: Page) => page.evaluate(() => window.__htm
 
 const storedTheme = (page: Page) => page.evaluate(() => window.localStorage.getItem("theme"));
 
-/** Opens the /systeme «Thème» menu and picks an item. */
+/** Opens the account menu and picks an item of its «Thème» group. */
 const chooseTheme = async (page: Page, label: "Clair" | "Sombre" | "Système") => {
-  await page.getByRole("button", { name: "Thème" }).click();
+  await openAccountMenu(page);
   const item = page.getByRole("menuitemradio", { name: label });
   await item.click();
   await expect(item).toHaveAttribute("aria-checked", "true");
@@ -83,18 +86,17 @@ test.describe("theme", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the switch: Sombre persists over a light OS, Système follows the OS again (dev only)", async ({ page }) => {
-    test.skip(isCI, "/systeme is a 404 in the production build; the user menu takes over after 02-auth.");
-
+  test("the switch: Sombre persists over a light OS, Système follows the OS again", async ({ page, signedIn }) => {
+    void signedIn;
     const problems = collectProblems(page);
     await recordClassAtDomContentLoaded(page);
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/systeme");
+    await page.goto("/recherches");
     await page.waitForLoadState("networkidle");
-    await page.screenshot({ path: `${SCREENSHOTS}/systeme-light.png`, fullPage: true });
+    await page.screenshot({ path: `${SCREENSHOTS}/recherches-light.png`, fullPage: true });
 
     // Nothing is checked before the user picks: the default is the system, not a stored choice.
-    await page.getByRole("button", { name: "Thème" }).click();
+    await openAccountMenu(page);
     await expect(page.getByRole("menuitemradio", { name: "Système" })).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
 
@@ -107,7 +109,7 @@ test.describe("theme", () => {
     expect((await classAtDomContentLoaded(page)).split(" ")).toContain("dark");
     await page.waitForLoadState("networkidle");
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-    await page.screenshot({ path: `${SCREENSHOTS}/systeme-dark.png`, fullPage: true });
+    await page.screenshot({ path: `${SCREENSHOTS}/recherches-dark.png`, fullPage: true });
 
     await chooseTheme(page, "Système");
     expect(await storedTheme(page)).toBe("system");
@@ -120,8 +122,9 @@ test.describe("theme", () => {
     expect(problems).toEqual([]);
   });
 
-  test("toasts follow the chosen theme (dev only)", async ({ page }) => {
-    test.skip(isCI, "/systeme is a 404 in the production build.");
+  test("toasts follow the chosen theme (dev only)", async ({ page, signedIn }) => {
+    void signedIn;
+    test.skip(isCI, "The toast sampler is on /systeme, a 404 in the production build.");
 
     const problems = collectProblems(page);
     await page.emulateMedia({ colorScheme: "light" });
