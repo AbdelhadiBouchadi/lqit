@@ -1,7 +1,4 @@
-/**
- * The auth slice's routes, limits and error keys. Pure: imported by proxy.ts, the (auth) layout, every protected page,
- * src/lib/auth.ts and the forms, so nothing here may pull in React, a secret or a vendor client.
- */
+/** proxy.ts imports this file, so nothing here may pull in React, a secret or a vendor client. */
 
 export const AUTH_SIGN_IN_PATH = "/connexion";
 export const AUTH_SIGN_UP_PATH = "/inscription";
@@ -9,10 +6,7 @@ export const AUTH_SIGN_UP_PATH = "/inscription";
 /** Where sign-in lands, and where the (auth) layout sends a user who is already signed in. */
 export const AUTH_SUCCESS_REDIRECT = "/recherches";
 
-/**
- * Where sign-up lands: the onboarding. TODO(03): "/bienvenue" once 03-business-profile builds that page; until then
- * a new account goes to the searches list like a sign-in.
- */
+/** TODO: "/bienvenue" once the onboarding page exists; until then a new account lands where a sign-in does. */
 export const AUTH_SIGN_UP_REDIRECT = "/recherches";
 
 export const AUTH_SIGN_OUT_REDIRECT = AUTH_SIGN_IN_PATH;

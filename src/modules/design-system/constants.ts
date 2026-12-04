@@ -1,6 +1,6 @@
 /**
- * Sample data for /systeme, from the approved screens (design/lqit-screens-v1.html). Fictitious companies.
- * This is data, the kind a procedure returns, not UI copy: labels and statuses still come from fr.json.
+ * Fictitious companies. This is data, the kind a procedure returns, not UI copy: labels and statuses still come
+ * from fr.json.
  */
 
 export const SAMPLE_LEAD_STATUSES = ["new", "qualified", "contacted", "won", "lost", "discarded"] as const;
@@ -33,7 +33,7 @@ export const SAMPLE_LEADS: readonly SampleLead[] = [
 
 export const SAMPLE_PAGE_SIZE = 4;
 
-/** Sectors as 04-icps will offer them: a label and the OpenStreetMap tag behind it. */
+/** A sector is a label and the OpenStreetMap tag behind it. */
 export const SAMPLE_SECTORS = [
   { value: "cafe", label: "Café", hint: "amenity=cafe" },
   { value: "fast_food", label: "Restauration rapide", hint: "amenity=fast_food" },

@@ -17,7 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { SAMPLE_CITIES, SAMPLE_GOALS, SAMPLE_SECTORS } from "../../constants";
 
-/** Every form control 03–05 will use, wired to local state only: no submit, no procedure. */
+/** Local state only: no submit, no procedure. */
 export const FormsSample = () => {
   const t = useTranslations("system.forms");
   const tBadges = useTranslations("common.badges");

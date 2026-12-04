@@ -12,8 +12,8 @@ import { AUTH_SIGN_OUT_REDIRECT } from "../constants";
 import { getAuthErrorMessageKey } from "../errors";
 
 /**
- * The one sign-out path (docs/02-auth.md §5.6). `isSigningOut` stays true after success: the control keeps its
- * pending state until the navigation to /connexion replaces the page. It is cleared only when the user stays here.
+ * `isSigningOut` stays true after success: the control keeps its pending state until the navigation to /connexion
+ * replaces the page. It is cleared only when the user stays here.
  */
 export const useSignOut = () => {
   const router = useRouter();

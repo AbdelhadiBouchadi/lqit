@@ -15,9 +15,8 @@ interface Props {
 }
 
 /**
- * The only field error in the app: shadcn's FieldError with the message translated. Zod and procedures carry keys
- * («validation.required»); a key fr.json doesn't know becomes errors.generic, so a raw key never reaches the screen
- * (docs/08-i18n.md §5).
+ * Zod and procedures carry message keys («validation.required»); a key fr.json doesn't know becomes errors.generic,
+ * so a raw key never reaches the screen.
  */
 export const FieldError = ({ error, errors, id, className }: Props) => {
   const toMessage = useErrorMessage();

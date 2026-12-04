@@ -9,9 +9,8 @@ import { useIsClient } from "@/hooks/use-is-client";
 import { THEME_OPTIONS } from "../constants";
 
 /**
- * The «Thème» group of a dropdown menu: Clair, Sombre, Système (docs/06-ui.md §10). Render it inside a
- * DropdownMenuContent. `theme` comes from localStorage, which the server can't read: the group's value stays `null`
- * (controlled, nothing checked) until hydration is over, so the server HTML and the first client render match.
+ * `theme` comes from localStorage, which the server can't read: the group's value stays `null` (controlled, nothing
+ * checked) until hydration is over, so the server HTML and the first client render match.
  */
 export const ThemeMenu = () => {
   const t = useTranslations("dashboard.theme");

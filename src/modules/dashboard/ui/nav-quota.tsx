@@ -9,10 +9,7 @@ interface Props {
   limit: number;
 }
 
-/**
- * «Recherches aujourd’hui · 1 sur 3» with a thin cobalt bar. Wired to `dashboard.getSummary` in 05-lead-searches;
- * hidden on the collapsed rail.
- */
+/** Not wired to `dashboard.getSummary` yet. Hidden on the collapsed rail. */
 export const NavQuota = ({ used, limit }: Props) => {
   const t = useTranslations("dashboard.quota");
   const value = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;

@@ -28,10 +28,7 @@ interface Props<TValues extends FieldValues> {
   errorId?: string;
 }
 
-/**
- * The password input of the auth forms (docs/02-auth.md §5.4): a `Controller` + `Field`, and a show/hide toggle in an
- * `InputGroup`. Stays in the auth slice: no other slice has a password.
- */
+/** Stays in the auth slice: no other slice has a password. */
 export const PasswordField = <TValues extends FieldValues>({
   control,
   name,

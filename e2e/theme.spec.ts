@@ -2,14 +2,10 @@ import type { Page } from "@playwright/test";
 
 import { expect, openAccountMenu, test } from "./support/auth";
 
-/**
- * fix/01-theme: next-themes sets `.dark` on <html> before first paint (no flash), the Clair / Sombre / Système switch
- * persists in localStorage, toasts follow it, and no load logs an error or a hydration warning.
- * 02-auth: the switch lives in the account menu, so its tests sign in first (`signedIn`, skipped without the Neon
- * secret). The no-flash tests use /connexion, which renders without an account.
- */
+// the switch lives in the account menu, so its tests sign in first (skipped without the Neon secret); the no-flash
+// tests use /connexion, which renders without an account
 
-// Config files are the one place outside src/env.ts that read process.env: CI runs `pnpm start`, where /systeme is a 404.
+// CI runs `pnpm start`, where /systeme is a 404
 const isCI = !!process.env.CI;
 const SCREENSHOTS = "test-results/screens";
 
@@ -45,7 +41,6 @@ const classAtDomContentLoaded = (page: Page) => page.evaluate(() => window.__htm
 
 const storedTheme = (page: Page) => page.evaluate(() => window.localStorage.getItem("theme"));
 
-/** Opens the account menu and picks an item of its «Thème» group. */
 const chooseTheme = async (page: Page, label: "Clair" | "Sombre" | "Système") => {
   await openAccountMenu(page);
   const item = page.getByRole("menuitemradio", { name: label });

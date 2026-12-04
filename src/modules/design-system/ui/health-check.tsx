@@ -10,9 +10,8 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { useTRPC } from "@/trpc/client";
 
 /**
- * Plumbing proof, moved from the 00-foundation home view: the page prefetched `health.check` on the server, so this
- * useSuspenseQuery reads the hydrated cache and makes no /api/trpc request on first paint. `at` is a Date here only
- * because superjson runs on both ends.
+ * The page prefetched `health.check` on the server, so this reads the hydrated cache and makes no /api/trpc request
+ * on first paint. `at` is a Date here only because superjson runs on both ends.
  */
 const HealthCheck = () => {
   const t = useTranslations("system.health");
@@ -33,8 +32,8 @@ const HealthCheckError = ({ resetErrorBoundary }: { resetErrorBoundary: () => vo
 };
 
 /**
- * Suspense owns loading, ErrorBoundary owns failure (AGENTS.md §4.2). Both live in this client file because
- * `fallbackRender` is a function, and a Server Component cannot pass a function to a Client Component.
+ * Suspense and ErrorBoundary live in this client file because `fallbackRender` is a function, and a Server Component
+ * can't pass a function to a Client Component.
  */
 export const HealthCheckSection = () => (
   <Suspense fallback={<LoadingState variant="panel" className="min-h-16" />}>

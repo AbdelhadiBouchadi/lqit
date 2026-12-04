@@ -20,7 +20,7 @@ import { type SignUpValues, signUpSchema } from "../schemas";
 import { AuthFormAlert } from "./auth-form-alert";
 import { PasswordField } from "./password-field";
 
-/** /inscription's form (docs/02-auth.md §5.3, sign-up.png). Better Auth signs the new account in (`autoSignIn`). */
+/** Better Auth signs the new account in (`autoSignIn`). */
 export const SignUpForm = () => {
   const t = useTranslations("auth.signUp");
 

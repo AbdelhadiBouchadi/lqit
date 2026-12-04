@@ -9,7 +9,6 @@ import { useConfirm } from "@/hooks/use-confirm";
 
 import { SAMPLE_LEADS, SAMPLE_SEARCH } from "../../constants";
 
-/** The four toast tones and the two confirmations of the design board, each a click away. */
 export const FeedbackSample = () => {
   const t = useTranslations("system");
   const tLead = useTranslations("system.leadStatus");

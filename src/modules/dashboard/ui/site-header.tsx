@@ -11,12 +11,11 @@ import { useSidebar } from "@/components/ui/sidebar";
 interface Props {
   /** The `@breadcrumb` slot. */
   breadcrumb: ReactNode;
-  /** Full-width banner under the bar (the demo banner, 07-demo-and-limits). Nothing yet. */
+  /** Full-width banner under the bar (the demo banner). Nothing yet. */
   children?: ReactNode;
 }
 
 /**
- * The inset's header: sidebar toggle, a thin separator, the breadcrumb. Nothing else (shell-desktop.png).
  * Our own trigger instead of SidebarTrigger: a translated label, and the menu icon under 768px. Both icons are
  * rendered and switched by CSS, so the first paint is right before hydration.
  */

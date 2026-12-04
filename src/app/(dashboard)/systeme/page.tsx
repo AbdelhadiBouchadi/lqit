@@ -15,11 +15,11 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("metaTitle") };
 };
 
-/** Dev-only design-system page (prompt 01 §6): absent from production builds, not in the nav. */
+/** Dev-only design-system page: a 404 in production, and not in the nav. */
 const SystemPage = async () => {
   if (env.NODE_ENV === "production") notFound();
 
-  // Tier 2b (docs/02-auth.md §3). Reading the session also makes the page dynamic: the server time is never prerendered.
+  // reading the session also makes the page dynamic, so the server time is never prerendered
   const session = await getSession();
   if (!session) redirect(AUTH_SIGN_IN_PATH);
 

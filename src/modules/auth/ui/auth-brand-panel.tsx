@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 
 const ROWS = 6;
 const COLUMNS = 7;
-/** The one citron tile: the mark's idea at panel scale. Many businesses, one good lead. */
 const FOUND_TILE = { row: 2, column: 4 } as const;
 
 const TILES = Array.from({ length: ROWS * COLUMNS }, (_, index) => ({
@@ -20,9 +19,8 @@ const TILES = Array.from({ length: ROWS * COLUMNS }, (_, index) => ({
 const SAMPLE_SCORE = 91;
 
 /**
- * The cobalt panel to the right of the auth forms (sign-in.png), from 1024px up. A `.light` island: cobalt and the
- * white sample card read the same in both themes, like the logo. The grid and the card are decorative; the wordmark
- * and the tagline stay readable. The card's entrance motion is off under prefers-reduced-motion.
+ * A `.light` island: cobalt and the white sample card read the same in both themes, like the logo. The grid and the
+ * card are decorative; the wordmark and the tagline stay readable.
  */
 export const AuthBrandPanel = async () => {
   const t = await getTranslations('auth.brand');

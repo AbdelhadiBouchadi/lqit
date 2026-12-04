@@ -4,7 +4,7 @@ import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CheckIcon, InfoIcon, TriangleAlertIcon, CircleAlertIcon, Loader2Icon } from "lucide-react"
 
-// Lqit (toasts.png): card surface, 1px border, float shadow, no coloured backgrounds. Only the icon carries the tone.
+// Lqit: card surface, 1px border, float shadow, no coloured backgrounds. Only the icon carries the tone.
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 

@@ -1,6 +1,6 @@
 /**
- * The three brand faces (brand/tokens/fonts.ts). next/font self-hosts them at build time: no request leaves the app.
- * The root layout puts the three `variable`s on <html>; globals.css maps them to font-sans, font-display and font-mono.
+ * next/font self-hosts them at build time, so no request leaves the app. globals.css maps the variables to
+ * font-sans, font-display and font-mono.
  */
 import { Alexandria, Hanken_Grotesk, Martian_Mono } from "next/font/google";
 
@@ -27,5 +27,4 @@ export const martianMono = Martian_Mono({
   display: "swap",
 });
 
-/** The className that exposes every font variable; goes on <html>. */
 export const fontVariables = [alexandria.variable, hankenGrotesk.variable, martianMono.variable].join(" ");

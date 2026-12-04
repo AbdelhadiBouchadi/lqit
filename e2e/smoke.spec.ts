@@ -2,14 +2,10 @@ import type { Page } from "@playwright/test";
 
 import { collectErrors, expect, test } from "./support/auth";
 
-/**
- * Grows with each branch (docs/07-testing.md §3).
- * 01-design-system: the app shell, the sidebar shortcut, the mobile sheet, and the /systeme hydration proof.
- * 02-auth: every shell page needs a session, so those tests sign up a fresh account first (`signedIn`, which skips
- * without the Neon secret). The rest of the auth flows live in auth.spec.ts.
- */
+// every shell page needs a session, so these tests sign up a fresh account first (`signedIn` skips without the
+// Neon secret)
 
-// Config files are the one place outside src/env.ts that read process.env: CI runs `pnpm start`, where /systeme is a 404.
+// CI runs `pnpm start`, where /systeme is a 404
 const isCI = !!process.env.CI;
 const SCREENSHOTS = "test-results/screens";
 
@@ -57,7 +53,6 @@ test.describe("smoke", () => {
       await expect(nav.getByRole("link", { name: label })).toBeVisible();
     }
     await expect(page.getByRole("navigation", { name: "Fil d’Ariane" })).toContainText("Recherches");
-    // 02-auth: the account row shows the session's name and e-mail.
     await expect(nav.getByRole("button", { name: "Menu du compte" })).toContainText(signedIn.email);
 
     await page.screenshot({ path: `${SCREENSHOTS}/recherches-desktop.png`, fullPage: true });
@@ -102,7 +97,7 @@ test.describe("smoke", () => {
   test("/systeme hydrates health.check without a client fetch (dev only)", async ({ page, signedIn }) => {
     void signedIn;
     if (isCI) {
-      // The production build hides the page, even signed in: the hydration proof moves to 03's getSummary.
+      // the production build hides the page, even signed in
       const response = await page.goto("/systeme");
       expect(response?.status()).toBe(404);
       return;

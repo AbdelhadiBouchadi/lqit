@@ -17,10 +17,6 @@ interface Props {
   className?: string;
 }
 
-/**
- * The floating bar of bulk actions, bottom centre, on an ink surface (leads-list.png). Renders nothing until a row
- * is selected. Buttons inside pick up the inverted colours automatically.
- */
 export const SelectionBar = ({ count, actions, onClear, floating = true, className }: Props) => {
   const t = useTranslations("common");
 

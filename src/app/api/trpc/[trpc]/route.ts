@@ -3,7 +3,6 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { createTRPCContext } from "@/trpc/init";
 import { appRouter } from "@/trpc/routers/_app";
 
-/** The HTTP edge for client-side queries and mutations (the browser's httpBatchLink). */
 const handler = (req: Request) =>
   fetchRequestHandler({
     endpoint: "/api/trpc",

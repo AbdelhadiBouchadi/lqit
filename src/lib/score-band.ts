@@ -1,4 +1,3 @@
-/** Score bands, approved on 3 December 2026: cobalt from 75, pale cobalt from 50 to 74, grey below 50. */
 export const SCORE_BANDS = ["high", "medium", "low"] as const;
 export type ScoreBand = (typeof SCORE_BANDS)[number];
 

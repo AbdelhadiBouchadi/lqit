@@ -16,10 +16,7 @@ interface Props {
   health: ReactNode;
 }
 
-/**
- * /systeme: every shared piece and variant, each section in light and in dark. A review surface for the human
- * and a regression page for screenshots, not a product screen. Order follows the prompt (§4 then §5).
- */
+/** A review surface and a regression page for screenshots, not a product screen. */
 const DesignSystemView = async ({ health }: Props) => {
   const t = await getTranslations("system");
 

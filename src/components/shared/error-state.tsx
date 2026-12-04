@@ -18,10 +18,7 @@ interface Props {
   className?: string;
 }
 
-/**
- * The one way to show a failed load (leads-error.png): the empty-state layout in the destructive tone, with «Réessayer».
- * A view's `ErrorBoundary` renders it as `fallbackRender={({ resetErrorBoundary }) => <ErrorState onRetry={…} />}`.
- */
+/** A view's `ErrorBoundary` renders it as `fallbackRender={({ resetErrorBoundary }) => <ErrorState onRetry={…} />}`. */
 export const ErrorState = ({ title, description, onRetry, className }: Props) => {
   const t = useTranslations();
 

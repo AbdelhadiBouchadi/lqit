@@ -1,5 +1,5 @@
-# CI for Lqit (docs/07-testing.md §5). Free plan budget: 2,000 Actions minutes a month on a private repo,
-# so one job installs once and runs every check; pnpm store and Playwright browsers are cached.
+# The free plan gives a private repo 2,000 Actions minutes a month, so one job installs once and runs every
+# check, with the pnpm store and Playwright browsers cached.
 name: CI
 
 on:

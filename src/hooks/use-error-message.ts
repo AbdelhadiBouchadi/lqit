@@ -17,10 +17,7 @@ export const getErrorMessageKey = (error: unknown): string | null => {
   return message && MESSAGE_KEY.test(message) ? message : null;
 };
 
-/**
- * Translates any error to French: `t.has(key) ? t(key) : t("errors.generic")`.
- * A raw key never reaches the screen (docs/08-i18n.md §5).
- */
+/** Unknown keys fall back to errors.generic, so a raw key never reaches the screen. */
 export const useErrorMessage = () => {
   const t = useTranslations();
   type MessageKey = Parameters<typeof t>[0];

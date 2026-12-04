@@ -15,15 +15,12 @@ interface Props {
 
 const SHELL_SIZES = {
   "--sidebar-width": "calc(var(--spacing) * 64)", // 256px
-  // 34px + the inset variant's padding = the approved 52px rail.
+  // 34px + the inset variant's padding = a 52px rail.
   "--sidebar-width-icon": "calc(var(--spacing) * 8.5)",
   "--header-height": "calc(var(--spacing) * 12)", // 48px
 } as CSSProperties;
 
-/**
- * The app shell (dashboard-01, inset variant, sidebar-07's icon collapse): sidebar + inset with header and content.
- * Structural only: no session, no data. Restores the collapsed state from shadcn's cookie so the first paint matches.
- */
+/** Restores the collapsed state from shadcn's cookie so the first paint matches. */
 const DashboardShell = async ({ children, breadcrumb }: Props) => {
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false";

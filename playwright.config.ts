@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Config files are the one place outside src/env.ts that read process.env (docs/01-database.md §2).
 const isCI = !!process.env.CI;
 const PORT = 3000;
 const BASE_URL = `http://localhost:${PORT}`;

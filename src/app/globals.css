@@ -1,8 +1,6 @@
 /*
- * Lqit theme: brand/tokens/globals.css (brand board v2, approved 2 December 2026) merged over the shadcn base-nova output.
- * Every shadcn variable name is kept, so `shadcn add` components pick the brand up without edits.
- * Cobalt (--primary) is the working colour. Citron (--found) only ever means "found": fills, never text, never a button
- * (its only consumers are FoundMarker and the logo; docs/06-ui.md §2).
+ * The Lqit palette over the shadcn base-nova output. Every shadcn variable name is kept, so `shadcn add` components
+ * pick the brand up without edits. Citron (--found) only ever means "found": fills, never text, never a button.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -56,7 +54,7 @@
   --float-shadow: 0 2px 4px rgb(11 16 32 / 0.08), 0 16px 40px -16px rgb(11 16 32 / 0.35);
 }
 
-/* Light leads (office daylight); dark is the same world at night. next-themes sets the class (docs/06-ui.md §10). */
+/* next-themes sets the class on <html> */
 .dark {
   color-scheme: dark;
   --background: oklch(0.177 0.034 269.6);
@@ -102,7 +100,7 @@
   --font-sans: var(--font-hanken-grotesk), ui-sans-serif, system-ui, sans-serif; /* all UI text */
   --font-display: var(--font-alexandria), var(--font-hanken-grotesk), sans-serif; /* page titles, brand moments */
   --font-mono: var(--font-martian-mono), ui-monospace, monospace; /* scores and key figures only */
-  --font-heading: var(--font-sans); /* shadcn's dialog/card/empty titles: Hanken, as in the approved screens */
+  --font-heading: var(--font-sans); /* shadcn's dialog/card/empty titles: Hanken */
 
   /*
    * The brand's 4 / 6 / 10px, mapped onto the names base-nova uses: badges rounded-sm (4px), controls rounded-lg (6px),
@@ -168,7 +166,7 @@
     scrollbar-color: var(--border) transparent;
   }
   body {
-    /* position: relative keeps Base UI's Drawer from jumping on iOS Safari (docs/06-ui.md §4). */
+    /* position: relative keeps Base UI's Drawer from jumping on iOS Safari */
     @apply relative bg-background text-sm text-foreground;
     caret-color: var(--primary);
   }

@@ -7,9 +7,7 @@ interface Props {
 const CELLS = [0, 1, 2] as const;
 
 /**
- * The mark «Le carreau» (brand/svg/lqit-mark.svg), inlined: a 3×3 grid of tiles on cobalt, one in citron.
- * Many businesses, one good lead. Fixed brand colours, readable on light and dark. Decorative: the lockup's text
- * («Lqit») names it. With FoundMarker, the only citron in the app UI.
+ * Fixed brand colours, readable on light and dark. Decorative: the lockup's text («Lqit») names it.
  */
 export const LqitMark = ({ className }: Props) => (
   <svg viewBox="0 0 64 64" aria-hidden focusable="false" className={cn("size-7 shrink-0", className)}>

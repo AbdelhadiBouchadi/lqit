@@ -5,7 +5,7 @@ import superjson from "superjson";
 export function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
-      // Never 0: the client would refetch everything the server just sent.
+      // Never 0: the client would refetch everything the server sent with the page.
       queries: { staleTime: 30 * 1000 },
       dehydrate: {
         serializeData: superjson.serialize,

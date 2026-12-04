@@ -1,21 +1,52 @@
-# Lqit app kit
+# Lqit
 
-The files the coding agent needs **before** the first line of the app exists. Copy this folder's contents into the empty repository root, as described in `prompt_material/00-foundation.md` §0.
+Find Moroccan companies that match your ideal customer, with the evidence behind each lead.
 
-| Path | What it is |
-| --- | --- |
-| `AGENTS.md` | The rules, ~150 lines. Every agent reads it first. Ends with an empty Next.js managed block that `next dev` fills in |
-| `CLAUDE.md` | Imports `AGENTS.md`, nothing else |
-| `docs/00-checklist.md` … `docs/11-zero-cost.md` | One topic per file; `AGENTS.md` §7 says when to read each |
-| `.claude/settings.json` | The guard hook + `permissions.deny` backstop + the MCP servers to enable |
-| `.claude/hooks/guard.mjs` | Blocks `drizzle-kit push`, edits to committed migrations, `middleware.ts`, npm/yarn, legacy tRPC, hand-written types, `cacheComponents`, `.env` access, every git/gh write (commit, push, switch, merge, branch, PR…: version control is Abdelhadi's). Node, so it works on macOS, Linux and Windows |
-| `.claude/skills/new-module/` | Project skill: scaffold a vertical slice |
-| `.claude/skills/new-trpc-procedure/` | Project skill: a user-scoped procedure + its invalidation list |
-| `.mcp.json` | shadcn, Context7, Neon, Trigger.dev, Next DevTools, Playwright, Vercel, GitHub. Secrets come from env vars |
-| `prompt_material/00-foundation.md` … `07-demo-and-limits.md` | One prompt file per v1 branch, in build order |
-| `prompt_material/<branch>/` | The approved screens for that branch: PNGs + `screens.md` (layout, states, interactions, copy) |
-| `design/lqit-screens-v1.html`, `design/lqit-brand-board-v2.html` | The approved designs (3 Dec 2026 and 2 Dec 2026). Open in a browser: exact copy, spacing, every state |
+I'm Abdelhadi, a fullstack developer in Morocco. I built Lqit (لقيت, "I found it") to work through a real AI product end to end: reading a company's website, turning it into a profile and customer segments, then running background searches that come back with scored leads. It's a portfolio project, so it runs on free plans only and has no paid tier.
 
-The brand kit (`../brand/`) is copied next to it as `brand/` in the repository; `00-foundation` and `01-design-system` take files from it.
+## What it does
 
-Versions were checked against the npm registry on 2 December 2026 (`docs/09-versions.md`).
+Working now:
+
+- E-mail sign-up and sign-in
+- French app shell with a collapsible sidebar and light, dark or system theme
+
+In progress:
+
+- Business profile generated from your website
+- Ideal customer profiles you can edit
+- Background lead searches on OpenStreetMap data, with live progress
+- A leads table with scores, evidence, a status pipeline and CSV export
+
+## Stack
+
+- **App:** Next.js 16 (App Router), TypeScript strict, tRPC v11, TanStack Query
+- **Data:** Drizzle ORM, Neon Postgres, committed migrations
+- **Auth:** Better Auth
+- **Jobs:** Trigger.dev, with realtime progress in the UI
+- **AI:** Vercel AI SDK on free model tiers (Gemini, with Groq as fallback)
+- **UI:** shadcn/ui on Base UI, Tailwind v4, next-intl (French)
+
+Each feature lives in its own module under `src/modules/`, with its router, UI and schemas together. Every query is scoped to the signed-in user inside the procedure.
+
+## Run it locally
+
+You need Node 22+, pnpm, a free Neon database and a free Trigger.dev project.
+
+```bash
+pnpm install
+cp .env.example .env.local   # fill in the values
+pnpm db:migrate
+pnpm dev
+pnpm trigger:dev             # second terminal, for background jobs
+```
+
+Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`.
+
+## How I built it
+
+I plan each feature first: data model, screens and edge cases. Then I use Claude Code to speed up the implementation, and review every change before it lands. Each feature is one branch, and CI runs types, lint, unit and e2e tests before merge.
+
+## Credits
+
+Map and business data © OpenStreetMap contributors, ODbL.

@@ -8,10 +8,7 @@ import { Button } from "@/components/ui/button";
 
 import { NEW_SEARCH_HREF, prefetchFor } from "../../constants";
 
-/**
- * /recherches until 05-lead-searches builds the real list (and deletes this file): the page title and the
- * empty state, so the shell has a home to land on. Queryless, so a Server Component.
- */
+/** Placeholder until the real searches list exists, so the shell has a home to land on. No query, no client code. */
 const SearchesPlaceholderView = async () => {
   const t = await getTranslations();
 

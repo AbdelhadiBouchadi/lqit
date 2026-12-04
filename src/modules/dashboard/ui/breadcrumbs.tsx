@@ -23,10 +23,7 @@ interface Props {
   items: readonly BreadcrumbEntry[];
 }
 
-/**
- * The header's trail («Recherches › Cafés à emporter, Casablanca»). Rendered by the `@breadcrumb` parallel route:
- * one thin page per route under src/app/(dashboard)/@breadcrumb/.
- */
+/** Rendered by the `@breadcrumb` parallel route: one thin page per route under src/app/(dashboard)/@breadcrumb/. */
 export const Breadcrumbs = ({ items }: Props) => {
   const t = useTranslations("common.a11y");
 

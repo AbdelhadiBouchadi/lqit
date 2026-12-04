@@ -9,10 +9,7 @@ interface Props {
   className?: string;
 }
 
-/**
- * The ODbL credit every screen showing OpenStreetMap places must carry (run, leads list, lead page; the CSV export
- * carries it too). «Lieux : © les contributeurs d’OpenStreetMap, licence ODbL», the © part links to the licence.
- */
+/** The ODbL requires this credit on every screen that shows OpenStreetMap places, and in the CSV export. */
 export const OsmAttribution = ({ className }: Props) => {
   const t = useTranslations("common.osm");
 

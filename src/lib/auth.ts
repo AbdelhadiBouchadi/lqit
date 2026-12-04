@@ -12,9 +12,8 @@ import { env } from "@/env";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/modules/auth/constants";
 
 /**
- * The Better Auth server instance (docs/02-auth.md §1). Open sign-up with e-mail and password; nothing else in v1:
- * no e-mail verification and no password reset (no free e-mail provider, docs/11-zero-cost.md), no OAuth, no roles,
- * no organization plugin. Read the session with `auth.api.getSession({ headers: await headers() })`.
+ * E-mail and password only: no e-mail verification and no password reset (there's no free e-mail provider), no
+ * OAuth, no roles.
  */
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -28,13 +27,12 @@ export const auth = betterAuth({
     // Sign-up signs the user in, so the form can go straight to the app.
     autoSignIn: true,
   },
-  // Lets Server Actions and Server Components set cookies through next/headers. MUST stay the last plugin.
+  // Lets Server Actions and Server Components set cookies through next/headers. Must stay the last plugin.
   plugins: [nextCookies()],
 });
 
 /**
- * The request's session, validated against the database: the trusted read of docs/02-auth.md §3 (tiers 2 and 3).
- * cache() runs it once per server request however many callers ask: the (auth) layout, a page and the tRPC context
- * rendered for it share one lookup. Null when signed out or the cookie is stale.
+ * Validated against the database, unlike the cookie check in proxy.ts. cache() runs it once per server request
+ * however many callers ask: the (auth) layout, a page and the tRPC context rendered for it share one lookup.
  */
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));

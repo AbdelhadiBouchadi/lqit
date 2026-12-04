@@ -24,9 +24,8 @@ interface Props {
 }
 
 /**
- * Every modal in the app: Base UI Dialog from 768px, Base UI Drawer (swipe down) below. Both are Base UI, so title,
- * description and focus behave the same in either (docs/06-ui.md §5). No × button: the footer always has a way out,
- * and Escape, the backdrop and a swipe close it too.
+ * Dialog from 768px, Drawer below: both Base UI, so title, description and focus behave the same. No × button: the
+ * footer always has a way out, and Escape, the backdrop and a swipe close it too.
  */
 export const ResponsiveDialog = ({
   open,
