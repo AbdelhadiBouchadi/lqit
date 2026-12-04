@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** No dashboard page in v1: the home of the app is the searches list (approved 3 December 2026). */
+/** No dashboard page: the searches list is the app's home. */
 const HomePage = () => {
   redirect("/recherches");
 };

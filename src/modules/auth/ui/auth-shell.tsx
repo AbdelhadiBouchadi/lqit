@@ -9,11 +9,7 @@ interface Props {
   children: ReactNode;
 }
 
-/**
- * The (auth) screens' frame (sign-in.png, sign-in-mobile.png): the form column on the left with the lockup at the top
- * and the footer line at the bottom, the brand panel on the right from 1024px. Under 1024px the form sits under the
- * lockup with 16px gutters. Structural only: no session (the (auth) layout handles it).
- */
+/** Structural only: the (auth) layout handles the session. */
 const AuthShell = async ({ children }: Props) => {
   const t = await getTranslations();
 

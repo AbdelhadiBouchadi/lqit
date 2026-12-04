@@ -24,11 +24,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 /**
- * Providers, outermost first: the theme (so the toaster and every portal read it), i18n (every component may
- * translate), URL state, data, then Base UI's tooltip provider (one shared delay for every tooltip).
- * next-themes injects its own blocking script that sets `.dark` / `.light` on <html> before first paint; that class is
- * why <html> carries suppressHydrationWarning (one level deep: it hides nothing below <html>). docs/06-ui.md §10.
- * The three brand fonts are self-hosted by next/font; their CSS variables sit on <html>.
+ * Providers, outermost first: the theme (so the toaster and every portal read it), i18n, URL state, data, then Base
+ * UI's tooltip provider (one shared delay for every tooltip). next-themes' blocking script sets `.dark` / `.light` on
+ * <html> before first paint, hence suppressHydrationWarning, which covers <html> itself and nothing below.
  */
 const RootLayout = async ({ children }: LayoutProps<'/'>) => (
   <html lang="fr" suppressHydrationWarning className={fontVariables}>

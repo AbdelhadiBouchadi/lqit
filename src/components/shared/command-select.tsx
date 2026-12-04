@@ -65,9 +65,8 @@ const OptionLabel = ({ option }: { option: CommandSelectOption }) => (
 );
 
 /**
- * Searchable select on Base UI Combobox (the base-nova registry ships `combobox`, so no cmdk). Single mode is an input
- * with a list; multi mode shows chips with the mono hint and an × each (04-icps secteurs). Values are plain strings,
- * the form's own type; options carry the labels.
+ * Base UI Combobox, since the base-nova registry ships `combobox`: no cmdk. Values are plain strings, the form's own
+ * type; options carry the labels.
  */
 export const CommandSelect = (props: Props) => {
   const t = useTranslations("common");

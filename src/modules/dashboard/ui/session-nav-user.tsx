@@ -7,9 +7,8 @@ import { useSignOut } from "@/modules/auth/hooks/use-sign-out";
 import { NavUser } from "./nav-user";
 
 /**
- * The sidebar's account row for the signed-in user: name and e-mail from Better Auth's session hook, «Se déconnecter»
- * through the one sign-out path. A same-sized placeholder holds the row while the session loads, so the footer
- * doesn't jump. No session (expired mid-visit): nothing, the next navigation goes to /connexion.
+ * A same-sized placeholder holds the row while the session loads, so the footer doesn't jump. No session (expired
+ * mid-visit): nothing, the next navigation goes to /connexion.
  */
 export const SessionNavUser = () => {
   const { data, isPending } = authClient.useSession();

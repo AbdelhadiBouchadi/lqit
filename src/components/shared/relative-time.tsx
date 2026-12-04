@@ -18,7 +18,6 @@ interface Props {
 }
 
 /**
- * A date as the lists show it, always through next-intl's formatter and the named formats, in Africa/Casablanca.
  * `now` starts from the request's `now` (src/i18n/request.ts), so server and client agree, then ticks every minute.
  */
 export const RelativeTime = ({ date, variant = "relative", className }: Props) => {

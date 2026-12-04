@@ -19,7 +19,6 @@ import { type SignInValues, signInSchema } from "../schemas";
 import { AuthFormAlert } from "./auth-form-alert";
 import { PasswordField } from "./password-field";
 
-/** /connexion's form (docs/02-auth.md §5.3, sign-in.png and sign-in-error.png). */
 export const SignInForm = () => {
   const t = useTranslations("auth.signIn");
 
@@ -53,7 +52,7 @@ export const SignInForm = () => {
         setErrorKey(key);
       });
       if (key === "auth.errors.invalidCredentials") {
-        // sign-in-error.png: the e-mail stays, the password empties and takes focus.
+        // the e-mail stays, the password empties and takes focus
         form.resetField("password");
         form.setFocus("password");
       }

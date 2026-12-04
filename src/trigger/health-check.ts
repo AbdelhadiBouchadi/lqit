@@ -1,9 +1,6 @@
 import { logger, task } from "@trigger.dev/sdk";
 
-/**
- * Proves the Trigger.dev wiring (CLI → dev worker → dashboard) before any real task exists.
- * Run it from the dashboard's Test page while `pnpm trigger:dev` is running.
- */
+/** Run it from the dashboard's Test page while `pnpm trigger:dev` runs, to check the wiring end to end. */
 export const healthCheck = task({
   id: "health-check",
   maxDuration: 30,

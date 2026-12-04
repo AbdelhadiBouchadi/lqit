@@ -23,7 +23,6 @@ const LARGE_BAND_CLASSES: Record<ScoreBand, string> = {
   low: "text-muted-foreground",
 };
 
-/** A lead's score in Martian Mono: cobalt from 75, pale cobalt from 50 to 74, grey below 50. */
 export const ScoreBadge = ({ score, size = "sm", className }: Props) => {
   const t = useTranslations("common.score");
   const band = score === null ? "low" : getScoreBand(score);

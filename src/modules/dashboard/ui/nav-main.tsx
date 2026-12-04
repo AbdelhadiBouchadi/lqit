@@ -20,7 +20,7 @@ import { DASHBOARD_NAV_GROUPS, NEW_SEARCH_HREF, type NavCountKey, prefetchFor } 
 import { isActiveHref } from "../lib/is-active-href";
 
 interface Props {
-  /** Nav counts from `dashboard.getSummary` (03 onwards). A missing count isn't rendered. */
+  /** Counts from `dashboard.getSummary`. A missing count isn't rendered. */
   counts?: Partial<Record<NavCountKey, number>>;
 }
 
@@ -28,7 +28,6 @@ interface Props {
 const RAIL_GROUP = "group-data-[collapsible=icon]:px-0";
 const RAIL_MENU = "group-data-[collapsible=icon]:items-center";
 
-/** «Nouvelle recherche», then the approved groups («Prospection», «Compte») with their counts. */
 export const NavMain = ({ counts }: Props) => {
   const t = useTranslations("dashboard.nav");
   const format = useFormatter();

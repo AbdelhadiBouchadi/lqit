@@ -3,15 +3,12 @@ import { randomInt, randomUUID } from "node:crypto";
 import { test as base, expect, type Page } from "@playwright/test";
 
 /**
- * Auth helpers for the E2E specs (02-auth).
+ * Tests that create or sign in an account need Neon. Locally the dev server reads .env.local; in CI they run only
+ * when the DATABASE_URL secret exists (ci.yml sets HAS_DATABASE) and skip otherwise.
  *
- * Database: tests that create or sign in an account need Neon. Locally the dev server reads .env.local, so they run;
- * in CI they run only when the DATABASE_URL secret exists (ci.yml sets HAS_DATABASE) and skip cleanly otherwise.
- * Config and test files are the one place outside src/env.ts that read process.env.
- *
- * Rate limiting: Better Auth allows 3 sign-in or sign-up calls per 10 s per client IP in production (CI runs
- * `pnpm start`). Each test gets its own X-Forwarded-For address, which `next start` keeps (it only sets the header when
- * absent), so parallel tests never share a bucket. On Vercel the platform overwrites that header with the real IP.
+ * Better Auth allows 3 sign-in or sign-up calls per 10 s per client IP in production, and CI runs `pnpm start`. Each
+ * test gets its own X-Forwarded-For address, which `next start` keeps (it only sets the header when absent), so
+ * parallel tests never share a bucket. On Vercel the platform overwrites that header with the real IP.
  */
 
 const isCI = !!process.env.CI;

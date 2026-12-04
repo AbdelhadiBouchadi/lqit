@@ -8,8 +8,8 @@ import z, { ZodError } from 'zod';
 import { getSession } from '@/lib/auth';
 
 /**
- * Built once per request; cache() dedupes it across the RSC render and the HTTP handler. The session is Better Auth's
- * (validated against the database, never the cookie alone): tier 3 of docs/02-auth.md §3, the authoritative one.
+ * Built once per request; cache() dedupes it across the RSC render and the HTTP handler. The session is validated
+ * against the database, never the cookie alone.
  */
 export const createTRPCContext = cache(async () => {
   const session = await getSession();
@@ -20,12 +20,10 @@ export type TRPCContext = Awaited<ReturnType<typeof createTRPCContext>>;
 
 // superjson here AND in client.tsx and query-client.ts: rows carry Dates; a one-sided transformer corrupts data silently.
 const t = initTRPC.context<TRPCContext>().create({
-  // MANDATORY — must match client.tsx and query-client.ts. All three or none.
   transformer: superjson,
-  // A rejected `.input()` keeps its structured issues under `data.zodError`,
-  // so the client can tell a validation failure from any other BAD_REQUEST.
-  // Zod's own message is an English JSON dump and never reaches a user —
-  // `getErrorMessage` (src/lib/errors.ts) replaces it with French copy.
+  // A rejected `.input()` keeps its structured issues under `data.zodError`, so the client can tell a
+  // validation failure from any other BAD_REQUEST. Zod's own message is an English JSON dump that never
+  // reaches a user: useErrorMessage replaces it with French copy.
   errorFormatter({ shape, error }) {
     return {
       ...shape,

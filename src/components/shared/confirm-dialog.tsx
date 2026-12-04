@@ -21,10 +21,7 @@ interface Props extends ConfirmOptions {
   onCancel: () => void;
 }
 
-/**
- * A yes/no question before an action that can't be undone (confirm-dialog.png, run-cancel-confirm.png).
- * Focus starts on the safe button, so Enter never deletes by accident. Use it through `useConfirm`.
- */
+/** Focus starts on the safe button, so Enter never deletes by accident. Use it through `useConfirm`. */
 export const ConfirmDialog = ({
   open,
   title,

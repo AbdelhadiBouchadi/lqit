@@ -16,10 +16,7 @@ interface Props {
   role?: "alert" | "status";
 }
 
-/**
- * The one way to show "nothing here": icon tile, title, description, optional action (leads-empty.png).
- * An empty screen is an invitation to act, so the action names the next step.
- */
+/** An empty screen is an invitation to act, so the action names the next step. */
 export const EmptyState = ({ icon: Icon, title, description, action, tone = "default", className, role }: Props) => (
   <Empty data-tone={tone} role={role} className={cn("rounded-xl border border-solid bg-card px-6 py-10", className)}>
     <EmptyHeader className="gap-2">

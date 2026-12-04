@@ -3,13 +3,12 @@ import { ActivityIcon, BuildingIcon, MonitorIcon, MoonIcon, SunIcon, TargetIcon,
 import type { Route } from "next";
 
 /**
- * Routes the shell links to. typedRoutes only knows routes that have a page: `/leads`, `/icp`, `/entreprise` and
- * `/recherches/nouvelle` arrive in 03 to 06, so until then they are asserted as `Route`. The branch that adds the page
- * drops its `as Route` and the typecheck covers the link again.
+ * typedRoutes only knows routes that have a page, so links to pages not built yet are asserted as `Route`. Adding the
+ * page means dropping its `as Route`, and the typecheck covers the link again.
  */
 export const NEW_SEARCH_HREF = "/recherches/nouvelle" as Route;
 
-/** Keys of `dashboard.getSummary` counts (created in 03; each owning branch wires its own). */
+/** Keys of the `dashboard.getSummary` counts. */
 export type NavCountKey = "searches" | "leads" | "icps";
 
 export interface DashboardNavItem {
@@ -26,7 +25,7 @@ export interface DashboardNavGroup {
   items: readonly DashboardNavItem[];
 }
 
-/** The approved navigation (3 December 2026). A new slice with a page adds one entry here. */
+/** A new slice with a page adds one entry here. */
 export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
   {
     labelKey: "prospecting",
@@ -42,12 +41,11 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
   },
 ];
 
-/** Every nav entry, flat. */
 export const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = DASHBOARD_NAV_GROUPS.flatMap((group) => group.items);
 
 /**
- * Linked routes whose page ships in a later branch (05, 06, 04, 03). Production prefetches links in view, and a 404
- * prefetch logs a console error, so links to these opt out of prefetching. Each branch deletes its route from here.
+ * Linked routes whose page doesn't exist yet. Production prefetches links in view, and a 404 prefetch logs a console
+ * error, so links to these opt out of prefetching. A route leaves this list when its page ships.
  */
 export const UNBUILT_ROUTES: ReadonlySet<string> = new Set([NEW_SEARCH_HREF, "/leads", "/icp", "/entreprise"]);
 
@@ -60,7 +58,7 @@ export const SIDEBAR_COOKIE_NAME = "sidebar_state";
 /** next-themes theme names (the provider's defaults with `enableSystem`). The value is also the key under `dashboard.theme`. */
 export type ThemeValue = "light" | "dark" | "system";
 
-/** The user menu's «Thème» choices, in display order (docs/06-ui.md §10). */
+/** The user menu's «Thème» choices, in display order. */
 export const THEME_OPTIONS: readonly { value: ThemeValue; icon: LucideIcon }[] = [
   { value: "light", icon: SunIcon },
   { value: "dark", icon: MoonIcon },

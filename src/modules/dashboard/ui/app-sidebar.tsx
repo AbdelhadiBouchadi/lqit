@@ -23,14 +23,13 @@ import { NavQuota } from "./nav-quota";
 import { SessionNavUser } from "./session-nav-user";
 
 type Props = ComponentProps<typeof Sidebar> & {
-  /** The user's company, under «Lqit» (wired in 03-business-profile; not rendered until then). */
+  /** The user's company, under «Lqit». Not rendered until the business profile exists. */
   companyName?: string;
   counts?: ComponentProps<typeof NavMain>["counts"];
-  /** Today's searches (wired in 05-lead-searches; hidden until then). */
+  /** Today's searches. Hidden until lead searches exist. */
   quota?: ComponentProps<typeof NavQuota>;
 };
 
-/** The Lqit sidebar (shell-desktop.png): lockup, «Nouvelle recherche», the two nav groups, quota and account. */
 export const AppSidebar = ({ companyName, counts, quota, ...props }: Props) => {
   const t = useTranslations();
   const { isMobile, setOpenMobile, state } = useSidebar();
@@ -56,7 +55,7 @@ export const AppSidebar = ({ companyName, counts, quota, ...props }: Props) => {
           </SidebarMenuItem>
         </SidebarMenu>
         {isMobile ? (
-          // shell-mobile-sheet.png: the × sits on the backdrop side of the sheet.
+          // the × sits on the backdrop side of the sheet
           <button
             type="button"
             onClick={() => setOpenMobile(false)}
@@ -72,7 +71,7 @@ export const AppSidebar = ({ companyName, counts, quota, ...props }: Props) => {
         <NavMain counts={counts} />
       </SidebarContent>
 
-      {/* The account row is always there: every (dashboard) page requires a session (02-auth). */}
+      {/* The account row is always there: every (dashboard) page requires a session. */}
       <SidebarFooter className="gap-2 group-data-[collapsible=icon]:px-0">
         {quota ? <NavQuota {...quota} /> : null}
         <SessionNavUser />

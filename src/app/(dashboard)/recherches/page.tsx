@@ -11,9 +11,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("metaTitle") };
 };
 
-/** Placeholder until 05-lead-searches: queryless, so a Server Component with no Suspense pair (docs/03-trpc.md §6.3). */
+/** Placeholder until the searches list exists. No query, so no Suspense pair. */
 const SearchesPage = async () => {
-  // Tier 2b (docs/02-auth.md §3): the page closes itself, with or without proxy.ts.
+  // the page checks the session itself, with or without proxy.ts
   const session = await getSession();
   if (!session) redirect(AUTH_SIGN_IN_PATH);
 

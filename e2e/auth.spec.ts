@@ -9,10 +9,7 @@ import {
   test,
 } from "./support/auth";
 
-/**
- * 02-auth (prompt §6.3; the anonymous redirect is in smoke.spec.ts): the page-level redirect, sign-up, sign-in, wrong credentials, sign-out, and the bounce
- * away from /connexion for a signed-in user. Tests that need an account skip cleanly without the Neon secret.
- */
+// tests that need an account skip without the Neon secret; the anonymous redirect is covered in smoke.spec.ts
 
 const SCREENSHOTS = "test-results/screens";
 /** After a submit: scrypt hashing, a few Neon round trips, then a full page load (compiled on first hit in dev). */
@@ -26,7 +23,7 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/\/connexion$/);
   });
 
-  test("/connexion renders the approved screen in French", async ({ page }) => {
+  test("/connexion renders in French", async ({ page }) => {
     const errors = collectErrors(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/connexion");
@@ -124,7 +121,7 @@ test.describe("with an account", () => {
     await page.getByLabel("Mot de passe", { exact: true }).fill(credentials.password);
     await page.getByRole("button", { name: "Créer mon compte" }).click();
 
-    // TODO(03): /bienvenue once the onboarding exists (AUTH_SIGN_UP_REDIRECT).
+    // TODO: /bienvenue once the onboarding page exists (AUTH_SIGN_UP_REDIRECT)
     await expect(page).toHaveURL(/\/recherches$/, AFTER_SUBMIT);
     await expect(page.getByRole("button", { name: "Menu du compte" }).first()).toContainText(credentials.name);
     await expect(page.getByRole("button", { name: "Menu du compte" }).first()).toContainText(credentials.email);
@@ -169,7 +166,6 @@ test.describe("with an account", () => {
     await expect(page).toHaveURL(/\/connexion$/);
     await page.screenshot({ path: `${SCREENSHOTS}/connexion-erreur.png` });
 
-    // The right password then gets in.
     await password.fill(credentials.password);
     await page.getByRole("button", { name: "Se connecter" }).click();
     await expect(page).toHaveURL(/\/recherches$/, AFTER_SUBMIT);

@@ -7,7 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Board: hover darkens cobalt (86% + black) instead of fading it.
+        // Lqit: hover darkens cobalt (86% + black) instead of fading it.
         default:
           "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklab,var(--primary)_86%,black)]",
         outline:
@@ -16,7 +16,7 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        // Solid red, the confirm button of a destructive useConfirm («Supprimer», confirm-dialog.png).
+        // Solid red, the confirm button of a destructive useConfirm («Supprimer»).
         destructive:
           "bg-destructive text-white hover:bg-[color-mix(in_oklab,var(--destructive)_88%,black)] focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:text-background dark:focus-visible:ring-destructive/40",
         // Red outline on the page: «Annuler la recherche», «Supprimer» in a toolbar.

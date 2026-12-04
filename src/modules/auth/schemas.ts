@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./constants";
 
-/** Every message is a key under `validation.*` in fr.json; FieldError translates it (docs/08-i18n.md §5). */
+/** Messages are keys under `validation.*` in fr.json; FieldError translates them. */
 const email = z
   .string()
   .trim()

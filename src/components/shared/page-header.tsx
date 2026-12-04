@@ -12,7 +12,6 @@ interface Props {
   className?: string;
 }
 
-/** Every screen's title block: Alexandria title, muted description, actions on the right. */
 export const PageHeader = ({ title, description, badge, actions, className }: Props) => (
   <header data-slot="page-header" className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-3", className)}>
     <div className="grid min-w-0 gap-1">

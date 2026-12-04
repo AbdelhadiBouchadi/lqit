@@ -41,11 +41,9 @@ export function TRPCReactProvider(
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
       links: [
-        // FormData (a file upload) cannot ride the batch link, which
-        // JSON-encodes every input: it goes alone through `httpLink` as
-        // multipart. The server hands the raw FormData to the procedure
-        // without the transformer, but the RESPONSE is still superjson — so
-        // both links declare it. Must match init.ts and query-client.ts.
+        // FormData can't ride the batch link, which JSON-encodes every input, so it goes alone through
+        // `httpLink` as multipart. The server skips the transformer for the raw FormData, but the response
+        // is still superjson, so both links declare it. Must match init.ts and query-client.ts.
         splitLink({
           condition: (op) => isNonJsonSerializable(op.input),
           true: httpLink({ url: getUrl(), transformer: superjson }),

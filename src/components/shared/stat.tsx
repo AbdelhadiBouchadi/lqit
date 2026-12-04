@@ -10,7 +10,6 @@ interface Props {
   className?: string;
 }
 
-/** A key figure: Martian Mono value over a 13px muted label (the run's usage card, the completed-run summary). */
 export const Stat = ({ value, label, className }: Props) => {
   const format = useFormatter();
 

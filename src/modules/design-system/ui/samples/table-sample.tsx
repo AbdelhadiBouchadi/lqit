@@ -16,10 +16,7 @@ import { LeadStatusBadge } from "./status-badges";
 
 const helper = createDataTableColumns<SampleLead>();
 
-/**
- * The leads table as 06-leads will build it: columns at module scope, selection kept by id across pages,
- * pagination in local state here (06 moves page and filters into the URL with nuqs).
- */
+/** Columns at module scope, selection kept by id across pages. Real lists keep the page in the URL, not in state. */
 export const TableSample = () => {
   const t = useTranslations("system.table");
   const [page, setPage] = useState(1);

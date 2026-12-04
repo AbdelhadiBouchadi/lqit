@@ -21,7 +21,7 @@ import { ThemeMenu } from "./theme-menu";
 
 interface Props {
   user: { name: string; email: string };
-  /** `useSignOut().signOut` (SessionNavUser). Sign-out lives only here (docs/06-ui.md §8). */
+  /** `useSignOut().signOut`. Sign-out lives only here. */
   onSignOut?: () => void;
   /** `useSignOut().isSigningOut`: the item shows a spinner and ignores clicks until the page changes. */
   isSigningOut?: boolean;
@@ -41,7 +41,6 @@ const UserIdentity = ({ user }: Pick<Props, "user">) => (
   </>
 );
 
-/** The account row at the bottom of the sidebar: initials, name, e-mail, and the menu with «Thème» and «Se déconnecter». */
 export const NavUser = ({ user, onSignOut, isSigningOut = false }: Props) => {
   const t = useTranslations("dashboard.user");
   const { isMobile } = useSidebar();

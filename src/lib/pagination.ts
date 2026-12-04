@@ -1,4 +1,3 @@
-/** Pure pagination maths for DataPagination. The page itself lives in the URL (nuqs); nothing here holds state. */
 
 export type PageItem = number | "ellipsis-start" | "ellipsis-end";
 

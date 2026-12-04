@@ -7,7 +7,6 @@ interface Props {
   href: Route;
 }
 
-/** The line under an auth form that leads to the other one: «Pas encore de compte ? Créer un compte». */
 export const AuthSwitchLink = ({ question, label, href }: Props) => (
   <p className="text-[13.5px] text-muted-foreground">
     {question}{" "}

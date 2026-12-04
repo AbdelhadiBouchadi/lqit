@@ -8,10 +8,7 @@ interface Props {
   className?: string;
 }
 
-/**
- * The citron square that means "found": a new lead in a table, in the run's live list, in the «Nouveau» badge.
- * With the logo, the only place citron appears in the app UI (docs/06-ui.md §2). A fill, never text.
- */
+/** Citron only ever means "found", and only here and in the logo. A fill, never text. */
 export const FoundMarker = ({ decorative = false, className }: Props) => {
   const t = useTranslations("common.found");
 

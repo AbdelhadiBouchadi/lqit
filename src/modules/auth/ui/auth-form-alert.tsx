@@ -13,10 +13,7 @@ interface Props {
   messageKey: AuthErrorMessageKey | null;
 }
 
-/**
- * The inline error slot between an auth form's fields and its submit button (sign-in-error.png): wrong credentials,
- * an e-mail already taken, too many attempts, no network. `role="alert"` (from Alert) announces it when it appears.
- */
+/** `role="alert"` (from Alert) announces it when it appears. */
 export const AuthFormAlert = ({ id, messageKey }: Props) => {
   const t = useTranslations();
   if (!messageKey) return null;

@@ -15,7 +15,7 @@ const LEAD_VARIANT = {
   discarded: "status-discarded",
 } as const satisfies Record<SampleLeadStatus, string>;
 
-/** How 06-leads will render a status: the variant, and the citron square on «Nouveau» only. */
+/** The citron square goes on «Nouveau» only. */
 export const LeadStatusBadge = ({ status }: { status: SampleLeadStatus }) => {
   const t = useTranslations("system.leadStatus");
   return (
@@ -34,7 +34,6 @@ const RUN_BADGE = {
   canceled: { variant: "run-canceled", icon: BanIcon, spin: false },
 } as const satisfies Record<SampleRunStatus, unknown>;
 
-/** How 05-lead-searches will render a run status: variant plus its icon (a spinner while running). */
 export const RunStatusBadge = ({ status }: { status: SampleRunStatus }) => {
   const t = useTranslations("system.runStatus");
   const { variant, icon: Icon, spin } = RUN_BADGE[status];

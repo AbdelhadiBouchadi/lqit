@@ -5,7 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 interface Props {
-  /** table: skeleton rows shaped like the list (leads-loading.png). panel: a centred spinner. */
+  /** table: skeleton rows shaped like the list. panel: a centred spinner. */
   variant?: "table" | "panel";
   /** Table variant only. */
   rows?: number;
@@ -16,7 +16,6 @@ interface Props {
 // Fixed widths, so the server and client render the same skeleton (no Math.random).
 const ROW_WIDTHS = ["70%", "55%", "64%", "48%", "60%", "52%", "67%", "58%"];
 
-/** The one way to show loading: a view's `<Suspense fallback>`. */
 export const LoadingState = ({ variant = "table", rows = 5, columns = 4, className }: Props) => {
   const t = useTranslations("common.states");
 

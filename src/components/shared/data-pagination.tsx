@@ -21,7 +21,7 @@ interface Props {
   className?: string;
 }
 
-/** «1 à 10 sur 37 leads» on the left, numbered pages on the right. Stateless: the URL is the state. */
+/** Stateless: the URL is the state. */
 export const DataPagination = ({ page, totalPages, onPageChange, total, pageSize, noun, className }: Props) => {
   const t = useTranslations("common.pagination");
   const current = clampPage(page, totalPages);

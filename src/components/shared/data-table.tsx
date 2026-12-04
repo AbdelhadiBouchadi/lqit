@@ -17,8 +17,8 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { cn } from "@/lib/utils";
 
 /**
- * TanStack Table v9 (docs/09-versions.md): features are declared up front and everything else is tree-shaken.
- * Lists sort, filter and paginate on the server through the URL (nuqs), so the table only needs row selection.
+ * TanStack Table v9 declares features up front and tree-shakes the rest. Lists sort, filter and paginate on the
+ * server through the URL, so the table only needs row selection.
  */
 const features = tableFeatures({ rowSelectionFeature });
 export type DataTableFeatures = typeof features;
@@ -54,10 +54,6 @@ interface Props<TData extends RowData> {
 const toSelectionState = (ids: readonly string[]): RowSelectionState =>
   Object.fromEntries(ids.map((id) => [id, true as const]));
 
-/**
- * The one list table: dense 45px rows, hover tint, selected rows in the cobalt tint, borders and no shadow
- * (leads-list.png). Generic over the row type; types come from the procedure's output, never written by hand.
- */
 export const DataTable = <TData extends RowData>({
   columns,
   data,

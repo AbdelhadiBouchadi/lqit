@@ -32,14 +32,13 @@ const VISIBLE_ATTRIBUTES =
 const TRPC_LEGACY = {
   name: '@trpc/react-query',
   message:
-    'Legacy integration. Use @trpc/tanstack-react-query (useTRPC + queryOptions), docs/03-trpc.md.',
+    'Legacy integration. Use @trpc/tanstack-react-query (useTRPC + queryOptions).',
 };
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
 
-  // ── Everywhere ──────────────────────────────────────────────
   {
     rules: {
       '@typescript-eslint/consistent-type-imports': [
@@ -51,7 +50,6 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // ── process.env only in src/env.ts (AGENTS.md §4 rule 8) ─────
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/env.ts'],
@@ -68,7 +66,6 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // ── Slices: never another slice's server code ────────────────
   {
     files: ['src/modules/**/*.{ts,tsx}'],
     rules: {
@@ -88,7 +85,6 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // ── Client code: no database ─────────────────────────────────
   // Listed after the slice block so these files get both restrictions (a later block replaces the rule's options).
   {
     files: ['src/**/ui/**/*.{ts,tsx}', 'src/**/hooks/**/*.{ts,tsx}'],
@@ -119,8 +115,7 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // ── No hard-coded UI strings (docs/08-i18n.md §3) ─────────────
-  // jsx-no-literals with `ignoreProps: false` flags EVERY string attribute (className, role, lang…), so props are
+  // jsx-no-literals with `ignoreProps: false` flags every string attribute (className, role, lang…), so props are
   // left to the second rule, which bans literals only in the attributes a user reads or hears.
   {
     files: [
