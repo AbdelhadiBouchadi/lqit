@@ -2,11 +2,10 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { Suspense } from "react";
-import { ErrorBoundary } from "react-error-boundary";
 
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { QueryBoundary } from "@/components/shared/query-boundary";
 import { useTRPC } from "@/trpc/client";
 
 /**
@@ -31,14 +30,11 @@ const HealthCheckError = ({ resetErrorBoundary }: { resetErrorBoundary: () => vo
   return <ErrorState description={t("error")} onRetry={resetErrorBoundary} />;
 };
 
-/**
- * Suspense and ErrorBoundary live in this client file because `fallbackRender` is a function, and a Server Component
- * can't pass a function to a Client Component.
- */
 export const HealthCheckSection = () => (
-  <Suspense fallback={<LoadingState variant="panel" className="min-h-16" />}>
-    <ErrorBoundary fallbackRender={({ resetErrorBoundary }) => <HealthCheckError resetErrorBoundary={resetErrorBoundary} />}>
-      <HealthCheck />
-    </ErrorBoundary>
-  </Suspense>
+  <QueryBoundary
+    loading={<LoadingState variant="panel" className="min-h-16" />}
+    error={(retry) => <HealthCheckError resetErrorBoundary={retry} />}
+  >
+    <HealthCheck />
+  </QueryBoundary>
 );

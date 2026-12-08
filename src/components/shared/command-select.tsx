@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { XIcon } from "lucide-react";
+import { type LucideIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -39,6 +39,8 @@ interface BaseProps {
   invalid?: boolean;
   className?: string;
   "aria-describedby"?: string;
+  // drawn before each chip's label (a pin on cities)
+  chipIcon?: LucideIcon;
 }
 
 interface SingleProps extends BaseProps {
@@ -71,7 +73,7 @@ const OptionLabel = ({ option }: { option: CommandSelectOption }) => (
 export const CommandSelect = (props: Props) => {
   const t = useTranslations("common");
   const anchor = useComboboxAnchor();
-  const { options, placeholder, emptyText, onSearch, id, disabled, invalid, className } = props;
+  const { options, placeholder, emptyText, onSearch, id, disabled, invalid, className, chipIcon: ChipIcon } = props;
 
   // Selected options stay resolvable while a server search shows another window of results.
   const byValue = useMemo(() => new Map(options.map((option) => [option.value, option])), [options]);
@@ -117,6 +119,7 @@ export const CommandSelect = (props: Props) => {
                     showRemove={false}
                     className="h-6 gap-1.5 border bg-muted pr-0.5 pl-2 text-[12.5px]"
                   >
+                    {ChipIcon ? <ChipIcon aria-hidden className="size-3.5 text-muted-foreground" /> : null}
                     {option.label}
                     {option.hint ? (
                       <span className="font-mono text-[10.5px] font-normal text-muted-foreground">{option.hint}</span>

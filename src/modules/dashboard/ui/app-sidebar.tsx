@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,21 +18,24 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useTRPC } from "@/trpc/client";
 
 import { NavMain } from "./nav-main";
 import { NavQuota } from "./nav-quota";
 import { SessionNavUser } from "./session-nav-user";
 
 type Props = ComponentProps<typeof Sidebar> & {
-  /** The user's company, under «Lqit». Not rendered until the business profile exists. */
-  companyName?: string;
   counts?: ComponentProps<typeof NavMain>["counts"];
   /** Today's searches. Hidden until lead searches exist. */
   quota?: ComponentProps<typeof NavQuota>;
 };
 
-export const AppSidebar = ({ companyName, counts, quota, ...props }: Props) => {
+export const AppSidebar = ({ counts, quota, ...props }: Props) => {
   const t = useTranslations();
+  const trpc = useTRPC();
+  // prefetched by the (dashboard) layout, so the name is there on first paint; absent until the profile exists
+  const { data: summary } = useQuery(trpc.dashboard.getSummary.queryOptions());
+  const companyName = summary?.companyName;
   const { isMobile, setOpenMobile, state } = useSidebar();
   const showTooltip = state === "collapsed" && !isMobile;
 
