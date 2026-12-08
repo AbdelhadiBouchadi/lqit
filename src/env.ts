@@ -14,6 +14,10 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().min(32),
     /** http://localhost:3000 locally, the *.vercel.app URL on Vercel. */
     BETTER_AUTH_URL: z.url(),
+    // only Trigger.dev tasks call models, so the app builds without them; a provider without a key leaves the chain
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+    GROQ_API_KEY: z.string().min(1).optional(),
+    OPENROUTER_API_KEY: z.string().min(1).optional(),
   },
   client: {
     /** http://localhost:3000 locally, the *.vercel.app URL in production. */

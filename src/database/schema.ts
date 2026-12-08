@@ -1,5 +1,11 @@
 import { relations } from "drizzle-orm";
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { nanoid } from "nanoid";
+
+// type-only: drizzle-kit loads this file without the `@/` alias
+import type { CityKey } from "../lib/morocco-cities";
+import type { ProfileField } from "../modules/business-profile/constants";
+import type { SourcePage } from "../modules/business-profile/schemas";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -73,9 +79,44 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-export const userRelations = relations(user, ({ many }) => ({
+export const profileDraftStatus = pgEnum("profile_draft_status", ["idle", "drafting", "ready", "failed"]);
+
+export const businessProfiles = pgTable("business_profiles", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  // one profile per user: the unique constraint is also the upsert target
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: "cascade" }),
+  websiteUrl: text("website_url"),
+  companyName: text("company_name"),
+  offer: text("offer"),
+  currentCustomers: text("current_customers"),
+  strengths: jsonb("strengths").$type<string[]>().notNull().default([]),
+  serviceArea: jsonb("service_area").$type<CityKey[]>().notNull().default([]),
+  aiFields: jsonb("ai_fields").$type<ProfileField[]>().notNull().default([]),
+  sourcePages: jsonb("source_pages").$type<SourcePage[]>().notNull().default([]),
+  // the day is Morocco's, computed by the app, so the cap resets at local midnight
+  draftDay: date("draft_day", { mode: "string" }),
+  draftCount: integer("draft_count").notNull().default(0),
+  draftStatus: profileDraftStatus("draft_status").notNull().default("idle"),
+  draftRunId: text("draft_run_id"),
+  draftError: text("draft_error"),
+  draftedAt: instant("drafted_at"),
+  confirmedAt: instant("confirmed_at"),
+  ...timestamps,
+});
+
+export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),
+  businessProfile: one(businessProfiles),
+}));
+
+export const businessProfileRelations = relations(businessProfiles, ({ one }) => ({
+  user: one(user, { fields: [businessProfiles.userId], references: [user.id] }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({

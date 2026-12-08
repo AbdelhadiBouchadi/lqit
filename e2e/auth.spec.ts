@@ -111,7 +111,7 @@ test.describe("signed out", () => {
 test.describe("with an account", () => {
   test.skip(!hasDatabase, DATABASE_SKIP_REASON);
 
-  test("sign-up with a fresh e-mail lands on /recherches, signed in", async ({ page }) => {
+  test("sign-up with a fresh e-mail lands on /bienvenue, signed in", async ({ page }) => {
     const errors = collectErrors(page);
     const credentials = freshCredentials();
 
@@ -121,10 +121,9 @@ test.describe("with an account", () => {
     await page.getByLabel("Mot de passe", { exact: true }).fill(credentials.password);
     await page.getByRole("button", { name: "Créer mon compte" }).click();
 
-    // TODO: /bienvenue once the onboarding page exists (AUTH_SIGN_UP_REDIRECT)
-    await expect(page).toHaveURL(/\/recherches$/, AFTER_SUBMIT);
-    await expect(page.getByRole("button", { name: "Menu du compte" }).first()).toContainText(credentials.name);
-    await expect(page.getByRole("button", { name: "Menu du compte" }).first()).toContainText(credentials.email);
+    await expect(page).toHaveURL(/\/bienvenue$/, AFTER_SUBMIT);
+    await expect(page.getByRole("heading", { level: 1, name: "Commençons par votre site web" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Se déconnecter" })).toBeVisible();
     expect(errors).toEqual([]);
   });
 

@@ -6,8 +6,8 @@ export const AUTH_SIGN_UP_PATH = "/inscription";
 /** Where sign-in lands, and where the (auth) layout sends a user who is already signed in. */
 export const AUTH_SUCCESS_REDIRECT = "/recherches";
 
-/** TODO: "/bienvenue" once the onboarding page exists; until then a new account lands where a sign-in does. */
-export const AUTH_SIGN_UP_REDIRECT = "/recherches";
+// a new account describes its business before anything else
+export const AUTH_SIGN_UP_REDIRECT = "/bienvenue";
 
 export const AUTH_SIGN_OUT_REDIRECT = AUTH_SIGN_IN_PATH;
 

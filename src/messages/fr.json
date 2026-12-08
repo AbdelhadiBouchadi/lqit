@@ -7,6 +7,19 @@
     "generic": "Une erreur est survenue. Réessayez dans quelques instants.",
     "auth": {
       "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer."
+    },
+    "profile": {
+      "unreachable": "Il ne répond pas ou cette adresse n’existe pas. Vérifiez l’adresse ou réessayez dans un instant.",
+      "timeout": "Il n’a pas répondu en 15 secondes. Vérifiez l’adresse ou réessayez dans un instant.",
+      "robotsBlocked": "Son fichier robots.txt interdit la lecture automatique. Remplissez le profil à la main.",
+      "noText": "Ses pages contiennent trop peu de texte lisible. Remplissez le profil à la main.",
+      "notHtml": "Cette adresse ne mène pas à une page web. Indiquez la page d’accueil du site.",
+      "tooLarge": "Sa page d’accueil dépasse 1 Mo. Remplissez le profil à la main.",
+      "aiQuota": "L’IA a atteint sa limite gratuite pour aujourd’hui. Réessayez demain ou remplissez le profil à la main.",
+      "draftFailed": "La rédaction du profil a échoué. Réessayez dans un instant.",
+      "dailyLimit": "Vous avez analysé 3 sites aujourd’hui. Réessayez demain ou remplissez le profil à la main.",
+      "drafting": "Une lecture est déjà en cours. Attendez qu’elle se termine.",
+      "startFailed": "La lecture n’a pas pu démarrer. Réessayez dans un instant."
     }
   },
   "validation": {
@@ -14,7 +27,9 @@
     "tooLong": "Ce texte est trop long.",
     "invalidEmail": "Cette adresse e-mail n’est pas valide.",
     "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
-    "passwordTooLong": "Le mot de passe ne doit pas dépasser 128 caractères."
+    "passwordTooLong": "Le mot de passe ne doit pas dépasser 128 caractères.",
+    "invalidWebsite": "Saisissez une adresse de site valide, par exemple atlas-emballage.ma.",
+    "tooManyStrengths": "8 points forts au maximum."
   },
   "common": {
     "actions": {
@@ -292,6 +307,109 @@
     "health": {
       "serverTime": "Heure du serveur : {time}",
       "error": "Le serveur ne répond pas. Rechargez la page dans quelques instants."
+    }
+  },
+  "cities": {
+    "casablanca": "Casablanca",
+    "rabat": "Rabat",
+    "sale": "Salé",
+    "mohammedia": "Mohammedia",
+    "tanger": "Tanger",
+    "marrakech": "Marrakech",
+    "fes": "Fès",
+    "agadir": "Agadir",
+    "meknes": "Meknès",
+    "kenitra": "Kénitra",
+    "tetouan": "Tétouan",
+    "oujda": "Oujda",
+    "elJadida": "El Jadida"
+  },
+  "onboarding": {
+    "metaTitle": "Bienvenue",
+    "stepsLabel": "Étapes de l’inscription",
+    "steps": {
+      "site": "Votre site",
+      "profil": "Votre profil",
+      "cible": "Premier profil cible"
+    },
+    "signOut": "Se déconnecter",
+    "doneSuffix": " (terminé)"
+  },
+  "businessProfile": {
+    "website": {
+      "title": "Commençons par votre site web",
+      "description": "Lqit lit quelques pages publiques et rédige votre profil d’entreprise. Vous le corrigez ensuite.",
+      "label": "Adresse de votre site",
+      "prefix": "https://",
+      "placeholder": "votre-entreprise.ma",
+      "submit": "Analyser",
+      "submitting": "Analyse en cours",
+      "hint": "Accueil, à propos, produits : 5 pages au maximum, environ 20 secondes.",
+      "manual": "Pas de site ? Remplir à la main",
+      "unreadableTitle": "Impossible de lire ce site.",
+      "retry": "Réessayer",
+      "fillByHand": "Remplir à la main"
+    },
+    "reading": {
+      "title": "Lecture de {host}",
+      "description": "Gardez la page ouverte, c’est presque fini.",
+      "listLabel": "Pages lues",
+      "home": "Accueil",
+      "drafting": "Rédaction du profil",
+      "seconds": "{seconds} s",
+      "doneSuffix": " (lue)",
+      "currentSuffix": " (lecture en cours)",
+      "pendingSuffix": " (à venir)"
+    },
+    "form": {
+      "title": "Voici ce que nous avons compris",
+      "manualTitle": "Décrivez votre entreprise",
+      "description": "Corrigez ce qui ne va pas : ce profil guide les profils cibles et la notation de chaque lead.",
+      "companyName": "Nom de l’entreprise",
+      "companyNamePlaceholder": "Atlas Emballage",
+      "website": "Site web",
+      "websitePrefix": "https://",
+      "websitePlaceholder": "votre-entreprise.ma",
+      "offer": "Ce que vous vendez",
+      "offerPlaceholder": "Gobelets en carton imprimés, boîtes pâtissières, sacs kraft…",
+      "currentCustomers": "Vos clients aujourd’hui",
+      "currentCustomersPlaceholder": "Cafés, boulangeries-pâtisseries et snacks indépendants…",
+      "strengths": "Points forts",
+      "strengthsPlaceholder": "Ajouter…",
+      "strengthsHint": "Appuyez sur Entrée pour ajouter un point fort. 8 au maximum.",
+      "serviceArea": "Zone desservie",
+      "serviceAreaPlaceholder": "Ajouter une ville…",
+      "serviceAreaHint": "Reprise par défaut dans vos profils cibles.",
+      "serviceAreaEmpty": "Aucune ville ne correspond.",
+      "changeSite": "Changer de site",
+      "saveAndContinue": "Enregistrer et continuer",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Profil enregistré"
+    },
+    "sources": {
+      "title": "Pages lues",
+      "summary": "{count, plural, one {# page} other {# pages}}, <when></when>",
+      "note": "Seules des pages publiques sont lues. Rien n’est envoyé à l’IA en dehors de leur texte.",
+      "show": "Voir les pages lues",
+      "manual": "Vous remplissez votre profil à la main. Vous pourrez faire lire votre site plus tard depuis Mon entreprise.",
+      "quote": "« {excerpt} »"
+    },
+    "company": {
+      "metaTitle": "Mon entreprise",
+      "title": "Mon entreprise",
+      "description": "Ce profil guide vos profils cibles et la notation de chaque lead.",
+      "redraft": "Relire le site",
+      "redraftTitle": "Relire votre site ?",
+      "redraftDescription": "Lqit relit vos pages et remplace les champs encore marqués « Proposé par l’IA ». Ce que vous avez modifié reste tel quel.",
+      "redraftConfirm": "Relire le site",
+      "redraftNoSite": "Ajoutez l’adresse de votre site, enregistrez, puis relancez la lecture.",
+      "readingTitle": "Lecture de votre site en cours",
+      "emptyTitle": "Votre profil d’entreprise est vide",
+      "emptyDescription": "Faites lire votre site ou remplissez le profil à la main : il guide vos profils cibles et la notation des leads.",
+      "start": "Commencer",
+      "errorTitle": "Impossible de charger votre profil",
+      "cancel": "Annuler"
     }
   }
 }
