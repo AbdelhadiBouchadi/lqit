@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import type { CityKey } from "../lib/morocco-cities";
 import type { ProfileField } from "../modules/business-profile/constants";
 import type { SourcePage } from "../modules/business-profile/schemas";
+import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -110,6 +111,16 @@ export const businessProfiles = pgTable("business_profiles", {
 });
 
 export const userRelations = relations(user, ({ many, one }) => ({
+// Better Auth's limiter counters (rateLimit.storage = "database"). One row per IP and path; Better Auth prunes rows
+// older than its longest window. lastRequest is epoch milliseconds, not a timestamp, because Better Auth compares numbers
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
   businessProfile: one(businessProfiles),

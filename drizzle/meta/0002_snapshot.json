@@ -1,5 +1,6 @@
 {
   "id": "6ecad1fc-88fc-453c-a6ef-41c0ec09a9d8",
+  "id": "7fc982f0-393f-46d8-b76c-1077911fdb87",
   "prevId": "0e5e001c-3a21-4ce5-bde2-e5376d210eef",
   "version": "7",
   "dialect": "postgresql",
@@ -129,6 +130,8 @@
     },
     "public.business_profiles": {
       "name": "business_profiles",
+    "public.rate_limit": {
+      "name": "rate_limit",
       "schema": "",
       "columns": {
         "id": {
@@ -139,6 +142,8 @@
         },
         "user_id": {
           "name": "user_id",
+        "key": {
+          "name": "key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -278,6 +283,28 @@
           "nullsNotDistinct": false,
           "columns": [
             "user_id"
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_request": {
+          "name": "last_request",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rate_limit_key_unique": {
+          "name": "rate_limit_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
           ]
         }
       },
@@ -532,6 +559,7 @@
       ]
     }
   },
+  "enums": {},
   "schemas": {},
   "sequences": {},
   "roles": {},

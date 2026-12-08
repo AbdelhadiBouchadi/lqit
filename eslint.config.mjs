@@ -46,6 +46,8 @@ const eslintConfig = defineConfig([
         { fixStyle: 'separate-type-imports' },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
+      // pages show text from websites, OSM and models: React escaping is the XSS defence, never opt out of it
+      'react/no-danger': 'error',
       'no-restricted-imports': ['error', { paths: [TRPC_LEGACY] }],
     },
   },

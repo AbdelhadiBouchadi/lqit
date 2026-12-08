@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
@@ -28,24 +29,29 @@ export const generateMetadata = async (): Promise<Metadata> => {
  * UI's tooltip provider (one shared delay for every tooltip). next-themes' blocking script sets `.dark` / `.light` on
  * <html> before first paint, hence suppressHydrationWarning, which covers <html> itself and nothing below.
  */
-const RootLayout = async ({ children }: LayoutProps<'/'>) => (
-  <html lang="fr" suppressHydrationWarning className={fontVariables}>
-    <body className="min-h-dvh antialiased">
-      <ThemeProvider>
-        {/* v4: inherits locale, messages, time zone, formats and `now` from src/i18n/request.ts */}
-        <NextIntlClientProvider>
-          <NuqsAdapter>
-            <TRPCReactProvider>
-              <TooltipProvider>
-                {children}
-                <AppToaster />
-              </TooltipProvider>
-            </TRPCReactProvider>
-          </NuqsAdapter>
-        </NextIntlClientProvider>
-      </ThemeProvider>
-    </body>
-  </html>
-);
+const RootLayout = async ({ children }: LayoutProps<'/'>) => {
+  // the CSP blocks next-themes' inline script without it; Next.js stamps its own scripts by itself
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
+  return (
+    <html lang="fr" suppressHydrationWarning className={fontVariables}>
+      <body className="min-h-dvh antialiased">
+        <ThemeProvider nonce={nonce}>
+          {/* v4: inherits locale, messages, time zone, formats and `now` from src/i18n/request.ts */}
+          <NextIntlClientProvider>
+            <NuqsAdapter>
+              <TRPCReactProvider>
+                <TooltipProvider>
+                  {children}
+                  <AppToaster />
+                </TooltipProvider>
+              </TRPCReactProvider>
+            </NuqsAdapter>
+          </NextIntlClientProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;
