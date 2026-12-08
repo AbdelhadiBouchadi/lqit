@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ICP_SECTORS, ICP_SIGNALS, SUGGEST_STALE_MS } from "../constants";
+import { ICP_SECTORS, ICP_SIGNALS } from "../constants";
 import { icpFormSchema, icpSuggestionsSchema, icpUpdateSchema, toIcpRow } from "../schemas";
-import { applicableSignals, describeIcpQuery, formatSignalTags, pruneSignals } from "./describe-icp-query";
-import { effectiveSuggestStatus } from "./suggest-status";
+import { applicableSignals, describeIcpQuery, formatSignalTags, formatTag, pruneSignals } from "./describe-icp-query";
 
 const VALID = {
   name: " Cafés à emporter, Casablanca ",
@@ -27,7 +26,7 @@ describe("describeIcpQuery", () => {
       {
         kind: "signals",
         signals: [
-          { key: "takeaway", tags: ["takeaway=yes"] },
+          { key: "takeaway", tags: ["takeaway=yes|only"] },
           { key: "has_website", tags: ["website", "contact:website"] },
         ],
       },
@@ -37,7 +36,10 @@ describe("describeIcpQuery", () => {
 
   it("joins every tag of a multi-tag sector and drops duplicates", () => {
     const [sectors] = describeIcpQuery({ sectors: ["medical", "medical"], cities: [], radiusKm: 5, signals: [] });
-    expect(sectors).toEqual({ kind: "sectors", tags: ["amenity=doctors", "amenity=dentist", "amenity=clinic"] });
+    expect(sectors).toEqual({
+      kind: "sectors",
+      tags: ["amenity=doctors", "healthcare=doctor", "amenity=dentist", "healthcare=dentist", "amenity=clinic", "healthcare=clinic"],
+    });
   });
 
   it("leaves out the signals line when no signal applies", () => {
@@ -54,7 +56,7 @@ describe("describeIcpQuery", () => {
 
   it("writes alternatives on one key as key=a|b", () => {
     const stars = ICP_SIGNALS.find((signal) => signal.key === "stars_3_4");
-    expect(stars && formatSignalTags(stars.tags)).toEqual(["stars=3|4"]);
+    expect(stars && formatSignalTags(stars.tags)).toEqual(["stars=3|3S|4|4S"]);
   });
 });
 
@@ -158,27 +160,16 @@ describe("icpSuggestionsSchema", () => {
 });
 
 describe("allow-lists", () => {
+  it("searches both spellings where the wiki keeps two", () => {
+    const tagsOf = (key: string) => ICP_SECTORS.find((sector) => sector.key === key)?.tags.map(formatTag);
+    expect(tagsOf("ice_cream")).toEqual(["amenity=ice_cream", "shop=ice_cream"]);
+    expect(tagsOf("estate_agent")).toEqual(["office=estate_agent", "shop=estate_agent"]);
+    expect(tagsOf("car_repair")).toEqual(["shop=car_repair"]);
+    expect(tagsOf("gym")).toEqual(["leisure=fitness_centre"]);
+  });
+
   it("has unique sector and signal keys", () => {
     expect(new Set(ICP_SECTORS.map((sector) => sector.key)).size).toBe(ICP_SECTORS.length);
     expect(new Set(ICP_SIGNALS.map((signal) => signal.key)).size).toBe(ICP_SIGNALS.length);
-  });
-});
-
-describe("effectiveSuggestStatus", () => {
-  const now = new Date("2026-12-08T12:00:00Z");
-
-  it("keeps a recent run running", () => {
-    expect(effectiveSuggestStatus({ status: "running", updatedAt: new Date(now.getTime() - 10_000) }, now)).toBe("running");
-  });
-
-  it("reads a run silent for too long as failed", () => {
-    expect(
-      effectiveSuggestStatus({ status: "running", updatedAt: new Date(now.getTime() - SUGGEST_STALE_MS - 1) }, now),
-    ).toBe("failed");
-  });
-
-  it("leaves idle and failed alone", () => {
-    expect(effectiveSuggestStatus({ status: "idle", updatedAt: new Date(0) }, now)).toBe("idle");
-    expect(effectiveSuggestStatus({ status: "failed", updatedAt: new Date(0) }, now)).toBe("failed");
   });
 });

@@ -1,17 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { PlusIcon, SparklesIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { useTRPC } from "@/trpc/client";
 
-import { NEW_ICP_PATH } from "../constants";
+import { DAILY_ICP_SUGGEST_CAP_PER_USER, NEW_ICP_PATH } from "../constants";
 import { useStartSuggest } from "../hooks/use-start-suggest";
+import { SuggestButton } from "./suggest-button";
 
 // outside the view's Suspense: it reads the prefetched status without suspending
 export const ListHeader = () => {
@@ -27,10 +27,9 @@ export const ListHeader = () => {
       description={t("description")}
       actions={
         <>
-          <Button variant="outline" onClick={start} disabled={isRunning}>
-            {isRunning ? <Spinner aria-hidden /> : <SparklesIcon data-icon="inline-start" aria-hidden />}
+          <SuggestButton remainingToday={data?.remainingToday ?? DAILY_ICP_SUGGEST_CAP_PER_USER} isBusy={isRunning} onClick={start}>
             {t("suggest")}
-          </Button>
+          </SuggestButton>
           <Button nativeButton={false} render={<Link href={NEW_ICP_PATH} />}>
             <PlusIcon data-icon="inline-start" aria-hidden />
             {t("new")}

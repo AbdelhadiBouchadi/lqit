@@ -1,4 +1,4 @@
-import { collectErrors, DATABASE_SKIP_REASON, expect, hasDatabase, stubSuggest, test } from "./support/auth";
+import { collectErrors, DATABASE_SKIP_REASON, expect, hasDatabase, stubSuggest, stubSuggestions, test } from "./support/auth";
 
 // the ai path needs Trigger.dev and model keys, so CI only covers the manual path
 
@@ -96,8 +96,37 @@ test.describe("onboarding", () => {
       "aria-current",
       "page",
     );
+    // same caret race as the step 3 screenshot above
+    await page.waitForLoadState("networkidle");
     await page.screenshot({ path: `${SCREENSHOTS}/entreprise-desktop.png`, fullPage: true });
     expect(errors).toEqual([]);
+  });
+
+  test("step 3 starts suggestions once: dismissing the last card doesn't start another run", async ({ page, signedIn }) => {
+    void signedIn;
+    const suggestCalls = await stubSuggest(page);
+    const suggestions = { items: [{ id: "stub-1", name: "Glaciers, Fès" }] };
+    await stubSuggestions(page, suggestions);
+
+    await page.goto("/bienvenue");
+    await page.getByRole("button", { name: "Pas de site ? Remplir à la main" }).click();
+    await page.getByLabel("Nom de l’entreprise").fill("Menuiserie Benjelloun");
+    await page.getByLabel("Ce que vous vendez").fill("Comptoirs en bois massif pour glaciers et cafés.");
+    await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+    await expect(page).toHaveURL(/\/bienvenue\?etape=cible$/, AFTER_SUBMIT);
+
+    // the real first state is idle and empty: one automatic start, then the refetch shows the stubbed card
+    const card = page.getByRole("button", { name: "Ignorer Glaciers, Fès" });
+    await expect(card).toBeVisible(AFTER_SUBMIT);
+    expect(suggestCalls.count).toBe(1);
+
+    suggestions.items = [];
+    const refetched = page.waitForResponse(/\/api\/trpc\/icps\.getSuggestions\?/);
+    await card.click();
+    await refetched;
+    await expect(card).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    expect(suggestCalls.count).toBe(1);
   });
 
   test("/entreprise saves an edit and the sidebar follows", async ({ page, signedIn }) => {

@@ -6,6 +6,8 @@ const AFTER_SUBMIT = { timeout: 15_000 };
 test.describe("target profiles", () => {
   test("create by hand, edit with a live panel, then delete with a confirm", async ({ page, signedIn }) => {
     void signedIn;
+    // a long flow that already takes most of the default 30 s on a cold dev server
+    test.slow();
     const errors = collectErrors(page);
     await stubSuggest(page);
     await page.setViewportSize({ width: 1296, height: 900 });
@@ -45,9 +47,11 @@ test.describe("target profiles", () => {
     // stars only exist for hotels
     await expect(page.getByRole("checkbox", { name: /3 ou 4 étoiles/ })).toHaveCount(0);
 
+    // the toast shows before the navigation and can expire while a slow dev server compiles the next route
+    const added = expect(page.getByText("Profil ajouté")).toBeVisible(AFTER_SUBMIT);
     await page.getByRole("button", { name: "Créer le profil" }).click();
+    await added;
     await expect(page).toHaveURL(/\/icp\/(?!nouveau$)[\w-]+$/, AFTER_SUBMIT);
-    await expect(page.getByText("Profil ajouté")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Cafés à emporter, Casablanca" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Fil d’Ariane" })).toContainText("Cafés à emporter, Casablanca");
     await expect(page.locator("[data-slot=sidebar]").first().getByRole("link", { name: "Profils cibles" })).toHaveAttribute(
@@ -86,6 +90,67 @@ test.describe("target profiles", () => {
     await expect(page.getByText("Profil supprimé")).toBeVisible();
     await expect(page.getByText("Aucun profil cible pour l’instant")).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test("a refetch keeps the fields being typed and takes the others; a save leaves the form clean", async ({ page, signedIn }) => {
+    void signedIn;
+    // three saves across two tabs on the dev server
+    test.setTimeout(90_000);
+    await stubSuggest(page);
+    await page.goto("/icp/nouveau");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Nom du profil").fill("Glaciers, Fès");
+    await page.getByLabel("Secteurs").click();
+    await page.getByLabel("Secteurs").fill("Glac");
+    await page.getByRole("option", { name: /^Glacier/ }).click();
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Ville").click();
+    await page.getByLabel("Ville").fill("Fè");
+    await page.getByRole("option", { name: "Fès" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Créer le profil" }).click();
+    await expect(page).toHaveURL(/\/icp\/(?!nouveau$)[\w-]+$/, AFTER_SUBMIT);
+    const url = new URL(page.url()).pathname;
+    await page.waitForLoadState("networkidle");
+
+    // tab A gets a fake clock once hydrated (earlier, the server and client clocks disagree), so the 30 s staleTime can pass
+    const tabA = await page.context().newPage();
+    await tabA.goto(url);
+    await tabA.waitForLoadState("networkidle");
+    await tabA.clock.install();
+    const refetchA = async () => {
+      await tabA.clock.fastForward("00:31");
+      // the batch link groups it with other stale queries, so match it anywhere in the path
+      const refetched = tabA.waitForResponse(/\/api\/trpc\/[^?]*icps\.getOne/);
+      await tabA.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+      await refetched;
+    };
+    const radiusA = tabA.getByRole("combobox", { name: "Rayon" });
+    await tabA.getByLabel("Nom du profil").fill("Glaciers et cafés, Fès");
+    await expect(tabA.getByLabel("Nom du profil")).toHaveValue("Glaciers et cafés, Fès");
+
+    // tab B saves another field
+    await page.getByRole("combobox", { name: "Rayon" }).click();
+    await page.getByRole("option", { name: "30 km" }).click();
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await expect(page.getByText("Profil enregistré")).toBeVisible(AFTER_SUBMIT);
+
+    await refetchA();
+    await expect(tabA.getByLabel("Nom du profil")).toHaveValue("Glaciers et cafés, Fès");
+    await expect(radiusA).toContainText("30 km");
+
+    await tabA.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await expect(tabA.getByText("Profil enregistré")).toBeVisible(AFTER_SUBMIT);
+
+    // clean after its own save: a later change from tab B reaches the name field too
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Nom du profil").fill("Glaciers, Fès et Meknès");
+    await expect(page.getByLabel("Nom du profil")).toHaveValue("Glaciers, Fès et Meknès");
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await expect(page.getByText("Profil enregistré")).toBeVisible(AFTER_SUBMIT);
+    await refetchA();
+    await expect(tabA.getByLabel("Nom du profil")).toHaveValue("Glaciers, Fès et Meknès");
   });
 
   test("another user opening the profile's url gets the not-found state", async ({ page, signedIn, browser, baseURL }) => {

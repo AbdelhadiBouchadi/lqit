@@ -4,14 +4,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { useTRPC } from "@/trpc/client";
 
-import { SUGGEST_POLL_MS } from "../constants";
+import { suggestPollInterval } from "../lib/suggest-status";
 
-// polls only while a run is going: realtime connections are kept for the two progress screens
+// polls until the server says idle or failed: realtime connections are kept for the two progress screens
 export const useSuggestions = () => {
   const trpc = useTRPC();
   return useSuspenseQuery(
     trpc.icps.getSuggestions.queryOptions(undefined, {
-      refetchInterval: (query) => (query.state.data?.status === "running" ? SUGGEST_POLL_MS : false),
+      refetchInterval: (query) => suggestPollInterval(query.state.data, new Date()),
     }),
   );
 };

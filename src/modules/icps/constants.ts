@@ -13,7 +13,15 @@ export const ICP_SECTORS = [
   { key: "restaurant", labelKey: "icps.sectors.restaurant", tags: [{ key: "amenity", value: "restaurant" }] },
   { key: "bakery", labelKey: "icps.sectors.bakery", tags: [{ key: "shop", value: "bakery" }] },
   { key: "pastry", labelKey: "icps.sectors.pastry", tags: [{ key: "shop", value: "pastry" }] },
-  { key: "ice_cream", labelKey: "icps.sectors.iceCream", tags: [{ key: "amenity", value: "ice_cream" }] },
+  {
+    key: "ice_cream",
+    labelKey: "icps.sectors.iceCream",
+    // shop=ice_cream is a rarer duplicate the wiki doesn't deprecate, so both are searched
+    tags: [
+      { key: "amenity", value: "ice_cream" },
+      { key: "shop", value: "ice_cream" },
+    ],
+  },
   { key: "hotel", labelKey: "icps.sectors.hotel", tags: [{ key: "tourism", value: "hotel" }] },
   { key: "guest_house", labelKey: "icps.sectors.guestHouse", tags: [{ key: "tourism", value: "guest_house" }] },
   {
@@ -31,15 +39,27 @@ export const ICP_SECTORS = [
   {
     key: "medical",
     labelKey: "icps.sectors.medical",
+    // some practices carry only the healthcare=* half of the pair
     tags: [
       { key: "amenity", value: "doctors" },
+      { key: "healthcare", value: "doctor" },
       { key: "amenity", value: "dentist" },
+      { key: "healthcare", value: "dentist" },
       { key: "amenity", value: "clinic" },
+      { key: "healthcare", value: "clinic" },
     ],
   },
-  // osm has no reliable private/public tag in Morocco: the ai sorts that out from the site
+  // operator:type=private is rarely filled in Morocco, so requiring it would drop most schools; the site check sorts them
   { key: "school", labelKey: "icps.sectors.school", tags: [{ key: "amenity", value: "school" }] },
-  { key: "estate_agent", labelKey: "icps.sectors.estateAgent", tags: [{ key: "office", value: "estate_agent" }] },
+  {
+    key: "estate_agent",
+    labelKey: "icps.sectors.estateAgent",
+    // older edits still use shop=estate_agent
+    tags: [
+      { key: "office", value: "estate_agent" },
+      { key: "shop", value: "estate_agent" },
+    ],
+  },
   { key: "office", labelKey: "icps.sectors.office", tags: [{ key: "office", value: "company" }] },
 ] as const satisfies readonly { key: string; labelKey: string; tags: readonly OsmTag[] }[];
 
@@ -49,7 +69,14 @@ export const SECTOR_KEYS = ICP_SECTORS.map((sector) => sector.key) as [SectorKey
 
 // `tags` holds the alternatives: one is enough (website or contact:website)
 export const ICP_SIGNALS = [
-  { key: "takeaway", labelKey: "icps.signals.takeaway", tags: [{ key: "takeaway", value: "yes" }] },
+  {
+    key: "takeaway",
+    labelKey: "icps.signals.takeaway",
+    tags: [
+      { key: "takeaway", value: "yes" },
+      { key: "takeaway", value: "only" },
+    ],
+  },
   {
     key: "has_website",
     labelKey: "icps.signals.hasWebsite",
@@ -65,8 +92,11 @@ export const ICP_SIGNALS = [
     key: "stars_3_4",
     labelKey: "icps.signals.stars34",
     tags: [
+      // S marks a «Superior» hotel of the same rank
       { key: "stars", value: "3" },
+      { key: "stars", value: "3S" },
       { key: "stars", value: "4" },
+      { key: "stars", value: "4S" },
     ],
     appliesTo: ["hotel", "guest_house"],
   },
@@ -118,9 +148,17 @@ export const ICP_LIMITS = {
   perUser: 50,
 } as const;
 
-// a run lasts seconds; one still «running» after this died without telling us, so it must not lock the button
+// each run spends model quota shared by the whole app; a failed run gives its attempt back
+export const DAILY_ICP_SUGGEST_CAP_PER_USER = 3;
+
+// a run lasts seconds; past this the server asks Trigger.dev instead of trusting the row
 export const SUGGEST_STALE_MS = 5 * 60_000;
+export const SUGGEST_RUN_TTL_S = 15 * 60;
+export const SUGGEST_MAX_DURATION_S = 60;
+// queued for the whole ttl, then executing for maxDuration: nothing can still be alive after that
+export const SUGGEST_DEADLINE_MS = (SUGGEST_RUN_TTL_S + SUGGEST_MAX_DURATION_S) * 1000;
 export const SUGGEST_POLL_MS = 2000;
+export const SUGGEST_SLOW_POLL_MS = 10_000;
 
 export const SUGGEST_ICPS_TASK_ID = "suggest-icps";
 

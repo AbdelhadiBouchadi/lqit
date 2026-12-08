@@ -6,13 +6,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { cn } from "@/lib/utils";
 
 import { useAcceptSuggestion, useDismissSuggestion } from "../hooks/use-icp-mutations";
 import { useStartSuggest } from "../hooks/use-start-suggest";
 import { useSuggestions } from "../hooks/use-suggestions";
+import { SuggestButton } from "./suggest-button";
 import { SuggestionCard, SuggestionCardSkeleton } from "./suggestion-card";
 
 interface Props {
@@ -72,10 +72,9 @@ export const SuggestionsSection = ({ showHeading = true, onAdded, className }: P
           <AlertTitle>{t("failedTitle")}</AlertTitle>
           <AlertDescription>{t("failedDescription")}</AlertDescription>
           <AlertAction>
-            <Button size="sm" variant="outline" onClick={start}>
-              <RefreshCwIcon data-icon="inline-start" aria-hidden />
+            <SuggestButton size="sm" icon={RefreshCwIcon} remainingToday={data.remainingToday} isBusy={false} onClick={start}>
               {t("retry")}
-            </Button>
+            </SuggestButton>
           </AlertAction>
         </Alert>
       ) : null}

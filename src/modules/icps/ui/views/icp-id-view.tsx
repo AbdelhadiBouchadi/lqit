@@ -63,14 +63,15 @@ const IcpIdView = ({ icpId }: Props) => {
 
   if (!icp) return <IcpNotFound />;
 
-  const save = (values: IcpFormInput) => {
-    update.mutate(
-      { ...values, id: icp.id },
-      {
-        onSuccess: () => toast.success(t("form.saved")),
-        onError: (error) => toast.error(toMessage(error)),
-      },
-    );
+  const save = async (values: IcpFormInput) => {
+    try {
+      const saved = await update.mutateAsync({ ...values, id: icp.id });
+      toast.success(t("form.saved"));
+      return saved;
+    } catch (error) {
+      toast.error(toMessage(error));
+      return null;
+    }
   };
 
   const destroy = async () => {
@@ -93,7 +94,7 @@ const IcpIdView = ({ icpId }: Props) => {
       <ConfirmDialog />
       <PageHeader title={icp.name} />
       <IcpForm
-        key={icp.updatedAt.getTime()}
+        key={icp.id}
         icp={icp}
         isPending={update.isPending}
         onSubmit={save}

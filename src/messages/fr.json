@@ -24,7 +24,8 @@
     "icps": {
       "notFound": "Ce profil cible n’existe pas ou a été supprimé.",
       "profileMissing": "Complétez d’abord votre profil d’entreprise : l’IA s’en sert pour proposer des profils cibles.",
-      "suggesting": "Des suggestions sont déjà en préparation. Attendez qu’elles arrivent.",
+      "alreadyRunning": "Des suggestions sont déjà en préparation. Attendez qu’elles arrivent.",
+      "dailyLimit": "Vous avez demandé des suggestions 3 fois aujourd’hui. Réessayez demain ou créez un profil à la main.",
       "suggestFailed": "Les suggestions n’ont pas pu démarrer. Réessayez dans un instant.",
       "limitReached": "Vous avez atteint 50 profils cibles. Supprimez-en un avant d’en ajouter un autre."
     }

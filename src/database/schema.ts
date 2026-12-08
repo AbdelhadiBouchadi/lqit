@@ -111,6 +111,8 @@ export const businessProfiles = pgTable("business_profiles", {
   confirmedAt: instant("confirmed_at"),
   icpSuggestStatus: icpSuggestStatus("icp_suggest_status").notNull().default("idle"),
   icpSuggestRunId: text("icp_suggest_run_id"),
+  icpSuggestDay: date("icp_suggest_day", { mode: "string" }),
+  icpSuggestCount: integer("icp_suggest_count").notNull().default(0),
   ...timestamps,
 });
 

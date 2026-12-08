@@ -43,7 +43,8 @@ interface Props {
   // a new profile starts from the business profile's service area
   defaultCities?: readonly CityKey[];
   isPending: boolean;
-  onSubmit: (values: IcpFormInput) => void;
+  // edit mode resolves with the saved record, so the form can start clean from it
+  onSubmit: (values: IcpFormInput) => Promise<IcpGetOne | null> | void;
   onDelete?: () => void;
   isDeleting?: boolean;
 }
@@ -77,11 +78,21 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
   const t = useTranslations("icps.form");
   const labels = useIcpLabels();
 
+  // a refetch (another tab saved) updates the untouched fields and keeps what the user is typing
+  const values = useMemo(() => (icp ? toFormValues(icp, []) : undefined), [icp]);
   const form = useForm<IcpFormInput>({
     // raw: the procedure parses the same schema, so it gets the values as typed
     resolver: zodResolver(icpFormSchema, undefined, { raw: true }),
     defaultValues: toFormValues(icp, defaultCities),
+    values,
+    resetOptions: { keepDirtyValues: true },
   });
+
+  const submit = async (input: IcpFormInput) => {
+    const saved = await onSubmit(input);
+    // reset() merges the form's resetOptions, so keepDirtyValues must be turned off to end up clean
+    if (saved) form.reset(toFormValues(saved, []), { keepDirtyValues: false });
+  };
 
   const sectors = useWatch({ control: form.control, name: "sectors" });
   const visibleSignals = useMemo(() => applicableSignals(sectors), [sectors]);
@@ -101,7 +112,7 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <form
         id="profil-cible"
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={form.handleSubmit(submit)}
         noValidate
         aria-busy={busy}
         className="rounded-xl border bg-card p-5 sm:p-6"
