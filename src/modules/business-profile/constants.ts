@@ -46,5 +46,6 @@ export const COMPANY_PATH: Route = "/entreprise";
 export const ONBOARDING_STEPS = ["site", "profil", "cible"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
-// TODO(04): step «cible» lands with the ICP slice; until then a saved profile goes to the searches
+// a saved profile goes on to its first target profile; skipping or finishing lands on the searches
+export const ONBOARDING_TARGET_PATH: Route = "/bienvenue?etape=cible";
 export const AFTER_ONBOARDING_PATH: Route = "/recherches";

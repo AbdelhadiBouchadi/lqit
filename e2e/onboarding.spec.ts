@@ -1,4 +1,4 @@
-import { collectErrors, DATABASE_SKIP_REASON, expect, hasDatabase, test } from "./support/auth";
+import { collectErrors, DATABASE_SKIP_REASON, expect, hasDatabase, stubSuggest, test } from "./support/auth";
 
 // the ai path needs Trigger.dev and model keys, so CI only covers the manual path
 
@@ -33,9 +33,10 @@ test.describe("onboarding", () => {
     expect(drafts).toEqual([]);
   });
 
-  test("«Remplir à la main», then save, lands on /recherches with the company in the sidebar", async ({ page, signedIn }) => {
+  test("«Remplir à la main», save, then skip step 3: /recherches with the company in the sidebar", async ({ page, signedIn }) => {
     void signedIn;
     const errors = collectErrors(page);
+    await stubSuggest(page);
 
     await page.goto("/bienvenue");
     await page.getByRole("button", { name: "Pas de site ? Remplir à la main" }).click();
@@ -67,8 +68,19 @@ test.describe("onboarding", () => {
     await page.screenshot({ path: `${SCREENSHOTS}/bienvenue-profil-main.png`, fullPage: true });
 
     await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
-    await expect(page).toHaveURL(/\/recherches$/, AFTER_SUBMIT);
+    await expect(page).toHaveURL(/\/bienvenue\?etape=cible$/, AFTER_SUBMIT);
     await expect(page.getByText("Profil enregistré")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Votre premier profil cible" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Étapes de l’inscription" }).locator("[aria-current=step]")).toContainText(
+      "Premier profil cible",
+    );
+    await expect(page.getByRole("button", { name: "Créer à la main" })).toHaveAttribute("href", "/icp/nouveau");
+    // the screenshot hides the caret with an inline style, which reads as a hydration mismatch if it lands first
+    await page.waitForLoadState("networkidle");
+    await page.screenshot({ path: `${SCREENSHOTS}/bienvenue-cible.png`, fullPage: true });
+
+    await page.getByRole("button", { name: "Passer cette étape" }).click();
+    await expect(page).toHaveURL(/\/recherches$/, AFTER_SUBMIT);
     await expect(page.locator("[data-slot=sidebar]").first()).toContainText("Menuiserie Benjelloun");
 
     // onboarding is done: /bienvenue sends the user on
@@ -90,12 +102,13 @@ test.describe("onboarding", () => {
 
   test("/entreprise saves an edit and the sidebar follows", async ({ page, signedIn }) => {
     void signedIn;
+    await stubSuggest(page);
     await page.goto("/bienvenue");
     await page.getByRole("button", { name: "Pas de site ? Remplir à la main" }).click();
     await page.getByLabel("Nom de l’entreprise").fill("Atlas Emballage");
     await page.getByLabel("Ce que vous vendez").fill("Gobelets en carton imprimés.");
     await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
-    await expect(page).toHaveURL(/\/recherches$/, AFTER_SUBMIT);
+    await expect(page).toHaveURL(/\/bienvenue\?etape=cible$/, AFTER_SUBMIT);
 
     await page.goto("/entreprise");
     await page.getByLabel("Nom de l’entreprise").fill("Atlas Emballage SARL");

@@ -25,12 +25,11 @@ import { NavQuota } from "./nav-quota";
 import { SessionNavUser } from "./session-nav-user";
 
 type Props = ComponentProps<typeof Sidebar> & {
-  counts?: ComponentProps<typeof NavMain>["counts"];
   /** Today's searches. Hidden until lead searches exist. */
   quota?: ComponentProps<typeof NavQuota>;
 };
 
-export const AppSidebar = ({ counts, quota, ...props }: Props) => {
+export const AppSidebar = ({ quota, ...props }: Props) => {
   const t = useTranslations();
   const trpc = useTRPC();
   // prefetched by the (dashboard) layout, so the name is there on first paint; absent until the profile exists
@@ -72,7 +71,7 @@ export const AppSidebar = ({ counts, quota, ...props }: Props) => {
       </SidebarHeader>
 
       <SidebarContent className="gap-0">
-        <NavMain counts={counts} />
+        <NavMain counts={summary?.counts} />
       </SidebarContent>
 
       {/* The account row is always there: every (dashboard) page requires a session. */}

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { QueryBoundary } from "@/components/shared/query-boundary";
+import { TargetStep } from "@/modules/icps/ui/target-step";
 import { useTRPC } from "@/trpc/client";
 
 import { useOnboardingStep } from "../../hooks/use-onboarding-step";
@@ -18,6 +19,7 @@ const OnboardingView = () => {
   const [step] = useOnboardingStep();
 
   if (step === "profil") return <ProfileStep profile={profile} />;
+  if (step === "cible") return <TargetStep />;
   return (
     <div className="mx-auto w-full max-w-[560px]">
       <WebsiteStep profile={profile} />

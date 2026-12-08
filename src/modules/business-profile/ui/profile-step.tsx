@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useErrorMessage } from "@/hooks/use-error-message";
 
-import { AFTER_ONBOARDING_PATH } from "../constants";
+import { ONBOARDING_TARGET_PATH } from "../constants";
 import { useOnboardingStep } from "../hooks/use-onboarding-step";
 import { useUpdateProfile } from "../hooks/use-profile-mutations";
 import type { BusinessProfileFormInput } from "../schemas";
@@ -48,8 +48,7 @@ export const ProfileStep = ({ profile }: Props) => {
       onSuccess: () => {
         setIsLeaving(true);
         toast.success(t("saved"));
-        // TODO(04): «etape=cible» once the first ICP step exists
-        router.push(AFTER_ONBOARDING_PATH);
+        router.push(ONBOARDING_TARGET_PATH);
       },
       onError: (error) => toast.error(toMessage(error)),
     });

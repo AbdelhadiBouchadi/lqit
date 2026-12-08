@@ -29,6 +29,13 @@
       "when": 1796752351818,
       "tag": "0003_business-profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796756960357,
+      "tag": "0004_icps",
+      "breakpoints": true
     }
   ]
 }

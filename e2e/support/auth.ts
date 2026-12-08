@@ -79,3 +79,10 @@ export const openAccountMenu = async (page: Page) => {
   await accountMenuButton(page).click();
   await expect(page.getByRole("menu")).toBeVisible();
 };
+
+// answers icps.suggest as started without reaching Trigger.dev, so specs never spend the free model quota
+export const stubSuggest = async (page: Page) => {
+  await page.route(/\/api\/trpc\/icps\.suggest\?/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ result: { data: { json: { ok: true } } } }]) }),
+  );
+};

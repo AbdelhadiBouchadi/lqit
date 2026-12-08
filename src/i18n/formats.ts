@@ -8,6 +8,10 @@ export const formats = {
     dayMonth: { day: "numeric", month: "short" }, // 28 nov.
     time: { hour: "2-digit", minute: "2-digit" }, // 17:42
   },
+  list: {
+    and: { type: "conjunction" }, // Rabat et Salé
+    or: { type: "disjunction" }, // amenity=cafe ou amenity=fast_food
+  },
   number: {
     integer: { maximumFractionDigits: 0 },
     percent: { style: "percent", maximumFractionDigits: 0 },

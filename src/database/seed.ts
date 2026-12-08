@@ -4,7 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 
 import { db } from "@/database";
 
-import { account, businessProfiles, user } from "./schema";
+import { account, businessProfiles, icps, user } from "./schema";
 
 // local demo accounts only: the dev branch never holds real users' data
 const SEED_PASSWORD = "atlas-emballage-2026";
@@ -77,6 +77,84 @@ const seed = async () => {
         serviceArea: ["fes", "meknes"],
         draftStatus: "idle",
         confirmedAt: new Date("2026-12-04T15:30:00Z"),
+      },
+    ])
+    .onConflictDoNothing();
+
+  await db
+    .insert(icps)
+    .values([
+      {
+        id: "seed-icp-cafes-casa",
+        userId: "seed-user-atlas",
+        name: "Cafés à emporter, Casablanca",
+        sectors: ["cafe", "fast_food"],
+        cities: ["casablanca"],
+        radiusKm: 15,
+        targetSize: "independent",
+        signals: ["takeaway", "has_website"],
+        excludes: "Grandes chaînes nationales et internationales, cafés d’hôtels.",
+        status: "active",
+        origin: "manual",
+        createdAt: new Date("2026-12-03T10:00:00Z"),
+        updatedAt: new Date("2026-12-05T10:00:00Z"),
+      },
+      {
+        id: "seed-icp-boulangeries-rabat",
+        userId: "seed-user-atlas",
+        name: "Boulangeries-pâtisseries, Rabat-Salé",
+        sectors: ["bakery", "pastry"],
+        cities: ["rabat", "sale"],
+        radiusKm: 10,
+        targetSize: "independent",
+        signals: ["has_website"],
+        status: "active",
+        origin: "manual",
+        createdAt: new Date("2026-12-03T10:05:00Z"),
+        updatedAt: new Date("2026-12-04T10:00:00Z"),
+      },
+      {
+        id: "seed-icp-hotels-marrakech",
+        userId: "seed-user-atlas",
+        name: "Hôtels 3-4 étoiles, Marrakech",
+        sectors: ["hotel"],
+        cities: ["marrakech"],
+        radiusKm: 20,
+        targetSize: "small_chain",
+        signals: ["stars_3_4", "has_website"],
+        excludes: "Hôtels de luxe et grands groupes internationaux.",
+        status: "active",
+        origin: "ai",
+        rationale: "Les petits-déjeuners et les room services consomment des gobelets et des sacs à emporter.",
+        createdAt: new Date("2026-12-03T10:10:00Z"),
+        updatedAt: new Date("2026-12-03T10:10:00Z"),
+      },
+      {
+        id: "seed-icp-snacks-mohammedia",
+        userId: "seed-user-atlas",
+        name: "Snacks et sandwicheries, Mohammedia",
+        sectors: ["fast_food"],
+        cities: ["mohammedia"],
+        // the design shows 8 km; the closest step the form offers is 10
+        radiusKm: 10,
+        targetSize: "independent",
+        signals: ["takeaway", "has_website"],
+        status: "suggested",
+        origin: "ai",
+        rationale: "Beaucoup de vente à emporter, et peu servis par les grossistes de Casablanca.",
+      },
+      {
+        id: "seed-icp-glaciers-casa",
+        userId: "seed-user-atlas",
+        name: "Glaciers, Casablanca",
+        sectors: ["ice_cream"],
+        cities: ["casablanca"],
+        radiusKm: 15,
+        targetSize: "independent",
+        signals: ["has_website"],
+        status: "suggested",
+        origin: "ai",
+        rationale: "Gobelets et pots imprimés, avec un pic de commandes d’avril à septembre.",
       },
     ])
     .onConflictDoNothing();

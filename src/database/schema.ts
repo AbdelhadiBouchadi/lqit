@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import type { CityKey } from "../lib/morocco-cities";
 import type { ProfileField } from "../modules/business-profile/constants";
 import type { SourcePage } from "../modules/business-profile/schemas";
+import type { SectorKey, SignalKey } from "../modules/icps/constants";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -79,6 +80,8 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+export const icpSuggestStatus = pgEnum("icp_suggest_status", ["idle", "running", "failed"]);
+
 export const profileDraftStatus = pgEnum("profile_draft_status", ["idle", "drafting", "ready", "failed"]);
 
 export const businessProfiles = pgTable("business_profiles", {
@@ -106,8 +109,38 @@ export const businessProfiles = pgTable("business_profiles", {
   draftError: text("draft_error"),
   draftedAt: instant("drafted_at"),
   confirmedAt: instant("confirmed_at"),
+  icpSuggestStatus: icpSuggestStatus("icp_suggest_status").notNull().default("idle"),
+  icpSuggestRunId: text("icp_suggest_run_id"),
   ...timestamps,
 });
+
+export const icpTargetSize = pgEnum("icp_target_size", ["any", "independent", "small_chain", "large"]);
+export const icpStatus = pgEnum("icp_status", ["suggested", "active"]);
+export const icpOrigin = pgEnum("icp_origin", ["manual", "ai"]);
+
+export const icps = pgTable(
+  "icps",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sectors: jsonb("sectors").$type<SectorKey[]>().notNull(),
+    cities: jsonb("cities").$type<CityKey[]>().notNull(),
+    radiusKm: integer("radius_km").notNull(),
+    targetSize: icpTargetSize("target_size").notNull().default("any"),
+    signals: jsonb("signals").$type<SignalKey[]>().notNull().default([]),
+    excludes: text("excludes"),
+    status: icpStatus("status").notNull().default("active"),
+    origin: icpOrigin("origin").notNull().default("manual"),
+    rationale: text("rationale"),
+    ...timestamps,
+  },
+  (table) => [index("icps_user_id_status_updated_at_idx").on(table.userId, table.status, table.updatedAt)],
+);
 
 // Better Auth's limiter counters, one row per IP and path; lastRequest is epoch ms because Better Auth compares numbers
 export const rateLimit = pgTable("rate_limit", {
@@ -121,6 +154,11 @@ export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),
   businessProfile: one(businessProfiles),
+  icps: many(icps),
+}));
+
+export const icpRelations = relations(icps, ({ one }) => ({
+  user: one(user, { fields: [icps.userId], references: [user.id] }),
 }));
 
 export const businessProfileRelations = relations(businessProfiles, ({ one }) => ({
