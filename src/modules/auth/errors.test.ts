@@ -17,9 +17,12 @@ describe("getAuthErrorMessageKey", () => {
     expect(getAuthErrorMessageKey(code, status)).toBe(key);
   });
 
-  it("maps a 429 without a code to tooManyRequests", () => {
-    expect(getAuthErrorMessageKey(undefined, 429)).toBe("auth.errors.tooManyRequests");
-  });
+  it.each([undefined, null, "TOO_MANY_ATTEMPTS", "INVALID_EMAIL_OR_PASSWORD"])(
+    "maps a 429 with code %s to tooManyRequests",
+    (code) => {
+      expect(getAuthErrorMessageKey(code, 429)).toBe("auth.errors.tooManyRequests");
+    },
+  );
 
   it("maps an unknown code with a status to the default message", () => {
     expect(getAuthErrorMessageKey("SOMETHING_NEW", 500)).toBe("auth.errors.default");

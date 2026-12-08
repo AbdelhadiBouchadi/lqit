@@ -7,9 +7,10 @@ const isMappedCode = (code: string): code is keyof typeof AUTH_ERROR_MESSAGE_KEY
 
 /** The only translation point for auth errors. Never render `error.message`: it's English. */
 export const getAuthErrorMessageKey = (code?: string | null, status?: number | null): AuthErrorMessageKey => {
-  if (code && isMappedCode(code)) return AUTH_ERROR_MESSAGE_KEYS[code];
-  // Better Auth's rate limiter answers 429 with a message and no code.
+  // Better Auth's limiter answers 429 with a message and no code; a plugin's 429 may carry one. Either way the
+  // user must wait, whatever the code says
   if (status === HTTP_TOO_MANY_REQUESTS) return "auth.errors.tooManyRequests";
+  if (code && isMappedCode(code)) return AUTH_ERROR_MESSAGE_KEYS[code];
   // No HTTP status: the request never reached the server, a connection problem.
   if (status === undefined || status === null || status === 0) return "auth.errors.network";
   return "auth.errors.default";
