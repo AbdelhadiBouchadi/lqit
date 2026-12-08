@@ -32,7 +32,7 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
     items: [
       { href: "/recherches" as Route, labelKey: "searches", icon: ActivityIcon, countKey: "searches" },
       { href: "/leads" as Route, labelKey: "leads", icon: UsersIcon, countKey: "leads" },
-      { href: "/icp" as Route, labelKey: "icps", icon: TargetIcon, countKey: "icps" },
+      { href: "/icp", labelKey: "icps", icon: TargetIcon, countKey: "icps" },
     ],
   },
   {
@@ -47,7 +47,7 @@ export const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = DASHBOARD_NAV_GR
  * Linked routes whose page doesn't exist yet. Production prefetches links in view, and a 404 prefetch logs a console
  * error, so links to these opt out of prefetching. A route leaves this list when its page ships.
  */
-export const UNBUILT_ROUTES: ReadonlySet<string> = new Set([NEW_SEARCH_HREF, "/leads", "/icp"]);
+export const UNBUILT_ROUTES: ReadonlySet<string> = new Set([NEW_SEARCH_HREF, "/leads"]);
 
 /** `prefetch` prop for a Link: off for an unbuilt route, Next's default otherwise. */
 export const prefetchFor = (href: string) => (UNBUILT_ROUTES.has(href) ? false : undefined);

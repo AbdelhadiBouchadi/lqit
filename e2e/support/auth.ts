@@ -79,3 +79,58 @@ export const openAccountMenu = async (page: Page) => {
   await accountMenuButton(page).click();
   await expect(page.getByRole("menu")).toBeVisible();
 };
+
+const trpcBody = (json: unknown, meta?: { values: Record<string, string[]> }) =>
+  JSON.stringify([{ result: { data: meta ? { json, meta } : { json } } }]);
+
+// answers icps.suggest as started without reaching Trigger.dev, so specs never spend the free model quota; returns the call count
+export const stubSuggest = async (page: Page) => {
+  const calls = { count: 0 };
+  await page.route(/\/api\/trpc\/icps\.suggest\?/, (route) => {
+    calls.count += 1;
+    return route.fulfill({ status: 200, contentType: "application/json", body: trpcBody({ ok: true }) });
+  });
+  return calls;
+};
+
+export interface StubSuggestion {
+  id: string;
+  name: string;
+}
+
+// client refetches of icps.getSuggestions read `state.items`; the server-rendered first state stays real
+export const stubSuggestions = async (page: Page, state: { items: StubSuggestion[] }) => {
+  await page.route(/\/api\/trpc\/icps\.getSuggestions\?/, (route) => {
+    const now = new Date().toISOString();
+    const items = state.items.map(({ id, name }) => ({
+      id,
+      name,
+      sectors: ["ice_cream"],
+      cities: ["fes"],
+      radiusKm: 15,
+      targetSize: "independent",
+      signals: ["has_website"],
+      excludes: null,
+      status: "suggested",
+      origin: "ai",
+      rationale: "Comptoirs pour glaciers qui ouvrent.",
+      createdAt: now,
+      updatedAt: now,
+    }));
+    const dates = Object.fromEntries(
+      items.flatMap((_, index) => [
+        [`items.${index}.createdAt`, ["Date"]],
+        [`items.${index}.updatedAt`, ["Date"]],
+      ]),
+    );
+    const json = { status: "idle", hasProfile: true, items, remainingToday: 2, runningSince: null };
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: trpcBody(json, items.length > 0 ? { values: dates } : undefined),
+    });
+  });
+  await page.route(/\/api\/trpc\/icps\.dismissSuggestion\?/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: trpcBody({ id: "stub" }) }),
+  );
+};

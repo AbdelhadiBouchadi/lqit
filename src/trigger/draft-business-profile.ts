@@ -1,4 +1,4 @@
-import { logger, metadata, queue, schemaTask } from "@trigger.dev/sdk";
+import { logger, metadata, schemaTask } from "@trigger.dev/sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -12,8 +12,7 @@ import { DRAFT_ERROR_KEYS, DRAFT_TASK_ID, type DraftErrorKey, MAX_DRAFT_PAGES } 
 import { mergeDraft } from "@/modules/business-profile/lib/ai-fields";
 import type { DraftProgressPage } from "@/modules/business-profile/lib/draft-progress";
 
-// one model call at a time for the whole app keeps us under the free tiers' requests per minute
-export const aiQueue = queue({ name: "ai", concurrencyLimit: 1 });
+import { aiQueue } from "./queues";
 
 // below this the site is mostly images or a js app we can't read, and the model would invent the rest
 const MIN_TOTAL_CHARS = 200;

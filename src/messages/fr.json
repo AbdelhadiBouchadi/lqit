@@ -20,6 +20,14 @@
       "dailyLimit": "Vous avez analysé 3 sites aujourd’hui. Réessayez demain ou remplissez le profil à la main.",
       "drafting": "Une lecture est déjà en cours. Attendez qu’elle se termine.",
       "startFailed": "La lecture n’a pas pu démarrer. Réessayez dans un instant."
+    },
+    "icps": {
+      "notFound": "Ce profil cible n’existe pas ou a été supprimé.",
+      "profileMissing": "Complétez d’abord votre profil d’entreprise : l’IA s’en sert pour proposer des profils cibles.",
+      "alreadyRunning": "Des suggestions sont déjà en préparation. Attendez qu’elles arrivent.",
+      "dailyLimit": "Vous avez demandé des suggestions 3 fois aujourd’hui. Réessayez demain ou créez un profil à la main.",
+      "suggestFailed": "Les suggestions n’ont pas pu démarrer. Réessayez dans un instant.",
+      "limitReached": "Vous avez atteint 50 profils cibles. Supprimez-en un avant d’en ajouter un autre."
     }
   },
   "validation": {
@@ -29,7 +37,14 @@
     "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
     "passwordTooLong": "Le mot de passe ne doit pas dépasser 128 caractères.",
     "invalidWebsite": "Saisissez une adresse de site valide, par exemple atlas-emballage.ma.",
-    "tooManyStrengths": "8 points forts au maximum."
+    "tooManyStrengths": "8 points forts au maximum.",
+    "icp": {
+      "sectorsMin": "Choisissez au moins un secteur.",
+      "sectorsMax": "5 secteurs au maximum.",
+      "citiesMin": "Choisissez au moins une ville.",
+      "citiesMax": "3 villes au maximum.",
+      "radius": "Choisissez un rayon dans la liste."
+    }
   },
   "common": {
     "actions": {
@@ -411,6 +426,136 @@
       "start": "Commencer",
       "errorTitle": "Impossible de charger votre profil",
       "cancel": "Annuler"
+    }
+  },
+  "icps": {
+    "sectors": {
+      "cafe": "Café",
+      "fastFood": "Restauration rapide",
+      "restaurant": "Restaurant",
+      "bakery": "Boulangerie",
+      "pastry": "Pâtisserie",
+      "iceCream": "Glacier",
+      "hotel": "Hôtel",
+      "guestHouse": "Riad / maison d’hôtes",
+      "grocery": "Supermarché / épicerie",
+      "pharmacy": "Pharmacie",
+      "hairdresser": "Salon de coiffure",
+      "gym": "Salle de sport",
+      "carRepair": "Garage",
+      "medical": "Cabinet médical / dentiste",
+      "school": "École privée",
+      "estateAgent": "Agence immobilière",
+      "office": "Bureau"
+    },
+    "signals": {
+      "takeaway": "Vente à emporter",
+      "hasWebsite": "A un site web",
+      "hasWebsiteChip": "Site web",
+      "openingHours": "Horaires renseignés",
+      "outdoorSeating": "Terrasse",
+      "stars34": "3 ou 4 étoiles",
+      "delivery": "Livraison"
+    },
+    "targetSizes": {
+      "any": "Toutes les tailles",
+      "independent": "Indépendants et petites chaînes (1 à 5 adresses)",
+      "smallChain": "Chaînes régionales (6 à 30 adresses)",
+      "large": "Grandes enseignes et groupes"
+    },
+    "zone": "{cities}, {radius} km",
+    "more": "+{count}",
+    "moreLabel": "{count, plural, one {# autre} other {# autres}} : {items}",
+    "list": {
+      "metaTitle": "Profils cibles",
+      "title": "Profils cibles",
+      "description": "Qui vous cherchez : secteur, zone et signaux. Chaque recherche part d’un profil.",
+      "suggest": "Suggérer avec l’IA",
+      "new": "Nouveau profil",
+      "columns": {
+        "name": "Profil",
+        "sectors": "Secteurs",
+        "zone": "Zone",
+        "signals": "Signaux"
+      },
+      "emptyTitle": "Aucun profil cible pour l’instant",
+      "emptyDescription": "Lqit peut en proposer à partir de votre profil d’entreprise.",
+      "createByHand": "Créer à la main",
+      "errorTitle": "Impossible de charger vos profils cibles"
+    },
+    "suggestions": {
+      "title": "Suggestions de l’IA",
+      "subtitle": "d’après votre profil d’entreprise",
+      "ignore": "Ignorer",
+      "add": "Ajouter",
+      "ignoreLabel": "Ignorer {name}",
+      "addLabel": "Ajouter {name}",
+      "running": "L’IA prépare des suggestions…",
+      "failedTitle": "Les suggestions n’ont pas pu être générées.",
+      "failedDescription": "L’IA n’a pas répondu ou a atteint sa limite gratuite. Réessayez dans un instant.",
+      "retry": "Réessayer",
+      "completeProfile": "Compléter mon profil",
+      "added": "Profil ajouté"
+    },
+    "form": {
+      "name": "Nom du profil",
+      "namePlaceholder": "Cafés à emporter, Casablanca",
+      "sectors": "Secteurs",
+      "sectorsPlaceholder": "Rechercher un secteur…",
+      "sectorsEmpty": "Aucun secteur ne correspond.",
+      "sectorsHint": "Chaque secteur correspond à un tag OpenStreetMap.",
+      "cities": "Ville",
+      "citiesPlaceholder": "Ajouter une ville…",
+      "citiesEmpty": "Aucune ville ne correspond.",
+      "citiesHint": "Jusqu’à 3 villes.",
+      "radius": "Rayon",
+      "radiusOption": "{km} km",
+      "targetSize": "Taille visée",
+      "targetSizeHint": "OpenStreetMap ne donne pas la taille : l’IA l’estime en lisant le site.",
+      "signals": "Signaux recherchés",
+      "excludes": "À exclure",
+      "excludesPlaceholder": "Grandes chaînes nationales et internationales, cafés d’hôtels.",
+      "excludesHint": "Appliqué par l’IA au moment de la notation.",
+      "delete": "Supprimer",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "create": "Créer le profil",
+      "saved": "Profil enregistré",
+      "created": "Profil ajouté"
+    },
+    "query": {
+      "title": "Ce que Lqit va chercher",
+      "sectors": "Les lieux tagués <tags></tags>",
+      "sectorsEmpty": "Choisissez au moins un secteur.",
+      "signals": "avec <tags></tags>",
+      "area": "dans un rayon de <b>{radius} km</b> autour de {cities}",
+      "areaEmpty": "Choisissez au moins une ville.",
+      "warning": "OpenStreetMap recense moins de commerces au Maroc que Google Maps. Si les résultats sont rares, élargissez le rayon ou retirez un signal.",
+      "note": "Ensuite, l’IA lit chaque site, applique la taille et les exclusions, puis note le lead sur 100."
+    },
+    "detail": {
+      "metaTitle": "Profil cible",
+      "newMetaTitle": "Nouveau profil",
+      "newTitle": "Nouveau profil",
+      "newDescription": "Un profil cible, ou profil client idéal (ICP), dit à Lqit qui chercher : secteur, zone et signaux.",
+      "notFoundTitle": "Profil introuvable",
+      "notFoundDescription": "Ce profil cible n’existe pas ou a été supprimé.",
+      "backToList": "Retour aux profils cibles",
+      "errorTitle": "Impossible de charger ce profil"
+    },
+    "delete": {
+      "title": "Supprimer ce profil ?",
+      "description": "Les leads déjà trouvés sont gardés. Les recherches lancées avec ce profil restent visibles.",
+      "keep": "Garder",
+      "confirm": "Supprimer",
+      "deleted": "Profil supprimé"
+    },
+    "onboarding": {
+      "title": "Votre premier profil cible",
+      "description": "Voici ce que l’IA propose d’après votre profil. Ajoutez-en un, puis modifiez-le si besoin.",
+      "createByHand": "Créer à la main",
+      "skip": "Passer cette étape"
     }
   }
 }
