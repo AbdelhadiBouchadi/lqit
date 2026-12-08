@@ -50,6 +50,25 @@ describe("htmlToText", () => {
     expect(cut.endsWith("emballage")).toBe(true);
   });
 
+  it("drops an unclosed block to the end of the page", () => {
+    expect(htmlToText("<p>Atlas Emballage</p><script>var x = 1;<p>jamais lu</p>")).toBe("Atlas Emballage");
+    expect(htmlToText("<p>avant</p><!-- <p>commentaire ouvert</p>")).toBe("avant");
+  });
+
+  it("strips 1 MB of unclosed script openings in linear time", () => {
+    const hostile = "<script>".repeat(Math.ceil((1024 * 1024) / 8));
+    const started = performance.now();
+    expect(htmlToText(`<p>Atlas</p>${hostile}`)).toBe("Atlas");
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  // linear here is a few hundred ms; the old `<[^>]+>` took minutes on this input
+  it("strips 1 MB of bare angle brackets without going quadratic", () => {
+    const started = performance.now();
+    htmlToText(`<p${"<".repeat(1024 * 1024)}`);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it("never lets a tag through as text", () => {
     expect(htmlToText(`<p>a <img src=x onerror=alert(1)> b</p><p>1 < 2</p>`)).toBe("a b\n1 2");
   });

@@ -7,16 +7,17 @@ import { type BusinessProfileDraft, businessProfileDraftSchema } from "@/modules
 import { generateStructured } from "./generate";
 import { cleanText } from "./lib/clean-text";
 import { getModelChain, type ModelEntry } from "./models";
-import { buildDraftProfilePrompt, DRAFT_PROFILE_SYSTEM, type PromptPage } from "./prompts/draft-profile";
+import { buildDraftProfilePrompt, DRAFT_PROFILE_SYSTEM, presentUrl, type PromptPage } from "./prompts/draft-profile";
 
 export interface VerifiedEvidence {
   url: string;
   excerpt: string;
 }
 
-// loose enough for a model that swaps ’ for ' or changes case, strict on the words themselves
+// loose enough for a model that swaps ’ for ' or changes case, strict on the words themselves; `<` and `>` become
+// spaces as they did in the prompt, so a quote of «Commandes < 100 unités» still matches
 const comparable = (value: string) =>
-  cleanText(value)
+  cleanText(value.replace(/[<>]/g, " "))
     .toLowerCase()
     .replace(/[’‘`´]/g, "'")
     .replace(/[“”«»„]/g, '"')
@@ -28,18 +29,24 @@ export const verifyEvidence = (
   evidence: BusinessProfileDraft["evidence"],
   pages: readonly PromptPage[],
 ): VerifiedEvidence[] => {
-  const pageText = new Map(pages.map((page) => [page.url, comparable(page.text)]));
+  // the model may echo the url as the prompt showed it (`&` as %26): both spellings lead to the fetched one
+  const byUrl = new Map<string, { url: string; text: string }>();
+  for (const page of pages) {
+    const entry = { url: page.url, text: comparable(page.text) };
+    byUrl.set(presentUrl(page.url), entry);
+    byUrl.set(page.url, entry);
+  }
   const seen = new Set<string>();
   const verified: VerifiedEvidence[] = [];
   for (const item of evidence) {
-    const text = pageText.get(item.url);
+    const page = byUrl.get(item.url);
     const excerpt = cleanText(item.excerpt);
     const needle = comparable(excerpt);
-    if (!text || needle.length < 8 || !text.includes(needle)) continue;
-    const key = `${item.url}\n${needle}`;
+    if (!page || needle.length < 8 || !page.text.includes(needle)) continue;
+    const key = `${page.url}\n${needle}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    verified.push({ url: item.url, excerpt });
+    verified.push({ url: page.url, excerpt });
   }
   return verified;
 };

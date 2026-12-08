@@ -2,11 +2,10 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Suspense } from "react";
-import { ErrorBoundary } from "react-error-boundary";
 
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { QueryBoundary } from "@/components/shared/query-boundary";
 import { useTRPC } from "@/trpc/client";
 
 import { useOnboardingStep } from "../../hooks/use-onboarding-step";
@@ -35,11 +34,8 @@ export const OnboardingViewError = ({ onRetry }: { onRetry: () => void }) => {
   return <ErrorState title={t("errorTitle")} onRetry={onRetry} className="mx-auto max-w-[560px]" />;
 };
 
-// the page is a Server Component and can't pass fallbackRender, so the boundaries live here
 export const OnboardingSection = () => (
-  <Suspense fallback={<OnboardingViewLoading />}>
-    <ErrorBoundary fallbackRender={({ resetErrorBoundary }) => <OnboardingViewError onRetry={resetErrorBoundary} />}>
-      <OnboardingView />
-    </ErrorBoundary>
-  </Suspense>
+  <QueryBoundary loading={<OnboardingViewLoading />} error={(retry) => <OnboardingViewError onRetry={retry} />}>
+    <OnboardingView />
+  </QueryBoundary>
 );

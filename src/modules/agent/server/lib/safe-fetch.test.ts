@@ -140,6 +140,15 @@ describe("safeFetch", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("asks allowUrl before the first request and before each hop", async () => {
+    const fetchImpl = vi.fn<FetchLike>().mockResolvedValueOnce(redirect("/prive"));
+    const allowUrl = vi.fn(async (url: URL) => url.pathname !== "/prive");
+    const result = await createSafeFetch(fetchImpl)("https://atlas-emballage.ma/a-propos", { ...OPTIONS, allowUrl });
+    expect(result).toEqual({ ok: false, reason: "robotsBlocked" });
+    expect(allowUrl.mock.calls.map(([url]) => url.pathname)).toEqual(["/a-propos", "/prive"]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("stops after the redirect limit", async () => {
     const fetchImpl = vi.fn<FetchLike>(async () => redirect("/encore"));
     const result = await createSafeFetch(fetchImpl)("https://atlas-emballage.ma", OPTIONS);

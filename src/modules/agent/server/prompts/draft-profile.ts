@@ -25,10 +25,11 @@ Write every field in French, plain and factual, no marketing tone:
 
 // angle brackets are removed so a page can't close its own <page> tag and speak outside it
 const neutralize = (value: string) => value.replace(/[<>]/g, " ");
-const attribute = (value: string) => value.replace(/["<>&]/g, (char) => encodeURIComponent(char));
+// the url as the model sees it in the attribute, so its evidence can be matched back to the fetched page
+export const presentUrl = (value: string) => value.replace(/["<>&]/g, (char) => encodeURIComponent(char));
 
 export const buildDraftProfilePrompt = (pages: readonly PromptPage[]): string =>
   [
     "Draft the business profile from these pages.",
-    ...pages.map((page) => `<page url="${attribute(page.url)}">\n${neutralize(page.text)}\n</page>`),
+    ...pages.map((page) => `<page url="${presentUrl(page.url)}">\n${neutralize(page.text)}\n</page>`),
   ].join("\n\n");

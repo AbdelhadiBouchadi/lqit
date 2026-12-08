@@ -1,5 +1,4 @@
 {
-  "id": "6ecad1fc-88fc-453c-a6ef-41c0ec09a9d8",
   "id": "7fc982f0-393f-46d8-b76c-1077911fdb87",
   "prevId": "0e5e001c-3a21-4ce5-bde2-e5376d210eef",
   "version": "7",
@@ -128,8 +127,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.business_profiles": {
-      "name": "business_profiles",
     "public.rate_limit": {
       "name": "rate_limit",
       "schema": "",
@@ -140,149 +137,12 @@
           "primaryKey": true,
           "notNull": true
         },
-        "user_id": {
-          "name": "user_id",
         "key": {
           "name": "key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "website_url": {
-          "name": "website_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "company_name": {
-          "name": "company_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "offer": {
-          "name": "offer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "current_customers": {
-          "name": "current_customers",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "strengths": {
-          "name": "strengths",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "service_area": {
-          "name": "service_area",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "ai_fields": {
-          "name": "ai_fields",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "source_pages": {
-          "name": "source_pages",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "draft_day": {
-          "name": "draft_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "draft_count": {
-          "name": "draft_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "draft_status": {
-          "name": "draft_status",
-          "type": "profile_draft_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'idle'"
-        },
-        "draft_run_id": {
-          "name": "draft_run_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "draft_error": {
-          "name": "draft_error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "drafted_at": {
-          "name": "drafted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "business_profiles_user_id_user_id_fk": {
-          "name": "business_profiles_user_id_user_id_fk",
-          "tableFrom": "business_profiles",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "business_profiles_user_id_unique": {
-          "name": "business_profiles_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
         "count": {
           "name": "count",
           "type": "integer",
@@ -545,18 +405,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    }
-  },
-  "enums": {
-    "public.profile_draft_status": {
-      "name": "profile_draft_status",
-      "schema": "public",
-      "values": [
-        "idle",
-        "drafting",
-        "ready",
-        "failed"
-      ]
     }
   },
   "enums": {},

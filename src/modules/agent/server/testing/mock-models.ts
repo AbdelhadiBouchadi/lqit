@@ -20,7 +20,7 @@ export const answering = (provider: ModelProvider, json: unknown): ModelEntry =>
   return { provider, modelId: `mock-${provider}`, create: () => model };
 };
 
-export const failing = (provider: ModelProvider, statusCode: number): ModelEntry => {
+export const failing = (provider: ModelProvider, statusCode: number, responseBody?: string): ModelEntry => {
   const model = new MockLanguageModelV4({
     doGenerate: async () => {
       throw new APICallError({
@@ -28,6 +28,7 @@ export const failing = (provider: ModelProvider, statusCode: number): ModelEntry
         url: "https://mock.invalid",
         requestBodyValues: {},
         statusCode,
+        responseBody,
         isRetryable: statusCode === 429 || statusCode >= 500,
       });
     },

@@ -345,6 +345,7 @@
       "submit": "Analyser",
       "submitting": "Analyse en cours",
       "hint": "Accueil, à propos, produits : 5 pages au maximum, environ 20 secondes.",
+      "resume": "Continuer avec ce profil",
       "manual": "Pas de site ? Remplir à la main",
       "unreadableTitle": "Impossible de lire ce site.",
       "retry": "Réessayer",
@@ -390,7 +391,7 @@
     "sources": {
       "title": "Pages lues",
       "summary": "{count, plural, one {# page} other {# pages}}, <when></when>",
-      "note": "Seules des pages publiques sont lues. Rien n’est envoyé à l’IA en dehors de leur texte.",
+      "note": "Seules des pages publiques sont lues. Rien n’est envoyé à l’IA en dehors de leur texte et de leur adresse.",
       "show": "Voir les pages lues",
       "manual": "Vous remplissez votre profil à la main. Vous pourrez faire lire votre site plus tard depuis Mon entreprise.",
       "quote": "« {excerpt} »"

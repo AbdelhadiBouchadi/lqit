@@ -37,7 +37,6 @@ const hostOf = (url: string | null | undefined) => {
   }
 };
 
-
 export const WebsiteStep = ({ profile }: Props) => {
   const t = useTranslations("businessProfile.website");
   const tReading = useTranslations("businessProfile.reading");
@@ -60,7 +59,13 @@ export const WebsiteStep = ({ profile }: Props) => {
   });
 
   if (profile && status === "drafting") {
-    return <ReadingPanel title={tReading("title", { host: hostOf(profile.websiteUrl) })} started={started} />;
+    return (
+      <ReadingPanel
+        title={tReading("title", { host: hostOf(profile.websiteUrl) })}
+        started={started}
+        onSettled={() => setStarted(null)}
+      />
+    );
   }
 
   const mutationErrorKey = draft.error ? getErrorMessageKey(draft.error) : null;
@@ -69,6 +74,8 @@ export const WebsiteStep = ({ profile }: Props) => {
     ? "errors.profile.dailyLimit"
     : (mutationErrorKey ?? (status === "failed" ? (profile?.draftError ?? DRAFT_ERROR_KEYS.failed) : null));
   const isPending = draft.isPending || startManual.isPending;
+  // a draft finished while the tab was closed: offer it instead of a new analysis
+  const canResume = status === "ready" && !profile?.confirmedAt && failureKey === null;
 
   const analyse = (values: WebsiteValues) => {
     draft.mutate(values, { onSuccess: setStarted });
@@ -156,7 +163,12 @@ export const WebsiteStep = ({ profile }: Props) => {
             </div>
           </>
         ) : (
-          <div>
+          <div className="grid justify-items-start gap-3">
+            {canResume ? (
+              <Button type="button" onClick={() => void setStep("profil")} disabled={isPending}>
+                {t("resume")}
+              </Button>
+            ) : null}
             <Button type="button" variant="link" className="h-auto px-0" onClick={fillByHand} disabled={isPending}>
               {t("manual")}
             </Button>

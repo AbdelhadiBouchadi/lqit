@@ -3,6 +3,9 @@ import type { Route } from "next";
 // each draft spends one request of Gemini Flash's ~20 a day, shared by every user
 export const DAILY_DRAFT_CAP_PER_USER = 3;
 
+// a claim still without a run id after this never reached Trigger.dev, so it must not lock the row
+export const STALE_CLAIM_MS = 2 * 60_000;
+
 export const PROFILE_FIELDS = ["companyName", "offer", "currentCustomers", "strengths", "serviceArea"] as const;
 export type ProfileField = (typeof PROFILE_FIELDS)[number];
 

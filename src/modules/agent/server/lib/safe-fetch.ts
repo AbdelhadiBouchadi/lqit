@@ -18,7 +18,14 @@ const CONTENT_TYPES = {
   text: ["text/plain"],
 } as const;
 
-export type SafeFetchFailure = "blocked" | "timeout" | "tooLarge" | "notHtml" | "httpError" | "unreachable";
+export type SafeFetchFailure =
+  | "blocked"
+  | "timeout"
+  | "tooLarge"
+  | "notHtml"
+  | "httpError"
+  | "unreachable"
+  | "robotsBlocked";
 
 export type SafeFetchResult =
   | { ok: true; url: string; status: number; body: string }
@@ -30,6 +37,8 @@ export interface SafeFetchOptions {
   accept: keyof typeof CONTENT_TYPES;
   timeoutMs?: number;
   maxBytes?: number;
+  // asked before the first request and every redirect hop, so a redirect can't land on a disallowed page
+  allowUrl?: (url: URL) => Promise<boolean>;
 }
 
 export class BlockedAddressError extends Error {
@@ -181,7 +190,7 @@ const discard = async (response: FetchedResponse) => {
 export const createSafeFetch =
   (fetchImpl: FetchLike = defaultFetch) =>
   async (rawUrl: string, options: SafeFetchOptions): Promise<SafeFetchResult> => {
-    const { userAgent, accept, timeoutMs = SAFE_FETCH_TIMEOUT_MS, maxBytes = SAFE_FETCH_MAX_BYTES } = options;
+    const { userAgent, accept, allowUrl, timeoutMs = SAFE_FETCH_TIMEOUT_MS, maxBytes = SAFE_FETCH_MAX_BYTES } = options;
     const signal = AbortSignal.timeout(timeoutMs);
     const headers = {
       "user-agent": userAgent,
@@ -194,6 +203,7 @@ export const createSafeFetch =
 
     try {
       for (let hop = 0; ; hop++) {
+        if (allowUrl && !(await allowUrl(url))) return { ok: false, reason: "robotsBlocked" };
         const response = await fetchImpl(url.href, { signal, headers, redirect: "manual", method: "GET" });
 
         if (REDIRECT_STATUSES.has(response.status)) {

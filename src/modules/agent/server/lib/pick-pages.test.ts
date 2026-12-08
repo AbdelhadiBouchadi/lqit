@@ -31,6 +31,13 @@ describe("extractLinks", () => {
     ]);
   });
 
+  it("reads unquoted href values", () => {
+    expect(extractLinks(`<a href=/produits>x</a><a class=nav href=a-propos title=x>y</a>`, HOME)).toEqual([
+      "https://atlas-emballage.ma/produits",
+      "https://atlas-emballage.ma/a-propos",
+    ]);
+  });
+
   it("decodes entities in href", () => {
     expect(extractLinks(`<a href="/qui-sommes-nous?a=1&amp;b=2">x</a>`, HOME)).toEqual([
       "https://atlas-emballage.ma/qui-sommes-nous",

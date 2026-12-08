@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { draftBusinessProfile, verifyEvidence } from "./draft-profile";
-import { buildDraftProfilePrompt } from "./prompts/draft-profile";
+import { buildDraftProfilePrompt, presentUrl } from "./prompts/draft-profile";
 import { answering, failing } from "./testing/mock-models";
+
+// src/env.ts validates every server secret on import; models.ts only reads the provider keys
+vi.mock("@/env", () => ({
+  env: { GOOGLE_GENERATIVE_AI_API_KEY: "test", GROQ_API_KEY: "test", OPENROUTER_API_KEY: "test" },
+}));
 
 const PAGES = [
   {
@@ -51,6 +56,22 @@ describe("verifyEvidence", () => {
 
   it("drops quotes too short to mean anything", () => {
     expect(verifyEvidence([{ url: "https://atlas-emballage.ma/", excerpt: "Atlas" }], PAGES)).toEqual([]);
+  });
+
+  it("matches a url the model echoed as the prompt wrote it, and returns the fetched one", () => {
+    const page = { url: "https://atlas-emballage.ma/produits/arts&crafts", text: "Boîtes cadeaux pour les ateliers d’art." };
+    expect(presentUrl(page.url)).toBe("https://atlas-emballage.ma/produits/arts%26crafts");
+    for (const url of [presentUrl(page.url), page.url]) {
+      expect(verifyEvidence([{ url, excerpt: "Boîtes cadeaux pour les ateliers d’art." }], [page])).toEqual([
+        { url: page.url, excerpt: "Boîtes cadeaux pour les ateliers d’art." },
+      ]);
+    }
+  });
+
+  it("verifies a quote whose page had angle brackets, which the prompt turned into spaces", () => {
+    const page = { url: "https://atlas-emballage.ma/", text: "Petites séries : Commandes < 100 unités acceptées." };
+    expect(verifyEvidence([{ url: page.url, excerpt: "Commandes 100 unités acceptées." }], [page])).toHaveLength(1);
+    expect(verifyEvidence([{ url: page.url, excerpt: "Commandes < 100 unités acceptées." }], [page])).toHaveLength(1);
   });
 });
 

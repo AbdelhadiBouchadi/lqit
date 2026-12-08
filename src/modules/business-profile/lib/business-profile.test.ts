@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { DAILY_DRAFT_CAP_PER_USER } from "../constants";
+import { DAILY_DRAFT_CAP_PER_USER, STALE_CLAIM_MS } from "../constants";
 import { businessProfileFormSchema, draftFromUrlSchema, normalizeWebsiteUrl, withScheme } from "../schemas";
 import { mergeDraft, type ProfileFieldValues, recomputeAiFields } from "./ai-fields";
-import { draftsLeftToday, getDraftRefusal, moroccoDay } from "./draft-cap";
+import { draftsLeftToday, getDraftRefusal, isDraftRunning, isStaleClaim, moroccoDay, staleClaimCutoff } from "./draft-cap";
 
 const DRAFT: ProfileFieldValues = {
   companyName: "Atlas Emballage",
@@ -110,12 +110,22 @@ describe("mergeDraft", () => {
     expect(aiFields).toEqual(["companyName"]);
   });
 
+  it("keeps a drafted value and its badge when the new draft leaves that field empty", () => {
+    const { values, aiFields } = mergeDraft(DRAFT, ["companyName", "offer"], { ...DRAFT, offer: null, companyName: "Atlas" });
+    expect(values.offer).toBe(DRAFT.offer);
+    expect(values.companyName).toBe("Atlas");
+    expect(aiFields).toEqual(["companyName", "offer"]);
+  });
+
   it("leaves a field alone when the draft has nothing for it", () => {
     const { values, aiFields } = mergeDraft(empty, [], { ...empty, companyName: "Atlas" });
     expect(values).toEqual({ ...empty, companyName: "Atlas" });
     expect(aiFields).toEqual(["companyName"]);
   });
 });
+
+const NOW = new Date("2026-12-08T10:00:00Z");
+const CLAIM = { draftRunId: "run_1", updatedAt: NOW };
 
 describe("daily draft cap", () => {
   it("gives the calendar day in Morocco as YYYY-MM-DD", () => {
@@ -128,17 +138,48 @@ describe("daily draft cap", () => {
     expect(draftsLeftToday({ draftDay: "2026-12-07", draftCount: DAILY_DRAFT_CAP_PER_USER }, "2026-12-08")).toBe(
       DAILY_DRAFT_CAP_PER_USER,
     );
-    expect(getDraftRefusal({ draftStatus: "failed", draftDay: "2026-12-07", draftCount: 3 }, "2026-12-08")).toBeNull();
+    expect(
+      getDraftRefusal({ ...CLAIM, draftStatus: "failed", draftDay: "2026-12-07", draftCount: 3 }, "2026-12-08", NOW),
+    ).toBeNull();
   });
 
   it("refuses at the cap", () => {
-    expect(getDraftRefusal({ draftStatus: "ready", draftDay: "2026-12-08", draftCount: 3 }, "2026-12-08")).toBe(
-      "dailyLimit",
-    );
-    expect(getDraftRefusal({ draftStatus: "ready", draftDay: "2026-12-08", draftCount: 2 }, "2026-12-08")).toBeNull();
+    expect(
+      getDraftRefusal({ ...CLAIM, draftStatus: "ready", draftDay: "2026-12-08", draftCount: 3 }, "2026-12-08", NOW),
+    ).toBe("dailyLimit");
+    expect(
+      getDraftRefusal({ ...CLAIM, draftStatus: "ready", draftDay: "2026-12-08", draftCount: 2 }, "2026-12-08", NOW),
+    ).toBeNull();
   });
 
   it("refuses while a draft runs, before the cap", () => {
-    expect(getDraftRefusal({ draftStatus: "drafting", draftDay: null, draftCount: 0 }, "2026-12-08")).toBe("drafting");
+    expect(getDraftRefusal({ ...CLAIM, draftStatus: "drafting", draftDay: null, draftCount: 0 }, "2026-12-08", NOW)).toBe(
+      "drafting",
+    );
+  });
+
+  it("lets a stale claim be taken over", () => {
+    const stale = { draftStatus: "drafting" as const, draftRunId: null, updatedAt: new Date(NOW.getTime() - STALE_CLAIM_MS - 1) };
+    expect(getDraftRefusal({ ...stale, draftDay: null, draftCount: 0 }, "2026-12-08", NOW)).toBeNull();
+  });
+});
+
+describe("isStaleClaim", () => {
+  const old = new Date(NOW.getTime() - STALE_CLAIM_MS - 1);
+
+  it("is a drafting row with no run id, untouched for longer than the limit", () => {
+    expect(isStaleClaim({ draftStatus: "drafting", draftRunId: null, updatedAt: old }, NOW)).toBe(true);
+    expect(isDraftRunning({ draftStatus: "drafting", draftRunId: null, updatedAt: old }, NOW)).toBe(false);
+  });
+
+  it("is not a fresh claim, a claim with a run id, or a row that isn't drafting", () => {
+    expect(isStaleClaim({ draftStatus: "drafting", draftRunId: null, updatedAt: NOW }, NOW)).toBe(false);
+    expect(isStaleClaim({ draftStatus: "drafting", draftRunId: "run_1", updatedAt: old }, NOW)).toBe(false);
+    expect(isStaleClaim({ draftStatus: "failed", draftRunId: null, updatedAt: old }, NOW)).toBe(false);
+    expect(isDraftRunning({ draftStatus: "drafting", draftRunId: null, updatedAt: NOW }, NOW)).toBe(true);
+  });
+
+  it("uses the same cutoff as the sql condition", () => {
+    expect(staleClaimCutoff(NOW).getTime()).toBe(NOW.getTime() - STALE_CLAIM_MS);
   });
 });

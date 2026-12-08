@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -14,6 +14,8 @@ interface Props {
   title: string;
   // the token from draftFromUrl; after a reload it comes from getLiveToken instead
   started: DraftStart | null;
+  // the parent drops its own run handle here, once the profile is fresh
+  onSettled?: () => void;
   headingLevel?: "h1" | "h2";
   className?: string;
 }
@@ -21,9 +23,10 @@ interface Props {
 // the run id is stored just after the trigger, so a reload in that instant finds no token yet
 const NO_TOKEN_POLL_MS = 2000;
 
-export const ReadingPanel = ({ title, started, headingLevel = "h1", className }: Props) => {
+export const ReadingPanel = ({ title, started, onSettled, headingLevel = "h1", className }: Props) => {
   const t = useTranslations("businessProfile.reading");
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateProfile();
   const { data: stored } = useQuery({
     ...trpc.businessProfile.getLiveToken.queryOptions(),
@@ -39,6 +42,13 @@ export const ReadingPanel = ({ title, started, headingLevel = "h1", className }:
     refetchInterval: NO_TOKEN_POLL_MS,
   });
 
+  // getLiveToken marks a row the task left «drafting» as failed, so it runs once before the refetch
+  const settle = async () => {
+    await queryClient.fetchQuery({ ...trpc.businessProfile.getLiveToken.queryOptions(), staleTime: 0 }).catch(() => null);
+    await invalidate();
+    onSettled?.();
+  };
+
   const Heading = headingLevel;
   return (
     <div className={cn("grid gap-6", className)} data-testid="reading-panel">
@@ -53,7 +63,7 @@ export const ReadingPanel = ({ title, started, headingLevel = "h1", className }:
         </Heading>
         <p className="text-muted-foreground">{t("description")}</p>
       </header>
-      <DraftProgressList live={live} onComplete={() => void invalidate()} />
+      <DraftProgressList live={live} onComplete={() => void settle()} />
     </div>
   );
 };

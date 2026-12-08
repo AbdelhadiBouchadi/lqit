@@ -19,7 +19,9 @@ const bareHost = (hostname: string) => hostname.toLowerCase().replace(/^www\./, 
 export const extractLinks = (html: string, baseUrl: string): string[] => {
   const base = new URL(baseUrl);
   const links = new Set<string>();
-  for (const [, href] of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["']/gi)) {
+  // quoted or bare: `href=/produits` is valid html and common in hand-written sites
+  for (const [, double, single, bare] of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'<>`=]+))/gi)) {
+    const href = double ?? single ?? bare;
     if (!href) continue;
     let url: URL;
     try {

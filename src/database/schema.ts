@@ -1,12 +1,11 @@
 import { relations } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { nanoid } from "nanoid";
 
 // type-only: drizzle-kit loads this file without the `@/` alias
 import type { CityKey } from "../lib/morocco-cities";
 import type { ProfileField } from "../modules/business-profile/constants";
 import type { SourcePage } from "../modules/business-profile/schemas";
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -110,9 +109,7 @@ export const businessProfiles = pgTable("business_profiles", {
   ...timestamps,
 });
 
-export const userRelations = relations(user, ({ many, one }) => ({
-// Better Auth's limiter counters (rateLimit.storage = "database"). One row per IP and path; Better Auth prunes rows
-// older than its longest window. lastRequest is epoch milliseconds, not a timestamp, because Better Auth compares numbers
+// Better Auth's limiter counters, one row per IP and path; lastRequest is epoch ms because Better Auth compares numbers
 export const rateLimit = pgTable("rate_limit", {
   id: text("id").primaryKey(),
   key: text("key").notNull().unique(),
@@ -120,7 +117,7 @@ export const rateLimit = pgTable("rate_limit", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
-export const userRelations = relations(user, ({ many }) => ({
+export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),
   businessProfile: one(businessProfiles),

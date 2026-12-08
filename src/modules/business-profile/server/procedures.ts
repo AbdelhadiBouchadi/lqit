@@ -1,6 +1,6 @@
 import { auth as triggerAuth, runs, tasks } from "@trigger.dev/sdk";
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { businessProfiles } from "@/database/schema";
@@ -9,12 +9,23 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 import { DAILY_DRAFT_CAP_PER_USER, DRAFT_ERROR_KEYS, DRAFT_TASK_ID } from "../constants";
 import { recomputeAiFields } from "../lib/ai-fields";
-import { draftsLeftToday, getDraftRefusal, moroccoDay } from "../lib/draft-cap";
+import { draftsLeftToday, getDraftRefusal, isStaleClaim, moroccoDay, staleClaimCutoff } from "../lib/draft-cap";
 import { businessProfileFormSchema, draftFromUrlSchema } from "../schemas";
 
 const ownedBy = (userId: string) => eq(businessProfiles.userId, userId);
 
-const markStartFailed = (userId: string) =>
+// a claim whose trigger never answered (crash between the claim and the run id); same rule as isStaleClaim
+const staleClaim = (now: Date) =>
+  and(
+    eq(businessProfiles.draftStatus, "drafting"),
+    isNull(businessProfiles.draftRunId),
+    lt(businessProfiles.updatedAt, staleClaimCutoff(now)),
+  );
+
+const noDraftRunning = (now: Date) => or(ne(businessProfiles.draftStatus, "drafting"), staleClaim(now));
+
+// the run never started, so the attempt goes back to the daily cap
+const giveBackAttempt = (userId: string, where: SQL | undefined) =>
   db
     .update(businessProfiles)
     .set({
@@ -22,7 +33,9 @@ const markStartFailed = (userId: string) =>
       draftError: DRAFT_ERROR_KEYS.failed,
       draftCount: sql`greatest(${businessProfiles.draftCount} - 1, 0)`,
     })
-    .where(and(ownedBy(userId), eq(businessProfiles.draftStatus, "drafting")));
+    .where(and(ownedBy(userId), where));
+
+const markStartFailed = (userId: string) => giveBackAttempt(userId, eq(businessProfiles.draftStatus, "drafting"));
 
 const liveToken = (runId: string) =>
   triggerAuth.createPublicToken({ scopes: { read: { runs: [runId] } }, expirationTime: "15m" });
@@ -40,7 +53,8 @@ export const businessProfileRouter = createTRPCRouter({
 
   draftFromUrl: protectedProcedure.input(draftFromUrlSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
-    const today = moroccoDay(new Date());
+    const now = new Date();
+    const today = moroccoDay(now);
 
     await db.insert(businessProfiles).values({ userId }).onConflictDoNothing({ target: businessProfiles.userId });
 
@@ -58,7 +72,7 @@ export const businessProfileRouter = createTRPCRouter({
       .where(
         and(
           ownedBy(userId),
-          ne(businessProfiles.draftStatus, "drafting"),
+          noDraftRunning(now),
           or(
             isNull(businessProfiles.draftDay),
             ne(businessProfiles.draftDay, today),
@@ -71,9 +85,9 @@ export const businessProfileRouter = createTRPCRouter({
     if (!claimed) {
       const row = await db.query.businessProfiles.findFirst({
         where: ownedBy(userId),
-        columns: { draftStatus: true, draftDay: true, draftCount: true },
+        columns: { draftStatus: true, draftRunId: true, updatedAt: true, draftDay: true, draftCount: true },
       });
-      const refusal = row ? getDraftRefusal(row, today) : null;
+      const refusal = row ? getDraftRefusal(row, today, now) : null;
       if (refusal === "dailyLimit") {
         throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "errors.profile.dailyLimit" });
       }
@@ -94,10 +108,15 @@ export const businessProfileRouter = createTRPCRouter({
 
   getLiveToken: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.auth.user.id;
+    const now = new Date();
     const row = await db.query.businessProfiles.findFirst({
       where: ownedBy(userId),
-      columns: { draftStatus: true, draftRunId: true },
+      columns: { draftStatus: true, draftRunId: true, updatedAt: true },
     });
+    if (row && isStaleClaim(row, now)) {
+      await giveBackAttempt(userId, staleClaim(now));
+      return null;
+    }
     if (row?.draftStatus !== "drafting" || !row.draftRunId) return null;
 
     // a run that ended without writing its result (killed machine, lost update) would leave the screen waiting
@@ -144,8 +163,9 @@ export const businessProfileRouter = createTRPCRouter({
       .values({ userId })
       .onConflictDoUpdate({
         target: businessProfiles.userId,
-        set: { draftStatus: "idle", draftError: null, aiFields: [] },
-        setWhere: ne(businessProfiles.draftStatus, "drafting"),
+        // the values stay, the earlier draft's traces go: the form shows the manual layout
+        set: { draftStatus: "idle", draftError: null, aiFields: [], draftedAt: null, sourcePages: [] },
+        setWhere: noDraftRunning(new Date()),
       })
       .returning({ id: businessProfiles.id });
     if (!row) throw new TRPCError({ code: "CONFLICT", message: "errors.profile.drafting" });

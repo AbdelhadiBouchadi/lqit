@@ -66,6 +66,28 @@ describe("generateStructured", () => {
     expect(groqCalled).toBe(false);
   });
 
+  it("moves on when groq's best-effort json misses the schema with a 400", async () => {
+    const body = JSON.stringify({
+      error: {
+        message: "Generated JSON does not match the expected schema. Please adjust your prompt.",
+        type: "invalid_request_error",
+        code: "json_validate_failed",
+      },
+    });
+    const result = await generateStructured({
+      ...base,
+      chain: [failing("groq", 400, body), answering("openrouter", { companyName: "Atlas Emballage" })],
+    });
+    expect(result).toMatchObject({ output: { companyName: "Atlas Emballage" }, provider: "openrouter", fellBack: true });
+  });
+
+  it("still stops on any other 400 body", async () => {
+    const body = JSON.stringify({ error: { message: "bad request", type: "invalid_request_error", code: "invalid_value" } });
+    await expect(
+      generateStructured({ ...base, chain: [failing("groq", 400, body), answering("openrouter", { companyName: "x" })] }),
+    ).rejects.toSatisfy((error) => APICallError.isInstance(error) && error.statusCode === 400);
+  });
+
   it("throws a quota error when the chain is exhausted", async () => {
     await expect(
       generateStructured({ ...base, chain: [failing("google", 429), failing("groq", 429), failing("openrouter", 503)] }),

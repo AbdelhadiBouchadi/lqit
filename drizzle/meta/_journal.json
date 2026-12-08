@@ -19,10 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1796729636878,
-      "tag": "0002_business-profiles",
       "when": 1796628875692,
       "tag": "0002_better-auth-rate-limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796752351818,
+      "tag": "0003_business-profiles",
       "breakpoints": true
     }
   ]

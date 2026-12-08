@@ -4,14 +4,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { BuildingIcon, CircleAlertIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Suspense, useState } from "react";
-import { ErrorBoundary } from "react-error-boundary";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { QueryBoundary } from "@/components/shared/query-boundary";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -107,6 +107,7 @@ const BusinessProfileView = () => {
             <ReadingPanel
               title={t("company.readingTitle")}
               started={started}
+              onSettled={() => setStarted(null)}
               headingLevel="h2"
               className="rounded-xl border bg-card p-5"
             />
@@ -147,11 +148,8 @@ export const BusinessProfileViewError = ({ onRetry }: { onRetry: () => void }) =
   return <ErrorState title={t("errorTitle")} onRetry={onRetry} />;
 };
 
-// the page is a Server Component and can't pass fallbackRender, so the boundaries live here
 export const BusinessProfileSection = () => (
-  <Suspense fallback={<BusinessProfileViewLoading />}>
-    <ErrorBoundary fallbackRender={({ resetErrorBoundary }) => <BusinessProfileViewError onRetry={resetErrorBoundary} />}>
-      <BusinessProfileView />
-    </ErrorBoundary>
-  </Suspense>
+  <QueryBoundary loading={<BusinessProfileViewLoading />} error={(retry) => <BusinessProfileViewError onRetry={retry} />}>
+    <BusinessProfileView />
+  </QueryBoundary>
 );

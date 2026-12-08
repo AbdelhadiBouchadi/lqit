@@ -39,8 +39,11 @@ export const mergeDraft = (
   const values = { ...current };
   const aiFields: ProfileField[] = [];
   for (const field of PROFILE_FIELDS) {
-    const replaceable = currentAiFields.includes(field) || isEmpty(current[field]);
-    if (replaceable && !isEmpty(draft[field])) {
+    const wasDrafted = currentAiFields.includes(field);
+    if (isEmpty(draft[field])) {
+      // the new draft has nothing to say: the old drafted value stays, and so does its badge
+      if (wasDrafted) aiFields.push(field);
+    } else if (wasDrafted || isEmpty(current[field])) {
       Object.assign(values, { [field]: draft[field] });
       aiFields.push(field);
     }
