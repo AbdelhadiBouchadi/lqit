@@ -41,7 +41,12 @@ const NewIcpView = () => {
   return (
     <>
       <PageHeader title={t("detail.newTitle")} description={t("detail.newDescription")} />
-      <IcpForm defaultCities={profile?.serviceArea ?? []} isPending={create.isPending || isLeaving} onSubmit={save} />
+      <IcpForm
+        defaultCities={profile?.serviceArea ?? []}
+        companyName={profile?.companyName ?? null}
+        isPending={create.isPending || isLeaving}
+        onSubmit={save}
+      />
     </>
   );
 };

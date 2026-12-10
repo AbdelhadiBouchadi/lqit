@@ -18,6 +18,17 @@ export const env = createEnv({
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
     GROQ_API_KEY: z.string().min(1).optional(),
     OPENROUTER_API_KEY: z.string().min(1).optional(),
+    AI_MODEL_GEMINI: z.string().min(1).default("gemini-3.5-flash"),
+    AI_MODEL_GEMINI_LITE: z.string().min(1).default("gemini-3.5-flash-lite"),
+    AI_MODEL_GROQ: z.string().min(1).default("openai/gpt-oss-120b"),
+    AI_MODEL_OPENROUTER: z.string().min(1).default("nvidia/nemotron-3.5-super-vl:free"),
+    // tasks only: without it the slow-site signal falls back to our own timing
+    PAGESPEED_API_KEY: z.string().min(1).optional(),
+    OVERPASS_URL: z.url().default("https://overpass-api.de/api/interpreter"),
+    OVERPASS_USER_AGENT: z.string().min(1).default("Lqit/1.0"),
+    DAILY_RUN_CAP_PER_USER: z.coerce.number().int().min(0).default(3),
+    DAILY_RUN_CAP_GLOBAL: z.coerce.number().int().min(0).default(30),
+    PLACES_MIN_CONFIDENCE: z.coerce.number().min(0).max(1).default(0.5),
   },
   client: {
     /** http://localhost:3000 locally, the *.vercel.app URL in production. */

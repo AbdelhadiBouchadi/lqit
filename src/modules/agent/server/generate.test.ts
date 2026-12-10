@@ -1,13 +1,13 @@
-import { APICallError } from "ai";
+import { APICallError, LoadAPIKeyError, RetryError } from "ai";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { generateStructured } from "./generate";
-import { AiQuotaError, decideFallback } from "./lib/fallback";
-import { answering, failing } from "./testing/mock-models";
+import { AiQuotaError, classifyFailure, decideFallback } from "./lib/fallback";
+import { answering, failing, throwing } from "./testing/mock-models";
 
 const schema = z.object({ companyName: z.string().max(80) });
-const base = { schema, system: "system", prompt: "prompt" };
+const base = { schema, instructions: "instructions", prompt: "prompt" };
 
 const apiError = (statusCode?: number) =>
   new APICallError({ message: "x", url: "https://mock.invalid", requestBodyValues: {}, statusCode });
@@ -27,6 +27,29 @@ describe("decideFallback", () => {
 
   it("stops on an error that isn't the provider's", () => {
     expect(decideFallback(new TypeError("bug"))).toBe("stop");
+  });
+
+  it("moves on after a timeout, bare or wrapped by the provider", () => {
+    const timeout = new DOMException("timeout of 90000ms exceeded", "TimeoutError");
+    expect(decideFallback(timeout)).toBe("next");
+    const wrapped = new APICallError({ message: "x", url: "https://mock.invalid", requestBodyValues: {}, cause: timeout });
+    expect(classifyFailure(wrapped)).toEqual({ reason: "timeout" });
+  });
+
+  it("moves on when a key can't be loaded", () => {
+    expect(decideFallback(new LoadAPIKeyError({ message: "missing key" }))).toBe("next");
+  });
+
+  it("names gemini's RESOURCE_EXHAUSTED as quota, even inside a retry error", () => {
+    const body = JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED" } });
+    const quota = new APICallError({ message: "x", url: "https://mock.invalid", requestBodyValues: {}, statusCode: 429, responseBody: body });
+    const retry = new RetryError({ message: "x", reason: "maxRetriesExceeded", errors: [quota] });
+    expect(classifyFailure(retry)).toEqual({ reason: "quota", status: 429 });
+    expect(decideFallback(retry)).toBe("next");
+  });
+
+  it("names a revoked key as auth", () => {
+    expect(classifyFailure(apiError(403))).toEqual({ reason: "auth", status: 403 });
   });
 });
 
@@ -88,10 +111,29 @@ describe("generateStructured", () => {
     ).rejects.toSatisfy((error) => APICallError.isInstance(error) && error.statusCode === 400);
   });
 
-  it("throws a quota error when the chain is exhausted", async () => {
-    await expect(
-      generateStructured({ ...base, chain: [failing("google", 429), failing("groq", 429), failing("openrouter", 503)] }),
-    ).rejects.toBeInstanceOf(AiQuotaError);
+  it("throws a quota error naming every model it tried when the chain is exhausted", async () => {
+    const error = await generateStructured({
+      ...base,
+      chain: [failing("google", 429), failing("groq", 401), failing("openrouter", 503)],
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(AiQuotaError);
+    expect((error as AiQuotaError).attempts.map((attempt) => attempt.reason)).toEqual(["quota", "auth", "server"]);
+  });
+
+  it("reaches openrouter after gemini times out and groq's key is refused", async () => {
+    const result = await generateStructured({
+      ...base,
+      chain: [
+        throwing("google", new DOMException("timeout", "TimeoutError")),
+        failing("groq", 401),
+        answering("openrouter", { companyName: "Atlas" }),
+      ],
+    });
+    expect(result).toMatchObject({ provider: "openrouter", fellBack: true });
+    expect(result.failures.map((failure) => [failure.provider, failure.reason])).toEqual([
+      ["google", "timeout"],
+      ["groq", "auth"],
+    ]);
   });
 
   it("throws a quota error with an empty chain", async () => {

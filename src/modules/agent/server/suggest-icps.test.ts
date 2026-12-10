@@ -22,7 +22,7 @@ const SUGGESTION = {
   cities: ["casablanca"],
   radiusKm: 12,
   targetSize: "independent",
-  signals: ["has_website", "stars_3_4"],
+  wantedSignals: ["social_only", "website_missing", "website_missing"],
   excludes: "",
   rationale: "Gobelets et pots imprimés.",
 } as const;
@@ -41,15 +41,16 @@ describe("snapRadius", () => {
 });
 
 describe("sanitizeSuggestions", () => {
-  it("cleans text, dedupes, snaps the radius and drops signals the sectors hide", () => {
-    expect(sanitizeSuggestions([{ ...SUGGESTION, sectors: [...SUGGESTION.sectors], cities: [...SUGGESTION.cities], signals: [...SUGGESTION.signals] }], ["rabat"])).toEqual([
+  it("cleans text, dedupes, snaps the radius and puts the wanted signals in list order", () => {
+    expect(sanitizeSuggestions([{ ...SUGGESTION, sectors: [...SUGGESTION.sectors], cities: [...SUGGESTION.cities], wantedSignals: [...SUGGESTION.wantedSignals] }], ["rabat"])).toEqual([
       {
         name: "Glaciers, Casablanca",
         sectors: ["ice_cream"],
         cities: ["casablanca"],
         radiusKm: 10,
         targetSize: "independent",
-        signals: ["has_website"],
+        wantedSignals: ["website_missing", "social_only"],
+        aiSignals: true,
         excludes: null,
         rationale: "Gobelets et pots imprimés.",
       },
@@ -57,7 +58,7 @@ describe("sanitizeSuggestions", () => {
   });
 
   it("falls back to the first three service-area cities", () => {
-    const [kept] = sanitizeSuggestions([{ ...SUGGESTION, sectors: ["cafe"], cities: [], signals: [] }], [
+    const [kept] = sanitizeSuggestions([{ ...SUGGESTION, sectors: ["cafe"], cities: [], wantedSignals: [] }], [
       "casablanca",
       "rabat",
       "sale",
@@ -66,8 +67,13 @@ describe("sanitizeSuggestions", () => {
     expect(kept?.cities).toEqual(["casablanca", "rabat", "sale"]);
   });
 
+  it("wants every signal when the model ticked none", () => {
+    const [kept] = sanitizeSuggestions([{ ...SUGGESTION, sectors: ["cafe"], cities: ["casablanca"], wantedSignals: [] }], []);
+    expect(kept?.wantedSignals).toEqual(["website_missing", "website_broken", "website_slow", "website_no_https", "social_only"]);
+  });
+
   it("drops a suggestion without a sector, a city or a name, and repeated names", () => {
-    const base = { ...SUGGESTION, sectors: ["cafe" as const], cities: ["casablanca" as const], signals: [] };
+    const base = { ...SUGGESTION, sectors: ["cafe" as const], cities: ["casablanca" as const], wantedSignals: [] };
     expect(
       sanitizeSuggestions(
         [

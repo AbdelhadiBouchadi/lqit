@@ -12,8 +12,9 @@ allowBuilds:
   "@depot/cli": false # only used by `trigger.dev deploy` remote builds, not by `trigger.dev dev`
 
 minimumReleaseAgeExclude:
-  - "@trigger.dev/build@4.9.1"
-  - "@trigger.dev/core@4.9.1"
-  - "@trigger.dev/schema-to-json@4.9.1"
-  - "@trigger.dev/sdk@4.9.1"
-  - trigger.dev@4.9.1
+  - "@trigger.dev/build@4.9.5"
+  - "@trigger.dev/core@4.9.5"
+  - "@trigger.dev/schema-to-json@4.9.5"
+  - "@trigger.dev/sdk@4.9.5"
+  - trigger.dev@4.9.5
+  - "@trigger.dev/react-hooks@4.9.5"

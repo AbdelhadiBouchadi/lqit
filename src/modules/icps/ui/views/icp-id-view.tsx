@@ -1,7 +1,7 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { SearchXIcon } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { ChevronRightIcon, SearchXIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -16,6 +16,7 @@ import { QueryBoundary } from "@/components/shared/query-boundary";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { newSearchPath } from "@/modules/lead-searches/constants";
 import { useTRPC } from "@/trpc/client";
 
 import { ICP_LIST_PATH } from "../../constants";
@@ -49,6 +50,8 @@ const IcpIdView = ({ icpId }: Props) => {
   const router = useRouter();
   const trpc = useTRPC();
   const { data: icp } = useSuspenseQuery(trpc.icps.getOne.queryOptions({ id: icpId }));
+  // the shell prefetches the summary; the hint falls back to a neutral sentence until it's there
+  const { data: summary } = useQuery(trpc.dashboard.getSummary.queryOptions());
   const update = useUpdateIcp();
   const remove = useRemoveIcp();
   // held through the navigation, so the buttons don't come back to life before /icp shows
@@ -92,7 +95,16 @@ const IcpIdView = ({ icpId }: Props) => {
   return (
     <>
       <ConfirmDialog />
-      <PageHeader title={icp.name} />
+      <PageHeader
+        title={icp.name}
+        description={t("detail.stats", { leads: icp.leadCount, searches: icp.searchCount })}
+        actions={
+          <Button variant="outline" nativeButton={false} render={<Link href={newSearchPath(icp.id)} />}>
+            {t("detail.launch")}
+            <ChevronRightIcon data-icon="inline-end" aria-hidden />
+          </Button>
+        }
+      />
       <IcpForm
         key={icp.id}
         icp={icp}
@@ -100,6 +112,7 @@ const IcpIdView = ({ icpId }: Props) => {
         onSubmit={save}
         onDelete={destroy}
         isDeleting={remove.isPending || isLeaving}
+        companyName={summary?.companyName ?? null}
       />
     </>
   );

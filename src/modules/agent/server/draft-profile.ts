@@ -81,7 +81,7 @@ export const draftBusinessProfile = async ({
   const result = await generateStructured({
     chain,
     schema: businessProfileDraftSchema,
-    system: DRAFT_PROFILE_SYSTEM,
+    instructions: DRAFT_PROFILE_SYSTEM,
     prompt: buildDraftProfilePrompt(pages),
   });
   return { ...result, profile: sanitizeDraft(result.output, pages) };

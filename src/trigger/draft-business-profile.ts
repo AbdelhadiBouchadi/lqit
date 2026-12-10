@@ -12,6 +12,7 @@ import { DRAFT_ERROR_KEYS, DRAFT_TASK_ID, type DraftErrorKey, MAX_DRAFT_PAGES } 
 import { mergeDraft } from "@/modules/business-profile/lib/ai-fields";
 import type { DraftProgressPage } from "@/modules/business-profile/lib/draft-progress";
 
+import { warnMissingModelKeys } from "./model-keys";
 import { aiQueue } from "./queues";
 
 // below this the site is mostly images or a js app we can't read, and the model would invent the rest
@@ -62,6 +63,7 @@ export const draftBusinessProfileTask = schemaTask({
   // a retry would spend another request of the daily model quota
   retry: { maxAttempts: 1 },
   run: async ({ userId }) => {
+    warnMissingModelKeys();
     const profile = await db.query.businessProfiles.findFirst({
       where: stillDrafting(userId),
       columns: { websiteUrl: true },
@@ -107,10 +109,10 @@ export const draftBusinessProfileTask = schemaTask({
       try {
         drafted = await draftBusinessProfile({ pages: pages.map(({ url, text }) => ({ url, text })) });
       } catch (error) {
-        logger.error("draft failed", { error });
+        logger.error("draft failed", { error, attempts: error instanceof AiQuotaError ? error.attempts : undefined });
         throw new DraftFailure(error instanceof AiQuotaError ? DRAFT_ERROR_KEYS.aiQuota : DRAFT_ERROR_KEYS.failed, false);
       }
-      logger.info("draft done", { provider: drafted.provider, fellBack: drafted.fellBack, usage: drafted.usage });
+      logger.info("draft done", { provider: drafted.provider, failures: drafted.failures, usage: drafted.usage });
 
       // read again: the user may have edited the form while the pages loaded
       const current = await db.query.businessProfiles.findFirst({ where: stillDrafting(userId) });

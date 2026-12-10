@@ -1,12 +1,30 @@
-import { relations } from "drizzle-orm";
-import { bigint, boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { nanoid } from "nanoid";
 
 // type-only: drizzle-kit loads this file without the `@/` alias
 import type { CityKey } from "../lib/morocco-cities";
 import type { ProfileField } from "../modules/business-profile/constants";
 import type { SourcePage } from "../modules/business-profile/schemas";
-import type { SectorKey, SignalKey } from "../modules/icps/constants";
+import type { NeedSignalKey, SectorKey } from "../modules/icps/constants";
+import type { LeadSourceKey } from "../modules/lead-searches/constants";
+import type { IcpSnapshot, SearchProgress } from "../modules/lead-searches/schemas";
+import type { FitCriterionResult, SignalParams, SiteContact, SocialLink } from "../modules/leads/schemas";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -134,7 +152,13 @@ export const icps = pgTable(
     cities: jsonb("cities").$type<CityKey[]>().notNull(),
     radiusKm: integer("radius_km").notNull(),
     targetSize: icpTargetSize("target_size").notNull().default("any"),
-    signals: jsonb("signals").$type<SignalKey[]>().notNull().default([]),
+    // every row gets all five: the old OSM tags acted as filters, these only add points
+    wantedSignals: jsonb("wanted_signals")
+      .$type<NeedSignalKey[]>()
+      .notNull()
+      .default(["website_missing", "website_broken", "website_slow", "website_no_https", "social_only"]),
+    aiSignals: boolean("ai_signals").notNull().default(false),
+    // shown as «Notes pour l'IA»; the column keeps its name so the migration needs no rename prompt
     excludes: text("excludes"),
     status: icpStatus("status").notNull().default("active"),
     origin: icpOrigin("origin").notNull().default("manual"),
@@ -142,6 +166,229 @@ export const icps = pgTable(
     ...timestamps,
   },
   (table) => [index("icps_user_id_status_updated_at_idx").on(table.userId, table.status, table.updatedAt)],
+);
+
+// Overture Maps places for Morocco: shared public data with no owner, written only by `pnpm places:import`
+const placeColumns = () => ({
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  basicCategory: text("basic_category"),
+  taxonomyPrimary: text("taxonomy_primary"),
+  taxonomyAlternates: text("taxonomy_alternates").array().notNull().default(sql`'{}'::text[]`),
+  confidence: real("confidence").notNull(),
+  operatingStatus: text("operating_status"),
+  websites: text("websites").array().notNull().default(sql`'{}'::text[]`),
+  socials: text("socials").array().notNull().default(sql`'{}'::text[]`),
+  emails: text("emails").array().notNull().default(sql`'{}'::text[]`),
+  phones: text("phones").array().notNull().default(sql`'{}'::text[]`),
+  address: text("address"),
+  locality: text("locality"),
+  postcode: text("postcode"),
+  region: text("region"),
+  lat: doublePrecision("lat").notNull(),
+  lon: doublePrecision("lon").notNull(),
+  sourceDatasets: text("source_datasets").array().notNull().default(sql`'{}'::text[]`),
+  sourceUpdatedAt: instant("source_updated_at"),
+  release: text("release").notNull(),
+  importedAt: instant("imported_at").notNull().defaultNow(),
+});
+
+export const places = pgTable("places", placeColumns(), (table) => [
+  index("places_lat_lon_idx").on(table.lat, table.lon),
+  index("places_basic_category_idx").on(table.basicCategory),
+  index("places_taxonomy_primary_idx").on(table.taxonomyPrimary),
+  index("places_taxonomy_alternates_idx").using("gin", table.taxonomyAlternates),
+]);
+
+// the import's landing table: no indexes, so the bulk write stays fast; emptied after each import
+export const placesStaging = pgTable("places_staging", placeColumns());
+
+export const leadSearchStatus = pgEnum("lead_search_status", ["queued", "running", "completed", "failed", "canceled"]);
+
+const counter = (name: string) => integer(name).notNull().default(0);
+
+export const leadSearches = pgTable(
+  "lead_searches",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // a deleted profile keeps its searches: the snapshot holds what they ran with
+    icpId: text("icp_id").references(() => icps.id, { onDelete: "set null" }),
+    icpSnapshot: jsonb("icp_snapshot").$type<IcpSnapshot>().notNull(),
+    sources: jsonb("sources").$type<LeadSourceKey[]>().notNull().default([]),
+    placesRelease: text("places_release"),
+    targetCount: integer("target_count").notNull(),
+    deepSearchBest: boolean("deep_search_best").notNull().default(false),
+    status: leadSearchStatus("status").notNull().default("queued"),
+    // failed searches and searches with no lead give their attempt back
+    countsTowardCap: boolean("counts_toward_cap").notNull().default(true),
+    triggerRunId: text("trigger_run_id"),
+    progress: jsonb("progress").$type<SearchProgress>().notNull().default({ steps: [], events: [] }),
+    aiRequests: counter("ai_requests"),
+    aiRequestBudget: counter("ai_request_budget"),
+    inputTokens: counter("input_tokens"),
+    outputTokens: counter("output_tokens"),
+    overpassRequests: counter("overpass_requests"),
+    pagesFetched: counter("pages_fetched"),
+    sitesChecked: counter("sites_checked"),
+    placesFound: counter("places_found"),
+    placesWithWebsite: counter("places_with_website"),
+    placesWithSocial: counter("places_with_social"),
+    leadsFound: counter("leads_found"),
+    leadsNew: counter("leads_new"),
+    leadsKnown: counter("leads_known"),
+    signalCounts: jsonb("signal_counts").$type<Partial<Record<NeedSignalKey, number>>>().notNull().default({}),
+    providersUsed: jsonb("providers_used").$type<string[]>().notNull().default([]),
+    startedAt: instant("started_at"),
+    endedAt: instant("ended_at"),
+    errorKey: text("error_key"),
+    ...timestamps,
+  },
+  (table) => [
+    index("lead_searches_user_id_created_at_idx").on(table.userId, table.createdAt),
+    // the daily caps count by creation time across all users
+    index("lead_searches_created_at_idx").on(table.createdAt),
+    index("lead_searches_icp_id_idx").on(table.icpId),
+  ],
+);
+
+// OSM answers for 7 days; backup source only, so a stale hit costs nothing but freshness
+export const overpassCache = pgTable(
+  "overpass_cache",
+  {
+    queryHash: text("query_hash").primaryKey(),
+    response: jsonb("response").notNull(),
+    expiresAt: instant("expires_at").notNull(),
+    ...timestamps,
+  },
+  (table) => [index("overpass_cache_expires_at_idx").on(table.expiresAt)],
+);
+
+export const leadSource = pgEnum("lead_source", ["overture", "osm"]);
+export const leadStatus = pgEnum("lead_status", ["new", "qualified", "contacted", "won", "lost", "discarded"]);
+export const needSignal = pgEnum("need_signal", [
+  "website_missing",
+  "website_broken",
+  "website_slow",
+  "website_no_https",
+  "social_only",
+]);
+export const signalSourceKind = pgEnum("signal_source_kind", ["places", "website", "pagespeed", "social", "deep_search"]);
+
+// business data only, never a person's name or role; everything is copied at save time so a later import can't break it
+export const leads = pgTable(
+  "leads",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    searchId: text("search_id")
+      .notNull()
+      .references(() => leadSearches.id, { onDelete: "cascade" }),
+    icpId: text("icp_id").references(() => icps.id, { onDelete: "set null" }),
+    source: leadSource("source").notNull(),
+    overtureId: text("overture_id"),
+    osmType: text("osm_type"),
+    osmId: bigint("osm_id", { mode: "number" }),
+    companyName: text("company_name").notNull(),
+    category: text("category"),
+    address: text("address"),
+    locality: text("locality"),
+    lat: doublePrecision("lat"),
+    lon: doublePrecision("lon"),
+    phones: text("phones").array().notNull().default(sql`'{}'::text[]`),
+    emails: text("emails").array().notNull().default(sql`'{}'::text[]`),
+    website: text("website"),
+    domain: text("domain"),
+    socialLinks: jsonb("social_links").$type<SocialLink[]>().notNull().default([]),
+    sourceConfidence: real("source_confidence"),
+    sourceUpdatedAt: instant("source_updated_at"),
+    siteContacts: jsonb("site_contacts").$type<SiteContact[]>().notNull().default([]),
+    neighbourhood: text("neighbourhood"),
+    cityKey: text("city_key"),
+    fitScore: integer("fit_score").notNull(),
+    needScore: integer("need_score").notNull(),
+    score: integer("score").notNull(),
+    scoreReason: text("score_reason"),
+    fitCriteria: jsonb("fit_criteria").$type<FitCriterionResult[]>().notNull().default([]),
+    status: leadStatus("status").notNull().default("new"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("leads_user_id_overture_id_key").on(table.userId, table.overtureId).where(sql`${table.overtureId} is not null`),
+    uniqueIndex("leads_user_id_osm_key")
+      .on(table.userId, table.osmType, table.osmId)
+      .where(sql`${table.osmId} is not null`),
+    uniqueIndex("leads_user_id_domain_key").on(table.userId, table.domain).where(sql`${table.domain} is not null`),
+    index("leads_user_id_score_idx").on(table.userId, table.score),
+    index("leads_user_id_need_score_idx").on(table.userId, table.needScore),
+    index("leads_user_id_fit_score_idx").on(table.userId, table.fitScore),
+    index("leads_user_id_status_idx").on(table.userId, table.status),
+    index("leads_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("leads_search_id_idx").on(table.searchId),
+    check("leads_fit_score_range", sql`${table.fitScore} between 0 and 40`),
+    check("leads_need_score_range", sql`${table.needScore} between 0 and 60`),
+    check("leads_score_sum", sql`${table.score} = ${table.fitScore} + ${table.needScore}`),
+  ],
+);
+
+export const leadSignals = pgTable(
+  "lead_signals",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    kind: needSignal("kind").notNull(),
+    // 0 when the profile doesn't want this signal: it is still shown
+    points: integer("points").notNull(),
+    sourceKind: signalSourceKind("source_kind").notNull(),
+    params: jsonb("params").$type<SignalParams>().notNull().default({}),
+    summaryKey: text("summary_key").notNull(),
+    summaryParams: jsonb("summary_params").$type<SignalParams>().notNull().default({}),
+    url: text("url"),
+    detectedAt: instant("detected_at").notNull().defaultNow(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lead_signals_lead_id_kind_source_key").on(table.leadId, table.kind, table.sourceKind),
+    index("lead_signals_user_id_kind_idx").on(table.userId, table.kind),
+  ],
+);
+
+export const leadEvidence = pgTable(
+  "lead_evidence",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    signalId: text("signal_id").references(() => leadSignals.id, { onDelete: "set null" }),
+    url: text("url").notNull(),
+    // from the business's own pages only, cross-checked against the fetched text
+    excerpt: text("excerpt").notNull(),
+    highlight: text("highlight"),
+    fetchedAt: instant("fetched_at").notNull(),
+    ...timestamps,
+  },
+  (table) => [index("lead_evidence_lead_id_idx").on(table.leadId), index("lead_evidence_user_id_idx").on(table.userId)],
 );
 
 // Better Auth's limiter counters, one row per IP and path; lastRequest is epoch ms because Better Auth compares numbers
@@ -157,10 +404,36 @@ export const userRelations = relations(user, ({ many, one }) => ({
   accounts: many(account),
   businessProfile: one(businessProfiles),
   icps: many(icps),
+  leadSearches: many(leadSearches),
+  leads: many(leads),
 }));
 
-export const icpRelations = relations(icps, ({ one }) => ({
+export const icpRelations = relations(icps, ({ one, many }) => ({
   user: one(user, { fields: [icps.userId], references: [user.id] }),
+  searches: many(leadSearches),
+}));
+
+export const leadSearchRelations = relations(leadSearches, ({ one, many }) => ({
+  user: one(user, { fields: [leadSearches.userId], references: [user.id] }),
+  icp: one(icps, { fields: [leadSearches.icpId], references: [icps.id] }),
+  leads: many(leads),
+}));
+
+export const leadRelations = relations(leads, ({ one, many }) => ({
+  user: one(user, { fields: [leads.userId], references: [user.id] }),
+  search: one(leadSearches, { fields: [leads.searchId], references: [leadSearches.id] }),
+  icp: one(icps, { fields: [leads.icpId], references: [icps.id] }),
+  signals: many(leadSignals),
+  evidence: many(leadEvidence),
+}));
+
+export const leadSignalRelations = relations(leadSignals, ({ one }) => ({
+  lead: one(leads, { fields: [leadSignals.leadId], references: [leads.id] }),
+}));
+
+export const leadEvidenceRelations = relations(leadEvidence, ({ one }) => ({
+  lead: one(leads, { fields: [leadEvidence.leadId], references: [leads.id] }),
+  signal: one(leadSignals, { fields: [leadEvidence.signalId], references: [leadSignals.id] }),
 }));
 
 export const businessProfileRelations = relations(businessProfiles, ({ one }) => ({

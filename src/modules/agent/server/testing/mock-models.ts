@@ -20,6 +20,15 @@ export const answering = (provider: ModelProvider, json: unknown): ModelEntry =>
   return { provider, modelId: `mock-${provider}`, create: () => model };
 };
 
+export const throwing = (provider: ModelProvider, error: unknown): ModelEntry => {
+  const model = new MockLanguageModelV4({
+    doGenerate: async () => {
+      throw error;
+    },
+  });
+  return { provider, modelId: `mock-${provider}`, create: () => model };
+};
+
 export const failing = (provider: ModelProvider, statusCode: number, responseBody?: string): ModelEntry => {
   const model = new MockLanguageModelV4({
     doGenerate: async () => {

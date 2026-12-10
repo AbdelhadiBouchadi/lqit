@@ -1,12 +1,12 @@
 import "server-only";
 
-import { ApiError, runs } from "@trigger.dev/sdk";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { businessProfiles } from "@/database/schema";
+import { checkRun, type RunCheck } from "@/lib/trigger-runs";
 
-import { resolveSuggestStatus, type RunCheck, type SuggestRow, suggestPhase } from "../lib/suggest-status";
+import { resolveSuggestStatus, type SuggestRow, suggestPhase } from "../lib/suggest-status";
 
 // only the run that was read can be ended: a newer claim never matches
 export const sameRunningRun = (userId: string, runId: string | null) =>
@@ -33,15 +33,6 @@ const markSuggestIdle = async (userId: string, runId: string | null) => {
     .where(sameRunningRun(userId, runId))
     .returning({ id: businessProfiles.id });
   return rows.length > 0;
-};
-
-export const checkRun = async (runId: string): Promise<RunCheck> => {
-  try {
-    const run = await runs.retrieve(runId);
-    return { kind: "found", status: run.status, isCompleted: run.isCompleted, isSuccess: run.isSuccess };
-  } catch (error) {
-    return error instanceof ApiError && error.status === 404 ? { kind: "missing" } : { kind: "unreachable" };
-  }
 };
 
 export interface SettleDeps {

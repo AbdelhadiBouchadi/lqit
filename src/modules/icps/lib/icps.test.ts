@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { ICP_SECTORS, ICP_SIGNALS } from "../constants";
-import { icpFormSchema, icpSuggestionsSchema, icpUpdateSchema, toIcpRow } from "../schemas";
-import { applicableSignals, describeIcpQuery, formatSignalTags, formatTag, pruneSignals } from "./describe-icp-query";
+import { ICP_SECTORS, NEED_SIGNAL_KEYS, NEED_SIGNALS, type NeedSignalKey, SLOW_GRADES, SOCIAL_GRADES } from "../constants";
+import { icpFormSchema, icpSuggestionsSchema, icpUpdateSchema } from "../schemas";
+import { describeIcpQuery, formatTag, sameSearchArea } from "./describe-icp-query";
+import { maxNeedScore, needScore } from "./need-score";
 
 const VALID = {
   name: " Cafés à emporter, Casablanca ",
@@ -10,7 +11,8 @@ const VALID = {
   cities: ["casablanca"],
   radiusKm: 15,
   targetSize: "independent",
-  signals: ["takeaway", "has_website"],
+  wantedSignals: ["social_only", "website_missing"],
+  aiSignals: false,
   excludes: "",
 } as const;
 
@@ -18,72 +20,83 @@ const firstIssue = (result: { success: boolean; error?: { issues: { message: str
   result.error?.issues[0]?.message;
 
 describe("describeIcpQuery", () => {
-  it("lists the sector tags, the signals and the area", () => {
-    expect(
-      describeIcpQuery({ sectors: ["cafe", "fast_food"], cities: ["casablanca"], radiusKm: 15, signals: ["takeaway", "has_website"] }),
-    ).toEqual([
-      { kind: "sectors", tags: ["amenity=cafe", "amenity=fast_food"] },
-      {
-        kind: "signals",
-        signals: [
-          { key: "takeaway", tags: ["takeaway=yes|only"] },
-          { key: "has_website", tags: ["website", "contact:website"] },
-        ],
-      },
-      { kind: "area", radiusKm: 15, cities: ["casablanca"] },
+  it("lists the sectors, the area with its place count, then the sites", () => {
+    expect(describeIcpQuery({ sectors: ["cafe", "fast_food", "cafe"], cities: ["casablanca"], radiusKm: 15, placesCount: 480 })).toEqual([
+      { kind: "sectors", sectors: ["cafe", "fast_food"] },
+      { kind: "area", radiusKm: 15, cities: ["casablanca"], placesCount: 480 },
+      { kind: "sites" },
     ]);
   });
 
-  it("joins every tag of a multi-tag sector and drops duplicates", () => {
-    const [sectors] = describeIcpQuery({ sectors: ["medical", "medical"], cities: [], radiusKm: 5, signals: [] });
-    expect(sectors).toEqual({
-      kind: "sectors",
-      tags: ["amenity=doctors", "healthcare=doctor", "amenity=dentist", "healthcare=dentist", "amenity=clinic", "healthcare=clinic"],
-    });
-  });
-
-  it("leaves out the signals line when no signal applies", () => {
-    const lines = describeIcpQuery({ sectors: ["cafe"], cities: ["rabat", "sale"], radiusKm: 10, signals: ["stars_3_4"] });
-    expect(lines.map((line) => line.kind)).toEqual(["sectors", "area"]);
-  });
-
-  it("keeps the sectors and area lines when the form is still empty", () => {
-    expect(describeIcpQuery({ sectors: [], cities: [], radiusKm: 15, signals: [] })).toEqual([
-      { kind: "sectors", tags: [] },
-      { kind: "area", radiusKm: 15, cities: [] },
+  it("keeps every line when the form is still empty", () => {
+    expect(describeIcpQuery({ sectors: [], cities: [], radiusKm: 15, placesCount: null }).map((line) => line.kind)).toEqual([
+      "sectors",
+      "area",
+      "sites",
     ]);
   });
 
-  it("writes alternatives on one key as key=a|b", () => {
-    const stars = ICP_SIGNALS.find((signal) => signal.key === "stars_3_4");
-    expect(stars && formatSignalTags(stars.tags)).toEqual(["stars=3|3S|4|4S"]);
+  it("says the count is stale once the zone or sectors change", () => {
+    const saved = { sectors: ["cafe"] as const, cities: ["rabat", "sale"] as const, radiusKm: 10 };
+    expect(sameSearchArea(saved, { ...saved, cities: ["sale", "rabat"] })).toBe(true);
+    expect(sameSearchArea(saved, { ...saved, radiusKm: 15 })).toBe(false);
+    expect(sameSearchArea(saved, { ...saved, sectors: ["cafe", "bakery"] })).toBe(false);
   });
 });
 
-describe("signal filtering by sector", () => {
-  it("hides the stars signal outside hotels and guest houses", () => {
-    expect(applicableSignals(["cafe"]).map((signal) => signal.key)).not.toContain("stars_3_4");
-    expect(applicableSignals(["hotel"]).map((signal) => signal.key)).toContain("stars_3_4");
-    expect(applicableSignals(["guest_house", "cafe"]).map((signal) => signal.key)).toContain("stars_3_4");
+describe("needScore", () => {
+  const ALL = NEED_SIGNAL_KEYS;
+  const at = (kind: NeedSignalKey, points: number) => ({ kind, points });
+
+  it("never adds a missing site and a broken one together, keeping the larger", () => {
+    const score = needScore([at("website_missing", 40), at("website_broken", 35)], ALL);
+    expect(score.total).toBe(40);
+    expect(score.points).toEqual({ website_missing: 40, website_broken: 0 });
   });
 
-  it("shows the general signals with no sector picked", () => {
-    expect(applicableSignals([]).map((signal) => signal.key)).toEqual([
-      "takeaway",
-      "has_website",
-      "opening_hours",
-      "outdoor_seating",
-      "delivery",
+  it("adds the grade a signal reached, not its maximum", () => {
+    expect(needScore([at("website_missing", 40), at("social_only", 10)], ALL).total).toBe(50);
+    expect(needScore([at("website_missing", 40), at("social_only", 15)], ALL).total).toBe(55);
+    expect(needScore([at("website_slow", 10), at("website_no_https", 15)], ALL).total).toBe(25);
+  });
+
+  it("caps the need at 60", () => {
+    expect(needScore([at("website_missing", 40), at("social_only", 20)], ALL).total).toBe(60);
+    expect(needScore([at("website_broken", 35), at("website_slow", 20), at("website_no_https", 15)], ALL).total).toBe(60);
+  });
+
+  it("gives 0 points to a signal the profile doesn't want, and keeps it", () => {
+    const score = needScore([at("website_missing", 40), at("social_only", 15)], ["social_only"]);
+    expect(score.total).toBe(15);
+    expect(score.points).toEqual({ website_missing: 0, social_only: 15 });
+  });
+
+  it("lets the broken site count when the missing one isn't wanted", () => {
+    expect(needScore([at("website_missing", 40), at("website_broken", 35)], ["website_broken"]).total).toBe(35);
+  });
+
+  it("never lets a grade go past the signal's maximum", () => {
+    expect(needScore([at("website_slow", 90)], ALL).points).toEqual({ website_slow: 20 });
+    expect(needScore([at("website_slow", -5)], ALL).total).toBe(0);
+  });
+
+  it("gives the scoring panel the most a profile can reach, from the maximums", () => {
+    expect(maxNeedScore(ALL)).toBe(60);
+    expect(maxNeedScore(["website_slow", "website_no_https"])).toBe(35);
+    expect(maxNeedScore(["website_missing", "website_broken"])).toBe(40);
+    expect(maxNeedScore(["social_only"])).toBe(20);
+  });
+
+  it("keeps the approved maximums, with slow and social graded", () => {
+    expect(NEED_SIGNALS.map((signal) => [signal.key, signal.points, signal.graded])).toEqual([
+      ["website_missing", 40, false],
+      ["website_broken", 35, false],
+      ["website_slow", 20, true],
+      ["website_no_https", 15, false],
+      ["social_only", 20, true],
     ]);
-  });
-
-  it("keeps the allow-list's order whatever the click order", () => {
-    expect(pruneSignals(["has_website", "takeaway"], ["cafe"])).toEqual(["takeaway", "has_website"]);
-  });
-
-  it("drops a hidden signal before saving", () => {
-    expect(pruneSignals(["stars_3_4", "has_website"], ["bakery"])).toEqual(["has_website"]);
-    expect(toIcpRow(icpFormSchema.parse({ ...VALID, signals: ["stars_3_4", "takeaway"] })).signals).toEqual(["takeaway"]);
+    expect(SLOW_GRADES).toEqual({ poor: 20, fair: 10 });
+    expect(SOCIAL_GRADES).toEqual({ linkInBio: 20, several: 15, one: 10 });
   });
 });
 
@@ -93,7 +106,7 @@ describe("icpFormSchema", () => {
       ...VALID,
       name: "Cafés à emporter, Casablanca",
       sectors: ["cafe"],
-      signals: ["takeaway", "has_website"],
+      wantedSignals: ["website_missing", "social_only"],
       excludes: null,
     });
   });
@@ -106,6 +119,7 @@ describe("icpFormSchema", () => {
     [{ radiusKm: 8 }, "validation.icp.radius"],
     [{ name: "  " }, "validation.required"],
     [{ excludes: "x".repeat(301) }, "validation.tooLong"],
+    [{ wantedSignals: [] }, "validation.icp.signalsMin"],
   ])("refuses %j with %s", (patch, key) => {
     expect(firstIssue(icpFormSchema.safeParse({ ...VALID, ...patch }))).toBe(key);
   });
@@ -136,7 +150,7 @@ describe("icpSuggestionsSchema", () => {
     cities: ["casablanca"],
     radiusKm: 15,
     targetSize: "independent",
-    signals: ["has_website"],
+    wantedSignals: ["website_missing"],
     excludes: "",
     rationale: "Gobelets et pots imprimés.",
   };
@@ -148,7 +162,7 @@ describe("icpSuggestionsSchema", () => {
   it.each([
     ["a sector", { sectors: ["nightclub"] }],
     ["a city", { cities: ["paris"] }],
-    ["a signal", { signals: ["wheelchair"] }],
+    ["a signal", { wantedSignals: ["review_complaints"] }],
     ["a size", { targetSize: "huge" }],
   ])("rejects %s outside the allow-list", (_, patch) => {
     expect(icpSuggestionsSchema.safeParse({ suggestions: [{ ...suggestion, ...patch }] }).success).toBe(false);
@@ -170,6 +184,12 @@ describe("allow-lists", () => {
 
   it("has unique sector and signal keys", () => {
     expect(new Set(ICP_SECTORS.map((sector) => sector.key)).size).toBe(ICP_SECTORS.length);
-    expect(new Set(ICP_SIGNALS.map((signal) => signal.key)).size).toBe(ICP_SIGNALS.length);
+    expect(new Set(NEED_SIGNAL_KEYS).size).toBe(NEED_SIGNALS.length);
+  });
+
+  it("gives every sector at least one Overture category, none shared by two sectors", () => {
+    const all = ICP_SECTORS.flatMap((sector) => sector.overtureCategories);
+    expect(ICP_SECTORS.every((sector) => sector.overtureCategories.length > 0)).toBe(true);
+    expect(new Set(all).size).toBe(all.length);
   });
 });

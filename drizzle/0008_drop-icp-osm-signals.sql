@@ -1,0 +1,1 @@
+ALTER TABLE "icps" DROP COLUMN "signals";

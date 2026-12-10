@@ -33,19 +33,24 @@ test.describe("target profiles", () => {
     await page.getByLabel("Secteurs").fill("Caf");
     await page.getByRole("option", { name: /^Café/ }).click();
     await page.keyboard.press("Escape");
-    await expect(panel).toContainText("Les lieux tagués amenity=cafe");
+    await expect(panel).toContainText("Les lieux de type Café");
 
     await page.getByLabel("Ville").click();
     await page.getByLabel("Ville").fill("Casa");
     await page.getByRole("option", { name: "Casablanca" }).click();
     await page.keyboard.press("Escape");
     await expect(panel).toContainText("dans un rayon de 15 km autour de Casablanca");
-    await expect(panel).toContainText("website ou contact:website");
+    await expect(panel).toContainText("puis leurs sites web");
 
-    await page.getByRole("checkbox", { name: /Vente à emporter/ }).check();
-    await expect(panel).toContainText("takeaway=yes");
-    // stars only exist for hotels
-    await expect(page.getByRole("checkbox", { name: /3 ou 4 étoiles/ })).toHaveCount(0);
+    // five signal cards, all checked on a new profile; the scoring panel lists what each adds
+    const scoring = page.getByRole("complementary", { name: "Comment ce profil note un lead" });
+    await expect(page.getByRole("checkbox", { name: /Sans site|Site en panne|Site lent|Sans HTTPS|Réseaux sociaux seuls/ })).toHaveCount(5);
+    await expect(page.getByText("5 sur 5 cochés")).toBeVisible();
+    await expect(scoring).toContainText("Sans HTTPS");
+    await page.getByRole("checkbox", { name: /Sans HTTPS/ }).uncheck();
+    await expect(page.getByText("4 sur 5 cochés")).toBeVisible();
+    await expect(scoring).not.toContainText("Sans HTTPS");
+    await expect(scoring).toContainText("Site en panne");
 
     // the toast shows before the navigation and can expire while a slow dev server compiles the next route
     const added = expect(page.getByText("Profil ajouté")).toBeVisible(AFTER_SUBMIT);
@@ -72,7 +77,7 @@ test.describe("target profiles", () => {
     await page.goto("/icp");
     const row = page.getByRole("row", { name: /Cafés et snacks, Casablanca/ });
     await expect(row).toContainText("Casablanca, 30 km");
-    await expect(row).toContainText("Vente à emporter");
+    await expect(row).toContainText("Sans site");
     await expect(page.locator("[data-slot=sidebar]").first().getByRole("link", { name: "Profils cibles" })).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOTS}/icp-list.png`, fullPage: true });
     await row.click();

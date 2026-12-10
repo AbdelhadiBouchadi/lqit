@@ -1,3 +1,5 @@
+import type { RunCheck } from "@/lib/trigger-runs";
+
 import {
   DAILY_ICP_SUGGEST_CAP_PER_USER,
   SUGGEST_DEADLINE_MS,
@@ -13,11 +15,7 @@ export interface SuggestRow {
   updatedAt: Date;
 }
 
-// what runs.retrieve told us; "unreachable" is any error other than a 404
-export type RunCheck =
-  | { kind: "found"; status: string; isCompleted: boolean; isSuccess: boolean }
-  | { kind: "missing" }
-  | { kind: "unreachable" };
+export type { RunCheck } from "@/lib/trigger-runs";
 
 export type SuggestPhase = "settled" | "fresh" | "noRun" | "check" | "expired";
 

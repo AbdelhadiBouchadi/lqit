@@ -22,7 +22,9 @@
     "db:check": "drizzle-kit check",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server src/database/seed.ts",
-    "trigger:dev": "trigger dev"
+    "trigger:dev": "trigger dev",
+    "ai:check": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/ai-check.ts",
+    "places:import": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/overture/import.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.133",
@@ -34,8 +36,8 @@
     "@t3-oss/env-nextjs": "0.13.11",
     "@tanstack/react-query": "5.108.4",
     "@tanstack/react-table": "9.3.1",
-    "@trigger.dev/react-hooks": "4.9.1",
-    "@trigger.dev/sdk": "4.9.1",
+    "@trigger.dev/react-hooks": "4.9.5",
+    "@trigger.dev/sdk": "4.9.5",
     "@trpc/client": "11.35.2",
     "@trpc/server": "11.35.2",
     "@trpc/tanstack-react-query": "11.35.2",
@@ -63,6 +65,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.4",
@@ -73,7 +76,7 @@
     "eslint": "10.16.0",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.5",
-    "trigger.dev": "4.9.1",
+    "trigger.dev": "4.9.5",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

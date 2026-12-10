@@ -13,7 +13,8 @@ vi.mock("@trigger.dev/sdk", async (importOriginal) => {
 });
 
 const { ApiError } = await import("@trigger.dev/sdk");
-const { checkRun, settleSuggestRun } = await import("./suggest-run");
+const { checkRun } = await import("@/lib/trigger-runs");
+const { settleSuggestRun } = await import("./suggest-run");
 
 const NOW = new Date("2026-12-09T12:00:00Z");
 const STALE = new Date(NOW.getTime() - SUGGEST_STALE_MS - 1);

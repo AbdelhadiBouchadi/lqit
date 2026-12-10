@@ -43,6 +43,34 @@
       "when": 1796764315867,
       "tag": "0005_icp-suggest-cap",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796908615637,
+      "tag": "0006_places",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796908651399,
+      "tag": "0007_icp-signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796908660354,
+      "tag": "0008_drop-icp-osm-signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796908751847,
+      "tag": "0009_lead-searches",
+      "breakpoints": true
     }
   ]
 }

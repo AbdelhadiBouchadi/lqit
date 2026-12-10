@@ -28,6 +28,17 @@
       "dailyLimit": "Vous avez demandé des suggestions 3 fois aujourd’hui. Réessayez demain ou créez un profil à la main.",
       "suggestFailed": "Les suggestions n’ont pas pu démarrer. Réessayez dans un instant.",
       "limitReached": "Vous avez atteint 50 profils cibles. Supprimez-en un avant d’en ajouter un autre."
+    },
+    "searches": {
+      "notFound": "Cette recherche n’existe pas ou a été supprimée.",
+      "notActive": "Cette recherche est déjà terminée.",
+      "userCapReached": "Limite du jour atteinte. Vous pourrez relancer demain à partir de 00 h, heure du Maroc.",
+      "globalCapReached": "Lqit a atteint sa limite partagée pour aujourd’hui. Elle protège les quotas gratuits de tous. Réessayez demain.",
+      "placesUnavailable": "La base de lieux et OpenStreetMap sont indisponibles. Réessayez dans quelques minutes.",
+      "aiQuota": "L’IA a atteint sa limite gratuite pour aujourd’hui. Les leads déjà notés sont gardés.",
+      "noPlaces": "Aucun lieu ne correspond à ce profil dans cette zone. Élargissez le rayon ou ajoutez un secteur.",
+      "failed": "La recherche s’est arrêtée avant la fin. Les leads déjà notés sont gardés.",
+      "startFailed": "La recherche n’a pas pu démarrer. Réessayez dans un instant."
     }
   },
   "validation": {
@@ -43,7 +54,12 @@
       "sectorsMax": "5 secteurs au maximum.",
       "citiesMin": "Choisissez au moins une ville.",
       "citiesMax": "3 villes au maximum.",
-      "radius": "Choisissez un rayon dans la liste."
+      "radius": "Choisissez un rayon dans la liste.",
+      "signalsMin": "Cochez au moins un signal."
+    },
+    "search": {
+      "targetCount": "Choisissez 10, 20 ou 30 leads.",
+      "icpRequired": "Choisissez un profil cible."
     }
   },
   "common": {
@@ -91,7 +107,8 @@
       "later": "Plus tard"
     },
     "time": {
-      "todayAt": "Aujourd’hui, {time}"
+      "todayAt": "Aujourd’hui, {time}",
+      "today": "Aujourd’hui"
     },
     "commandSelect": {
       "placeholder": "Rechercher…",
@@ -103,6 +120,16 @@
       "sidebarTitle": "Menu",
       "sidebarDescription": "Navigation de Lqit",
       "closeMenu": "Fermer le menu"
+    },
+    "overture": {
+      "attribution": "Données : Overture Maps",
+      "licences": "Licences des sources",
+      "intro": "Les lieux viennent d’Overture Maps Foundation, qui fusionne plusieurs sources ouvertes :",
+      "cdla": "Meta, Microsoft, PinMeTo, Krick, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, OpenTravel Alliance : CDLA Permissive 2.0",
+      "foursquare": "Foursquare : Apache 2.0, © 2024 Foursquare Labs, Inc. Tous droits réservés. Données transformées au schéma Overture.",
+      "foursquareNotice": "Avis de Foursquare",
+      "alltheplaces": "AllThePlaces : CC0 1.0",
+      "more": "Page d’attribution d’Overture"
     }
   },
   "auth": {
@@ -192,12 +219,163 @@
     }
   },
   "searches": {
+    "status": {
+      "queued": "En file",
+      "running": "En cours",
+      "completed": "Terminée",
+      "failed": "Échouée",
+      "canceled": "Annulée"
+    },
     "list": {
       "metaTitle": "Recherches",
       "title": "Recherches",
       "description": "Chaque recherche part d’un profil cible et tourne en arrière-plan.",
       "emptyTitle": "Aucune recherche pour l’instant",
-      "emptyDescription": "Lancez une première recherche à partir d’un profil cible. Elle tourne en arrière-plan et ses leads arrivent notés sur 100."
+      "emptyDescription": "Lancez une première recherche à partir d’un profil cible. Elle tourne en arrière-plan et ses leads arrivent notés sur 100.",
+      "new": "Nouvelle recherche",
+      "errorTitle": "Impossible de charger vos recherches",
+      "columns": {
+        "icp": "Profil cible",
+        "status": "Statut",
+        "launched": "Lancée",
+        "leads": "Leads trouvés",
+        "ai": "Requêtes IA"
+      },
+      "aiValue": "{used} sur {budget}",
+      "openColumn": "Ouvrir",
+      "noun": "recherches"
+    },
+    "new": {
+      "metaTitle": "Nouvelle recherche",
+      "title": "Nouvelle recherche",
+      "description": "Choisissez un profil cible et le nombre de leads visé. Lqit cherche les lieux, contrôle leurs sites et note chaque lead.",
+      "icp": "Profil cible",
+      "icpLeads": "{count, plural, =0 {aucun lead} one {# lead} other {# leads}}",
+      "sources": "Sources",
+      "sourcesHint": "Toutes les sources sont utilisées à chaque recherche.",
+      "sourceOverture": "Overture Maps",
+      "sourceOvertureHint": "Source principale : lieux ouverts du Maroc, mis à jour chaque mois",
+      "sourceSites": "Sites web",
+      "sourceSitesHint": "Contrôlés et lus pour trouver les signaux",
+      "sourceOsm": "OpenStreetMap",
+      "sourceOsmHint": "En complément, si la zone a peu de lieux",
+      "target": "Nombre de leads visé",
+      "targetOption": "{count} leads",
+      "recap": "Récapitulatif",
+      "recapIcp": "Profil",
+      "recapSources": "Sources",
+      "recapSourcesValue": "Overture Maps, sites web",
+      "recapTarget": "Objectif",
+      "recapTargetValue": "{count} leads",
+      "recapDuration": "Durée",
+      "recapDurationValue": "≈ {minutes} min",
+      "cost": "Coût",
+      "costValue": "0 MAD, offres gratuites",
+      "usage": "Recherches aujourd’hui",
+      "usageValue": "{used} sur {cap}",
+      "launch": "Lancer la recherche",
+      "launching": "Lancement…",
+      "launchHint": "Vous suivrez la recherche en direct.",
+      "launched": "Recherche lancée",
+      "release": "Lieux Overture, édition du {date}",
+      "noIcpTitle": "Aucun profil cible",
+      "noIcpDescription": "Une recherche part d’un profil cible : secteur, zone et signaux. Créez-en un pour commencer.",
+      "noIcpAction": "Créer un profil cible",
+      "errorTitle": "Impossible de préparer la recherche",
+      "placesValue": "≈ {count}",
+      "placesLabel": "lieux dans la zone",
+      "aiRequestsValue": "≤ {count}",
+      "aiRequestsLabel": "requêtes IA"
+    },
+    "run": {
+      "metaTitle": "Recherche",
+      "launchedToday": "Lancée aujourd’hui à {time}, objectif {count} leads.",
+      "launchedOn": "Lancée le {date} à {time}, objectif {count} leads.",
+      "cancel": "Annuler la recherche",
+      "canceling": "Annulation…",
+      "canceled": "Recherche annulée",
+      "cancelTitle": "Annuler cette recherche ?",
+      "cancelDescription": "Les leads déjà enregistrés sont gardés. La recherche compte quand même dans votre limite du jour.",
+      "cancelConfirm": "Annuler la recherche",
+      "cancelKeep": "Continuer",
+      "steps": "Étapes",
+      "stepsCount": "{done, plural, one {# étape} other {# étapes}} sur {total}",
+      "stepNames": {
+        "prepare": "Préparer la recherche",
+        "query_places": "Chercher les lieux",
+        "check_sites": "Contrôler les sites",
+        "read_sites": "Lire les sites",
+        "score": "Noter les leads",
+        "save": "Enregistrer"
+      },
+      "stepStatus": {
+        "pending": "À venir",
+        "running": "En cours",
+        "done": "Terminée",
+        "failed": "Échouée",
+        "skipped": "Non lancée"
+      },
+      "messages": {
+        "prepare": "{categories, plural, one {# catégorie de lieux} other {# catégories de lieux}} à {radius} km",
+        "queryPlacesRunning": "Recherche des lieux qui correspondent au profil…",
+        "queryPlaces": "{found, plural, =0 {Aucun lieu trouvé.} one {# lieu trouvé, dont {withWebsite} avec un site déclaré et {withSocial} avec une page Facebook ou Instagram.} other {# lieux trouvés, dont {withWebsite} avec un site déclaré et {withSocial} avec une page Facebook ou Instagram.}}",
+        "checkSitesRunning": "{checked, plural, =0 {Contrôle des sites…} one {# site testé…} other {# sites testés…}}",
+        "checkSites": "{checked, plural, =0 {Aucun site à tester.} one {# site testé : {broken} en panne, {slow, plural, one {# lent} other {# lents}}, {noHttps} sans HTTPS.} other {# sites testés : {broken} en panne, {slow, plural, one {# lent} other {# lents}}, {noHttps} sans HTTPS.}}",
+        "readSites": "{planned, plural, =0 {Aucun site à lire.} other {{read, plural, =0 {Aucun site lu sur {planned}.} one {# site lu sur {planned}.} other {# sites lus sur {planned}.}}}}",
+        "scoreRunning": "Adéquation sur 40, besoin sur 60, par lots de 10",
+        "score": "{scored, plural, =0 {Aucun lead noté} one {# lead noté} other {# leads notés}}",
+        "save": "{existing, plural, =0 {Aucun lead existant à comparer} one {Comparé à votre seul lead existant} other {Comparé à vos # leads existants}}",
+        "topUp": "Peu de lieux dans cette zone : {found, plural, =0 {aucun trouvé} one {# trouvé} other {# trouvés}} pour {target} visés. {added, plural, =0 {OpenStreetMap n’en a ajouté aucun.} other {OpenStreetMap en a ajouté #.}}",
+        "placesError": "La base de lieux est indisponible. Cette recherche passe sur OpenStreetMap, moins complet au Maroc.",
+        "fallback": "{from} n’a pas répondu ({reason}). La suite passe par {to}."
+      },
+      "fallbackReasons": {
+        "quota": "limite gratuite atteinte",
+        "auth": "clé refusée",
+        "server": "erreur du service",
+        "timeout": "délai dépassé",
+        "unreachable": "injoignable",
+        "invalidOutput": "réponse illisible"
+      },
+      "usage": "Consommation",
+      "usageSub": "offres gratuites",
+      "usagePages": "pages lues",
+      "usageSites": "sites contrôlés",
+      "usageModel": "Modèle",
+      "usageModelNone": "Aucun appel pour l’instant",
+      "usageCost": "Coût",
+      "usageCostValue": "0 MAD",
+      "release": "Lieux Overture, édition du {date}",
+      "found": "Trouvés jusqu’ici",
+      "foundEmpty": "Les leads apparaissent ici dès qu’un lot est noté.",
+      "foundReading": "en lecture",
+      "newMarker": "Nouveau",
+      "known": "déjà connu",
+      "stats": {
+        "found": "leads trouvés",
+        "new": "nouveaux",
+        "known": "déjà connus",
+        "ai": "req. IA",
+        "sites": "sites",
+        "scored": "notés"
+      },
+      "topSignals": "Signaux les plus fréquents",
+      "duration": "Durée",
+      "durationValue": "{minutes, plural, =0 {moins d’une minute} one {# minute} other {# minutes}}",
+      "ai": "Requêtes IA",
+      "sites": "Sites contrôlés",
+      "viewNew": "{count, plural, =0 {Voir les leads} one {Voir le nouveau lead} other {Voir les # nouveaux leads}}",
+      "relaunch": "Relancer",
+      "notCounted": "Cette recherche ne compte pas dans votre limite du jour.",
+      "noLeads": "Aucun lead enregistré.",
+      "canceledNote": "Recherche annulée. Les leads déjà enregistrés sont gardés.",
+      "errorTitle": "Impossible de charger cette recherche",
+      "notFoundTitle": "Recherche introuvable",
+      "notFoundDescription": "Cette recherche n’existe pas ou a été supprimée.",
+      "backToList": "Retour aux recherches",
+      "usageAiLabel": "sur {budget} requêtes IA",
+      "aiValue": "{used} sur {budget}",
+      "result": "Résultat"
     }
   },
   "system": {
@@ -239,13 +417,6 @@
       "won": "Gagné",
       "lost": "Perdu",
       "discarded": "Écarté"
-    },
-    "runStatus": {
-      "queued": "En file",
-      "running": "En cours",
-      "completed": "Terminée",
-      "failed": "Échouée",
-      "canceled": "Annulée"
     },
     "alerts": {
       "infoBody": "Ensuite, l’IA lit chaque site, applique la taille et les exclusions, puis note le lead sur 100.",
@@ -448,15 +619,6 @@
       "estateAgent": "Agence immobilière",
       "office": "Bureau"
     },
-    "signals": {
-      "takeaway": "Vente à emporter",
-      "hasWebsite": "A un site web",
-      "hasWebsiteChip": "Site web",
-      "openingHours": "Horaires renseignés",
-      "outdoorSeating": "Terrasse",
-      "stars34": "3 ou 4 étoiles",
-      "delivery": "Livraison"
-    },
     "targetSizes": {
       "any": "Toutes les tailles",
       "independent": "Indépendants et petites chaînes (1 à 5 adresses)",
@@ -476,12 +638,17 @@
         "name": "Profil",
         "sectors": "Secteurs",
         "zone": "Zone",
-        "signals": "Signaux"
+        "signals": "Signaux",
+        "leads": "Leads",
+        "last": "Dernière",
+        "launch": "Lancer"
       },
       "emptyTitle": "Aucun profil cible pour l’instant",
       "emptyDescription": "Lqit peut en proposer à partir de votre profil d’entreprise.",
       "createByHand": "Créer à la main",
-      "errorTitle": "Impossible de charger vos profils cibles"
+      "errorTitle": "Impossible de charger vos profils cibles",
+      "lastFailed": "{date}, échouée",
+      "launchLabel": "Lancer une recherche avec {name}"
     },
     "suggestions": {
       "title": "Suggestions de l’IA",
@@ -503,7 +670,7 @@
       "sectors": "Secteurs",
       "sectorsPlaceholder": "Rechercher un secteur…",
       "sectorsEmpty": "Aucun secteur ne correspond.",
-      "sectorsHint": "Chaque secteur correspond à un tag OpenStreetMap.",
+      "sectorsHint": "Chaque secteur correspond à des catégories de lieux Overture.",
       "cities": "Ville",
       "citiesPlaceholder": "Ajouter une ville…",
       "citiesEmpty": "Aucune ville ne correspond.",
@@ -511,28 +678,32 @@
       "radius": "Rayon",
       "radiusOption": "{km} km",
       "targetSize": "Taille visée",
-      "targetSizeHint": "OpenStreetMap ne donne pas la taille : l’IA l’estime en lisant le site.",
+      "targetSizeHint": "La fiche d’un lieu ne donne pas sa taille : l’IA l’estime en lisant son site.",
       "signals": "Signaux recherchés",
-      "excludes": "À exclure",
-      "excludesPlaceholder": "Grandes chaînes nationales et internationales, cafés d’hôtels.",
-      "excludesHint": "Appliqué par l’IA au moment de la notation.",
+      "excludes": "Notes pour l’IA",
+      "excludesPlaceholder": "Restaurants indépendants avec une clientèle de quartier. Exclure les chaînes et les restaurants d’hôtels.",
+      "excludesHint": "Servent au score d’adéquation.",
       "delete": "Supprimer",
       "cancel": "Annuler",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "create": "Créer le profil",
       "saved": "Profil enregistré",
-      "created": "Profil ajouté"
+      "created": "Profil ajouté",
+      "signalsHint": "Ce qui montre qu’une entreprise a besoin de ce que vend {company}. Chaque signal trouvé ajoute ses points au besoin.",
+      "signalsHintNoCompany": "Ce qui montre qu’une entreprise a besoin de vos services. Chaque signal trouvé ajoute ses points au besoin.",
+      "signalsCount": "{checked} sur {total} cochés",
+      "aiTag": "Proposé par l’IA",
+      "lastSignal": "Gardez au moins un signal coché."
     },
     "query": {
       "title": "Ce que Lqit va chercher",
-      "sectors": "Les lieux tagués <tags></tags>",
+      "sectors": "Les lieux de type <b>{sectors}</b>",
       "sectorsEmpty": "Choisissez au moins un secteur.",
-      "signals": "avec <tags></tags>",
-      "area": "dans un rayon de <b>{radius} km</b> autour de {cities}",
+      "area": "dans un rayon de <b>{radius} km</b> autour de {cities}",
+      "areaCount": "dans un rayon de <b>{radius} km</b> autour de {cities}, parmi ≈ {count} lieux connus",
       "areaEmpty": "Choisissez au moins une ville.",
-      "warning": "OpenStreetMap recense moins de commerces au Maroc que Google Maps. Si les résultats sont rares, élargissez le rayon ou retirez un signal.",
-      "note": "Ensuite, l’IA lit chaque site, applique la taille et les exclusions, puis note le lead sur 100."
+      "sites": "puis leurs sites web"
     },
     "detail": {
       "metaTitle": "Profil cible",
@@ -542,7 +713,9 @@
       "notFoundTitle": "Profil introuvable",
       "notFoundDescription": "Ce profil cible n’existe pas ou a été supprimé.",
       "backToList": "Retour aux profils cibles",
-      "errorTitle": "Impossible de charger ce profil"
+      "errorTitle": "Impossible de charger ce profil",
+      "stats": "{leads, plural, =0 {Aucun lead trouvé} one {# lead trouvé} other {# leads trouvés}} par ce profil, en {searches, plural, =0 {aucune recherche} one {# recherche} other {# recherches}}.",
+      "launch": "Lancer une recherche"
     },
     "delete": {
       "title": "Supprimer ce profil ?",
@@ -556,6 +729,69 @@
       "description": "Voici ce que l’IA propose d’après votre profil. Ajoutez-en un, puis modifiez-le si besoin.",
       "createByHand": "Créer à la main",
       "skip": "Passer cette étape"
+    },
+    "needSignals": {
+      "websiteMissing": {
+        "label": "Sans site",
+        "chip": "Sans site",
+        "description": "Aucun site connu, ni dans la fiche du lieu ni sur ses réseaux."
+      },
+      "websiteBroken": {
+        "label": "Site en panne",
+        "chip": "Site en panne",
+        "description": "Le site ne répond pas, renvoie une erreur ou une page vide."
+      },
+      "websiteSlow": {
+        "label": "Site lent",
+        "chip": "Site lent",
+        "description": "Première page affichée sur mobile en plus de 2,5 s (10 points) ou de 4 s (20 points)."
+      },
+      "websiteNoHttps": {
+        "label": "Sans HTTPS",
+        "chip": "Sans HTTPS",
+        "description": "Le navigateur affiche le site comme non sécurisé."
+      },
+      "socialOnly": {
+        "label": "Réseaux sociaux seuls",
+        "chip": "Réseaux seuls",
+        "description": "Présent sur les réseaux, mais sans site : 10 points pour un réseau, 15 pour plusieurs, 20 pour une page de liens."
+      }
+    },
+    "points": "+{points}",
+    "pointsUpTo": "jusqu’à <num>+{points}</num>",
+    "scoring": {
+      "title": "Comment ce profil note un lead",
+      "outOf": "sur 100",
+      "fit": "Adéquation",
+      "fitSector": "Secteur : {sectors}",
+      "fitSectorEmpty": "Secteur : à choisir",
+      "fitZone": "Zone : à {radius} km de {cities}",
+      "fitZoneEmpty": "Zone : à choisir",
+      "fitListing": "Fiche joignable : téléphone, e-mail, adresse",
+      "fitSize": "Taille : {size}, estimée par l’IA",
+      "fitNotes": "Notes : {notes}",
+      "fitNotesEmpty": "Notes : aucune",
+      "need": "Besoin",
+      "needHint": "Site absent et site en panne ne s’additionnent pas ; le besoin plafonne à 60.",
+      "needEmpty": "Cochez un signal pour noter le besoin.",
+      "note": "Les signaux ajoutent des points. Ils n’écartent jamais un lead : une entreprise sans aucun signal reste dans la liste, avec un besoin à 0."
+    }
+  },
+  "signals": {
+    "summary": {
+      "websiteMissing": "Aucun site web connu",
+      "websiteBrokenHttp": "Le site répond par une erreur {status}",
+      "websiteBrokenTimeout": "Le site ne répond pas en 15 secondes",
+      "websiteBrokenUnreachable": "Le site est injoignable",
+      "websiteBrokenParked": "Le domaine affiche une page parquée ou « en construction »",
+      "websiteBrokenEmpty": "La page d’accueil est presque vide",
+      "websiteSlowPsi": "Affichage mobile {seconds} s",
+      "websiteSlowFetch": "Page chargée en {seconds} s par notre contrôle",
+      "websiteNoHttps": "Le site n’est pas servi en HTTPS",
+      "socialOnly": "{kind, select, facebook {Une page Facebook, pas de site} instagram {Un compte Instagram, pas de site} tiktok {Un compte TikTok, pas de site} whatsapp {Un numéro WhatsApp, pas de site} other {Une page sur un réseau social, pas de site}}",
+      "socialOnlyFromSite": "Le site renvoie seulement vers {kind, select, facebook {une page Facebook} instagram {un compte Instagram} tiktok {un compte TikTok} whatsapp {un numéro WhatsApp} other {un réseau social}}",
+      "socialOnlyMany": "{more, plural, =0 {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, pas de site} one {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et un autre réseau, pas de site} other {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et # autres réseaux, pas de site}}",
+      "socialOnlyLinkInBio": "Une page de liens (type Linktree), pas de site"
     }
   }
 }

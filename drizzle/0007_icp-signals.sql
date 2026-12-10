@@ -1,0 +1,2 @@
+ALTER TABLE "icps" ADD COLUMN "wanted_signals" jsonb DEFAULT '["website_missing","website_broken","website_slow","website_no_https","social_only"]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "icps" ADD COLUMN "ai_signals" boolean DEFAULT false NOT NULL;

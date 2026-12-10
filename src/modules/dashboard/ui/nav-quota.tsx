@@ -9,7 +9,7 @@ interface Props {
   limit: number;
 }
 
-/** Not wired to `dashboard.getSummary` yet. Hidden on the collapsed rail. */
+// today's searches that count toward the cap; hidden on the collapsed rail
 export const NavQuota = ({ used, limit }: Props) => {
   const t = useTranslations("dashboard.quota");
   const value = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
