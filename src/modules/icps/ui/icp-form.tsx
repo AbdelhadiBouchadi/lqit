@@ -10,32 +10,34 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { CommandSelect } from "@/components/shared/command-select";
 import { FieldError } from "@/components/shared/field-error";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import type { CityKey } from "@/lib/morocco-cities";
 
 import {
   DEFAULT_RADIUS_KM,
-  DEFAULT_SIGNALS,
   DEFAULT_TARGET_SIZE,
+  DEFAULT_WANTED_SIGNALS,
   ICP_LIMITS,
   ICP_LIST_PATH,
   RADIUS_STEPS,
   type RadiusKm,
   type SectorKey,
-  type SignalKey,
   TARGET_SIZES,
   type TargetSize,
 } from "../constants";
 import { useIcpLabels } from "../hooks/use-icp-labels";
-import { applicableSignals, formatSignalTags } from "../lib/describe-icp-query";
 import { type IcpFormInput, icpFormSchema } from "../schemas";
 import type { IcpGetOne } from "../types";
-import { QueryPanel } from "./query-panel";
+import { QueryPanel, ScoringPanel } from "./query-panel";
+import { SignalCards } from "./signal-cards";
+
+// what the form reads back from a saved profile; update returns these without the page's counts
+type IcpFields = Pick<IcpGetOne, "name" | "sectors" | "cities" | "radiusKm" | "targetSize" | "wantedSignals" | "aiSignals" | "excludes">;
 
 interface Props {
   // edit mode when present
@@ -44,12 +46,14 @@ interface Props {
   defaultCities?: readonly CityKey[];
   isPending: boolean;
   // edit mode resolves with the saved record, so the form can start clean from it
-  onSubmit: (values: IcpFormInput) => Promise<IcpGetOne | null> | void;
+  onSubmit: (values: IcpFormInput) => Promise<IcpFields | null> | void;
   onDelete?: () => void;
   isDeleting?: boolean;
+  // «Ce qui montre qu'une entreprise a besoin de ce que vend Studio Nakhla»
+  companyName?: string | null;
 }
 
-const toFormValues = (icp: IcpGetOne | undefined, defaultCities: readonly CityKey[]): IcpFormInput =>
+const toFormValues = (icp: IcpFields | undefined, defaultCities: readonly CityKey[]): IcpFormInput =>
   icp
     ? {
         name: icp.name,
@@ -57,7 +61,8 @@ const toFormValues = (icp: IcpGetOne | undefined, defaultCities: readonly CityKe
         cities: icp.cities,
         radiusKm: icp.radiusKm as RadiusKm,
         targetSize: icp.targetSize,
-        signals: icp.signals,
+        wantedSignals: icp.wantedSignals,
+        aiSignals: icp.aiSignals,
         excludes: icp.excludes ?? "",
       }
     : {
@@ -66,7 +71,8 @@ const toFormValues = (icp: IcpGetOne | undefined, defaultCities: readonly CityKe
         cities: defaultCities.slice(0, ICP_LIMITS.citiesMax),
         radiusKm: DEFAULT_RADIUS_KM,
         targetSize: DEFAULT_TARGET_SIZE,
-        signals: [...DEFAULT_SIGNALS],
+        wantedSignals: [...DEFAULT_WANTED_SIGNALS],
+        aiSignals: false,
         excludes: "",
       };
 
@@ -74,7 +80,7 @@ const errorId = (name: string) => `${name}-error`;
 const describedBy = (name: string, invalid: boolean, hint?: string) =>
   [invalid ? errorId(name) : null, hint ?? null].filter(Boolean).join(" ") || undefined;
 
-export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete, isDeleting = false }: Props) => {
+export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete, isDeleting = false, companyName = null }: Props) => {
   const t = useTranslations("icps.form");
   const labels = useIcpLabels();
 
@@ -94,8 +100,8 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
     if (saved) form.reset(toFormValues(saved, []), { keepDirtyValues: false });
   };
 
-  const sectors = useWatch({ control: form.control, name: "sectors" });
-  const visibleSignals = useMemo(() => applicableSignals(sectors), [sectors]);
+  const aiSignals = useWatch({ control: form.control, name: "aiSignals" });
+  const saved = icp ? { sectors: icp.sectors, cities: icp.cities, radiusKm: icp.radiusKm, placesAvailable: icp.placesAvailable } : undefined;
 
   const radiusItems = useMemo(
     () => RADIUS_STEPS.map((km) => ({ value: km, label: t("radiusOption", { km }) })),
@@ -264,41 +270,23 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
 
           <Controller
             control={form.control}
-            name="signals"
-            render={({ field }) => {
-              const toggle = (key: SignalKey, checked: boolean) =>
-                field.onChange(checked ? [...field.value, key] : field.value.filter((item) => item !== key));
-              return (
-                <FieldSet className="gap-2.5">
-                  <FieldLegend variant="label">{t("signals")}</FieldLegend>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {visibleSignals.map((signal) => {
-                      const id = `signal-${signal.key}`;
-                      return (
-                        <label
-                          key={signal.key}
-                          htmlFor={id}
-                          className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-3 has-data-checked:border-primary/40 has-disabled:cursor-not-allowed has-disabled:opacity-60"
-                        >
-                          <Checkbox
-                            id={id}
-                            checked={field.value.includes(signal.key)}
-                            onCheckedChange={(checked) => toggle(signal.key, checked)}
-                            disabled={busy}
-                            className="mt-0.5"
-                          />
-                          <span className="grid gap-0.5">
-                            <span className="text-sm font-medium">{labels.signal(signal.key)}</span>
-                            {/* the main tag only: contact:website is a fallback the panel spells out */}
-                            <span className="font-mono text-xs text-muted-foreground">{formatSignalTags(signal.tags)[0]}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </FieldSet>
-              );
-            }}
+            name="wantedSignals"
+            render={({ field, fieldState }) => (
+              <div className="grid gap-2">
+                <SignalCards
+                  value={field.value}
+                  onChange={(next) => {
+                    field.onChange(next);
+                    // the tag says the AI chose these; once the user picks, it no longer does
+                    form.setValue("aiSignals", false, { shouldDirty: true });
+                  }}
+                  aiSuggested={aiSignals}
+                  companyName={companyName}
+                  disabled={busy}
+                />
+                {fieldState.invalid ? <FieldError id={errorId(field.name)} error={fieldState.error} /> : null}
+              </div>
+            )}
           />
 
           <Controller
@@ -307,16 +295,16 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="excludes">{t("excludes")}</FieldLabel>
-                <Input
+                <Textarea
                   {...field}
                   value={field.value ?? ""}
                   id="excludes"
+                  rows={3}
                   maxLength={ICP_LIMITS.excludes}
                   placeholder={t("excludesPlaceholder")}
                   disabled={busy}
                   aria-invalid={fieldState.invalid}
                   aria-describedby={describedBy(field.name, fieldState.invalid, "excludes-hint")}
-                  className="h-10"
                 />
                 <FieldDescription id="excludes-hint">{t("excludesHint")}</FieldDescription>
                 {fieldState.invalid ? <FieldError id={errorId(field.name)} error={fieldState.error} /> : null}
@@ -324,7 +312,7 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
             )}
           />
 
-          <QueryPanel control={form.control} collapsible className="lg:hidden" />
+          <ScoringPanel control={form.control} collapsible className="lg:hidden" />
 
           <Separator />
 
@@ -356,7 +344,10 @@ export const IcpForm = ({ icp, defaultCities = [], isPending, onSubmit, onDelete
         </FieldGroup>
       </form>
 
-      <QueryPanel control={form.control} className="hidden lg:block" />
+      <div className="grid gap-6 lg:sticky lg:top-6">
+        <ScoringPanel control={form.control} className="hidden lg:block" />
+        <QueryPanel control={form.control} saved={saved} className="hidden lg:block" />
+      </div>
     </div>
   );
 };

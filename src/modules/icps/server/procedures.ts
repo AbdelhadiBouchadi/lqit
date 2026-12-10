@@ -1,9 +1,12 @@
 import { tasks } from "@trigger.dev/sdk";
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/database";
-import { businessProfiles, icps } from "@/database/schema";
+import { businessProfiles, icps, leads, leadSearches } from "@/database/schema";
+import { env } from "@/env";
+import { countPlaces } from "@/lib/places";
+import { buildPlacesQuery } from "@/modules/lead-searches/lib/build-places-query";
 import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
 import type { suggestIcpsTask } from "@/trigger/suggest-icps";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
@@ -11,7 +14,7 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { DAILY_ICP_SUGGEST_CAP_PER_USER, ICP_LIMITS, SUGGEST_ICPS_TASK_ID, SUGGEST_RUN_TTL_S } from "../constants";
 import { getSuggestRefusal, resolveSuggestStatus, suggestsLeftToday } from "../lib/suggest-status";
 import { mapSuggestionRows } from "../lib/suggestion-rows";
-import { icpFormSchema, icpIdSchema, icpUpdateSchema, toIcpRow } from "../schemas";
+import { icpFormSchema, icpIdSchema, icpUpdateSchema } from "../schemas";
 import { markSuggestFailed, sameRunningRun, settleSuggestRun } from "./suggest-run";
 
 const ownIcp = (userId: string, id: string) => and(eq(icps.userId, userId), eq(icps.id, id));
@@ -27,7 +30,8 @@ const icpColumns = {
   cities: true,
   radiusKm: true,
   targetSize: true,
-  signals: true,
+  wantedSignals: true,
+  aiSignals: true,
   excludes: true,
   status: true,
   origin: true,
@@ -44,7 +48,8 @@ const icpFields = {
   cities: icps.cities,
   radiusKm: icps.radiusKm,
   targetSize: icps.targetSize,
-  signals: icps.signals,
+  wantedSignals: icps.wantedSignals,
+  aiSignals: icps.aiSignals,
   excludes: icps.excludes,
   status: icps.status,
   origin: icps.origin,
@@ -83,18 +88,40 @@ const assertUnderCap = async (userId: string) => {
 
 export const icpsRouter = createTRPCRouter({
   getMany: protectedProcedure.query(async ({ ctx }) => {
-    const items = await db.query.icps.findMany({
-      where: ownActive(ctx.auth.user.id),
-      columns: icpColumns,
-      orderBy: [desc(icps.updatedAt), desc(icps.id)],
-    });
+    const userId = ctx.auth.user.id;
+    const [rows, lastSearches, leadCounts] = await Promise.all([
+      db.query.icps.findMany({ where: ownActive(userId), columns: icpColumns, orderBy: [desc(icps.updatedAt), desc(icps.id)] }),
+      // «Dernière» column: the newest search per profile, in one statement
+      db
+        .selectDistinctOn([leadSearches.icpId], {
+          icpId: leadSearches.icpId,
+          id: leadSearches.id,
+          status: leadSearches.status,
+          createdAt: leadSearches.createdAt,
+        })
+        .from(leadSearches)
+        .where(and(eq(leadSearches.userId, userId), isNotNull(leadSearches.icpId)))
+        .orderBy(leadSearches.icpId, desc(leadSearches.createdAt)),
+      db.select({ icpId: leads.icpId, total: count() }).from(leads).where(eq(leads.userId, userId)).groupBy(leads.icpId),
+    ]);
+    const lastByIcp = new Map(lastSearches.map(({ icpId, ...search }) => [icpId, search]));
+    const leadsByIcp = new Map(leadCounts.map((row) => [row.icpId, row.total]));
+    const items = rows.map((row) => ({ ...row, leadCount: leadsByIcp.get(row.id) ?? 0, lastSearch: lastByIcp.get(row.id) ?? null }));
     return { items, total: items.length };
   }),
 
   getOne: protectedProcedure.input(icpIdSchema).query(async ({ ctx, input }) => {
+    const userId = ctx.auth.user.id;
     // another user's id reads as missing, never as forbidden
-    const row = await db.query.icps.findFirst({ where: ownIcp(ctx.auth.user.id, input.id), columns: icpColumns });
-    return row ?? null;
+    const row = await db.query.icps.findFirst({ where: ownIcp(userId, input.id), columns: icpColumns });
+    if (!row) return null;
+    const query = buildPlacesQuery(row, { targetCount: 1, minConfidence: env.PLACES_MIN_CONFIDENCE });
+    const [[leadRow], [searchRow], placesAvailable] = await Promise.all([
+      db.select({ total: count() }).from(leads).where(and(eq(leads.userId, userId), eq(leads.icpId, row.id))),
+      db.select({ total: count() }).from(leadSearches).where(and(eq(leadSearches.userId, userId), eq(leadSearches.icpId, row.id))),
+      countPlaces(query),
+    ]);
+    return { ...row, leadCount: leadRow?.total ?? 0, searchCount: searchRow?.total ?? 0, placesAvailable };
   }),
 
   getOptions: protectedProcedure.query(({ ctx }) =>
@@ -110,7 +137,7 @@ export const icpsRouter = createTRPCRouter({
     await assertUnderCap(userId);
     const [row] = await db
       .insert(icps)
-      .values({ ...toIcpRow(input), userId, status: "active", origin: "manual" })
+      .values({ ...input, userId, status: "active", origin: "manual" })
       .returning({ id: icps.id });
     if (!row) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "errors.generic" });
     return row;
@@ -120,7 +147,7 @@ export const icpsRouter = createTRPCRouter({
     const { id, ...values } = input;
     const [row] = await db
       .update(icps)
-      .set(toIcpRow(values))
+      .set(values)
       .where(ownIcp(ctx.auth.user.id, id))
       .returning(icpFields);
     if (!row) throw notFound();
@@ -229,7 +256,7 @@ export const icpsRouter = createTRPCRouter({
     await assertUnderCap(userId);
     const [row] = await db
       .update(icps)
-      .set({ status: "active" })
+      .set({ status: "active", aiSignals: true })
       .where(and(ownIcp(userId, input.id), eq(icps.status, "suggested")))
       .returning({ id: icps.id });
     if (!row) throw notFound();

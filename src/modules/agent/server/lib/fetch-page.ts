@@ -11,7 +11,7 @@ export const LQIT_USER_AGENT = `${AGENT_TOKEN}/1.0 (+${env.NEXT_PUBLIC_APP_URL})
 
 export type FetchPageResult =
   | { ok: true; url: string; html: string; text: string }
-  | { ok: false; reason: SafeFetchFailure };
+  | { ok: false; reason: SafeFetchFailure; status?: number };
 
 export type RobotsAccess = { kind: "rules"; robotsTxt: string } | { kind: "disallowAll" } | { kind: "blocked" };
 
@@ -57,7 +57,7 @@ export const createPageFetcher = (safeFetch = defaultSafeFetch) => {
     };
 
     const result = await safeFetch(rawUrl, { userAgent: LQIT_USER_AGENT, accept: "html", allowUrl });
-    if (!result.ok) return { ok: false, reason: blockedHost ? "blocked" : result.reason };
+    if (!result.ok) return { ok: false, reason: blockedHost ? "blocked" : result.reason, status: result.status };
     return { ok: true, url: result.url, html: result.body, text: htmlToText(result.body) };
   };
 };

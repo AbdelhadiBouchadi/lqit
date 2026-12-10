@@ -1,8 +1,7 @@
 import "server-only";
 
 import { type CityKey, getCity } from "@/lib/morocco-cities";
-import { ICP_LIMITS, RADIUS_STEPS, type RadiusKm, type SectorKey, type SignalKey, type TargetSize } from "@/modules/icps/constants";
-import { pruneSignals } from "@/modules/icps/lib/describe-icp-query";
+import { ICP_LIMITS, RADIUS_STEPS, type RadiusKm, type NeedSignalKey, NEED_SIGNAL_KEYS, type SectorKey, type TargetSize, DEFAULT_WANTED_SIGNALS } from "@/modules/icps/constants";
 import { type IcpSuggestion, icpSuggestionsSchema } from "@/modules/icps/schemas";
 
 import { generateStructured } from "./generate";
@@ -16,7 +15,8 @@ export interface SuggestedIcp {
   cities: CityKey[];
   radiusKm: RadiusKm;
   targetSize: TargetSize;
-  signals: SignalKey[];
+  wantedSignals: NeedSignalKey[];
+  aiSignals: boolean;
   excludes: string | null;
   rationale: string | null;
 }
@@ -40,6 +40,7 @@ export const sanitizeSuggestions = (
     const sectors = unique(suggestion.sectors).slice(0, ICP_LIMITS.sectorsMax);
     const suggestedCities = unique(suggestion.cities).slice(0, ICP_LIMITS.citiesMax);
     const cities = suggestedCities.length > 0 ? suggestedCities : fallbackCities;
+    const wanted = NEED_SIGNAL_KEYS.filter((signal) => suggestion.wantedSignals.includes(signal));
     const key = name.toLowerCase();
     if (!name || sectors.length === 0 || cities.length === 0 || seenNames.has(key)) continue;
     seenNames.add(key);
@@ -49,7 +50,9 @@ export const sanitizeSuggestions = (
       cities,
       radiusKm: snapRadius(suggestion.radiusKm),
       targetSize: suggestion.targetSize,
-      signals: pruneSignals(unique(suggestion.signals), sectors),
+      // list order, and never empty: a profile must want at least one signal to score need
+      wantedSignals: wanted.length > 0 ? wanted : [...DEFAULT_WANTED_SIGNALS],
+      aiSignals: true,
       excludes: cleanText(suggestion.excludes) || null,
       rationale: cleanText(suggestion.rationale) || null,
     });
@@ -69,7 +72,7 @@ export const suggestIcps = async ({
   const result = await generateStructured({
     chain,
     schema: icpSuggestionsSchema,
-    system: SUGGEST_ICPS_SYSTEM,
+    instructions: SUGGEST_ICPS_SYSTEM,
     prompt: buildSuggestIcpsPrompt(profile),
     maxOutputTokens: 1500,
   });

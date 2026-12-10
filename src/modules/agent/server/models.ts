@@ -16,37 +16,86 @@ export interface ModelEntry {
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
 }
 
-export type AgentTask = "draft";
+export const MODEL_ROLES = ["draft", "extract", "score"] as const;
+export type ModelRole = (typeof MODEL_ROLES)[number];
 
-// free tiers only, no card on any account: Gemini Flash first, then Groq, then an OpenRouter `:free` model
-const candidates = (): (ModelEntry & { hasKey: boolean })[] => [
-  {
-    provider: "google",
-    modelId: "gemini-2.5-flash",
-    hasKey: !!env.GOOGLE_GENERATIVE_AI_API_KEY,
-    create: () => createGoogleGenerativeAI({ apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY })("gemini-2.5-flash"),
-    // thinking tokens count against the free daily quota and add nothing to an extraction
-    providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } },
-  },
-  {
-    provider: "groq",
-    modelId: "openai/gpt-oss-120b",
-    hasKey: !!env.GROQ_API_KEY,
-    create: () => createGroq({ apiKey: env.GROQ_API_KEY })("openai/gpt-oss-120b"),
-    // strict mode refuses maxLength and friends, and the zod schema checks the output anyway
-    providerOptions: { groq: { strictJsonSchema: false } },
-  },
-  {
-    provider: "openrouter",
-    modelId: "meta-llama/llama-3.3-70b-instruct:free",
-    hasKey: !!env.OPENROUTER_API_KEY,
-    create: () => createOpenRouter({ apiKey: env.OPENROUTER_API_KEY }).chat("meta-llama/llama-3.3-70b-instruct:free"),
-  },
-];
+export const PROVIDER_KEY_NAMES = {
+  google: "GOOGLE_GENERATIVE_AI_API_KEY",
+  groq: "GROQ_API_KEY",
+  openrouter: "OPENROUTER_API_KEY",
+} as const satisfies Record<ModelProvider, string>;
 
-export const getModelChain = (task: AgentTask): ModelEntry[] => {
-  switch (task) {
-    case "draft":
-      return candidates().filter((entry) => entry.hasKey);
+type ModelSlot = "flash" | "flashLite" | "groq" | "openrouter";
+
+const keyOf = (provider: ModelProvider) => env[PROVIDER_KEY_NAMES[provider]];
+
+// ids are overridable so a model retired from a free tier can be swapped in the task environment without a deploy
+const slots = (): Record<ModelSlot, ModelEntry> => {
+  const flash = env.AI_MODEL_GEMINI;
+  const flashLite = env.AI_MODEL_GEMINI_LITE;
+  const groq = env.AI_MODEL_GROQ;
+  const openrouter = env.AI_MODEL_OPENROUTER;
+  // thinking tokens count against the free daily quota and add nothing to an extraction; gemini 3 takes a level
+  const google = { google: { thinkingConfig: { thinkingLevel: "minimal" as const } } };
+  return {
+    flash: {
+      provider: "google",
+      modelId: flash,
+      create: () => createGoogleGenerativeAI({ apiKey: keyOf("google") })(flash),
+      providerOptions: google,
+    },
+    flashLite: {
+      provider: "google",
+      modelId: flashLite,
+      create: () => createGoogleGenerativeAI({ apiKey: keyOf("google") })(flashLite),
+      providerOptions: google,
+    },
+    groq: {
+      provider: "groq",
+      modelId: groq,
+      create: () => createGroq({ apiKey: keyOf("groq") })(groq),
+      // strict mode refuses maxLength and friends, and the zod schema checks the output anyway; gpt-oss reasons
+      // before it answers, and at the default effort the reasoning eats the token budget and cuts the json short
+      providerOptions: { groq: { strictJsonSchema: false, reasoningEffort: "low" } },
+    },
+    openrouter: {
+      provider: "openrouter",
+      modelId: openrouter,
+      create: () => createOpenRouter({ apiKey: keyOf("openrouter") }).chat(openrouter),
+    },
+  };
+};
+
+// free tiers only: Flash is kept for the one-off profile draft (about 20 a day), batch work runs on Flash-Lite
+const ROLE_SLOTS: Record<ModelRole, readonly ModelSlot[]> = {
+  draft: ["flash", "flashLite", "groq", "openrouter"],
+  extract: ["flashLite", "groq", "openrouter"],
+  score: ["flashLite", "groq", "openrouter"],
+};
+
+export const fullModelChain = (role: ModelRole): ModelEntry[] => {
+  const all = slots();
+  return ROLE_SLOTS[role].map((slot) => all[slot]);
+};
+
+export const getModelChain = (role: ModelRole): ModelEntry[] =>
+  fullModelChain(role).filter((entry) => !!keyOf(entry.provider));
+
+// names only, never values: the task logs them so a key missing in one environment shows up in its runs
+export const missingProviderKeys = (): string[] =>
+  (Object.keys(PROVIDER_KEY_NAMES) as ModelProvider[])
+    .filter((provider) => !keyOf(provider))
+    .map((provider) => PROVIDER_KEY_NAMES[provider]);
+
+export const distinctModels = (): { entry: ModelEntry; roles: ModelRole[]; hasKey: boolean }[] => {
+  const byId = new Map<string, { entry: ModelEntry; roles: ModelRole[]; hasKey: boolean }>();
+  for (const role of MODEL_ROLES) {
+    for (const entry of fullModelChain(role)) {
+      const id = `${entry.provider}:${entry.modelId}`;
+      const found = byId.get(id) ?? { entry, roles: [], hasKey: !!keyOf(entry.provider) };
+      found.roles.push(role);
+      byId.set(id, found);
+    }
   }
+  return [...byId.values()];
 };

@@ -4,6 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 
 import { db } from "@/database";
 
+import { seedStudioNakhla } from "./seed-searches";
 import { account, businessProfiles, icps, user } from "./schema";
 
 // local demo accounts only: the dev branch never holds real users' data
@@ -12,6 +13,7 @@ const SEED_PASSWORD = "atlas-emballage-2026";
 const SEED_USERS = [
   { id: "seed-user-atlas", name: "Salma Bennani", email: "salma@atlas-emballage.ma" },
   { id: "seed-user-manual", name: "Youssef Alaoui", email: "youssef@menuiserie-alaoui.ma" },
+  { id: "seed-user-nakhla", name: "Salma Bennani", email: "salma@studionakhla.ma" },
 ] as const;
 
 const DRAFTED_AT = new Date("2026-12-03T09:14:00Z");
@@ -92,7 +94,7 @@ const seed = async () => {
         cities: ["casablanca"],
         radiusKm: 15,
         targetSize: "independent",
-        signals: ["takeaway", "has_website"],
+        wantedSignals: ["website_missing", "social_only"],
         excludes: "Grandes chaînes nationales et internationales, cafés d’hôtels.",
         status: "active",
         origin: "manual",
@@ -107,7 +109,7 @@ const seed = async () => {
         cities: ["rabat", "sale"],
         radiusKm: 10,
         targetSize: "independent",
-        signals: ["has_website"],
+        wantedSignals: ["website_missing"],
         status: "active",
         origin: "manual",
         createdAt: new Date("2026-12-03T10:05:00Z"),
@@ -121,7 +123,7 @@ const seed = async () => {
         cities: ["marrakech"],
         radiusKm: 20,
         targetSize: "small_chain",
-        signals: ["stars_3_4", "has_website"],
+        wantedSignals: ["website_broken", "website_slow"],
         excludes: "Hôtels de luxe et grands groupes internationaux.",
         status: "active",
         origin: "ai",
@@ -138,7 +140,7 @@ const seed = async () => {
         // the design shows 8 km; the closest step the form offers is 10
         radiusKm: 10,
         targetSize: "independent",
-        signals: ["takeaway", "has_website"],
+        wantedSignals: ["website_missing", "social_only"],
         status: "suggested",
         origin: "ai",
         rationale: "Beaucoup de vente à emporter, et peu servis par les grossistes de Casablanca.",
@@ -151,18 +153,20 @@ const seed = async () => {
         cities: ["casablanca"],
         radiusKm: 15,
         targetSize: "independent",
-        signals: ["has_website"],
+        wantedSignals: ["website_missing"],
         status: "suggested",
         origin: "ai",
         rationale: "Gobelets et pots imprimés, avec un pic de commandes d’avril à septembre.",
       },
     ])
     .onConflictDoNothing();
+
+  await seedStudioNakhla("seed-user-nakhla");
 };
 
 seed()
   .then(() => {
-    console.info(`Seed: done. Sign in as ${SEED_USERS[0].email} or ${SEED_USERS[1].email} with "${SEED_PASSWORD}".`);
+    console.info(`Seed: done. Sign in as ${SEED_USERS.map((seedUser) => seedUser.email).join(", ")} with "${SEED_PASSWORD}".`);
   })
   .catch((error: unknown) => {
     console.error("Seed failed:", error);

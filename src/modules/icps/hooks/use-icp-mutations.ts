@@ -15,6 +15,7 @@ const useInvalidateIcps = () => {
       queryClient.invalidateQueries(trpc.icps.getOptions.queryFilter()),
       queryClient.invalidateQueries(trpc.icps.getSuggestions.queryFilter()),
       queryClient.invalidateQueries(trpc.dashboard.getSummary.queryFilter()),
+      queryClient.invalidateQueries(trpc.leadSearches.getLaunchContext.queryFilter()),
     ]);
 };
 

@@ -4,9 +4,11 @@ import { z } from "zod";
 
 import { db } from "@/database";
 import { businessProfiles, icps } from "@/database/schema";
+import { AiQuotaError } from "@/modules/agent/server/lib/fallback";
 import { suggestIcps } from "@/modules/agent/server/suggest-icps";
 import { SUGGEST_ICPS_TASK_ID, SUGGEST_MAX_DURATION_S } from "@/modules/icps/constants";
 
+import { warnMissingModelKeys } from "./model-keys";
 import { aiQueue } from "./queues";
 
 // a null run id is this run's own claim: the procedure stores the id only after the trigger call returns
@@ -32,6 +34,7 @@ export const suggestIcpsTask = schemaTask({
   // a retry would spend another request of the daily model quota
   retry: { maxAttempts: 1 },
   run: async ({ userId }, { ctx }) => {
+    warnMissingModelKeys();
     const runId = ctx.run.id;
     const profile = await db.query.businessProfiles.findFirst({
       where: and(stillRunning(userId, runId), isNotNull(businessProfiles.confirmedAt)),
@@ -47,14 +50,14 @@ export const suggestIcpsTask = schemaTask({
     try {
       result = await suggestIcps({ profile, serviceArea: profile.serviceArea });
     } catch (error) {
-      logger.error("suggestions failed", { error });
+      logger.error("suggestions failed", { error, attempts: error instanceof AiQuotaError ? error.attempts : undefined });
       await markFailed(userId, runId);
       return { status: "failed" as const };
     }
     logger.info("suggestions done", {
       count: result.suggestions.length,
       provider: result.provider,
-      fellBack: result.fellBack,
+      failures: result.failures,
       usage: result.usage,
     });
 

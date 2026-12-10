@@ -2,8 +2,7 @@ import { z } from "zod";
 
 import { CITY_KEYS } from "@/lib/morocco-cities";
 
-import { ICP_LIMITS, RADIUS_STEPS, SECTOR_KEYS, SIGNAL_KEYS, TARGET_SIZES } from "./constants";
-import { pruneSignals } from "./lib/describe-icp-query";
+import { ICP_LIMITS, NEED_SIGNAL_KEYS, RADIUS_STEPS, SECTOR_KEYS, TARGET_SIZES } from "./constants";
 
 const dedupe = <T>(values: T[]) => [...new Set(values)];
 
@@ -29,6 +28,12 @@ const cities = z
 
 const radiusKm = z.literal(RADIUS_STEPS, { message: "validation.icp.radius" });
 
+// kept in the list's order, so a saved profile reads the same whichever box was ticked first
+const wantedSignals = z
+  .array(z.enum(NEED_SIGNAL_KEYS))
+  .transform((keys) => NEED_SIGNAL_KEYS.filter((key) => keys.includes(key)))
+  .pipe(z.array(z.enum(NEED_SIGNAL_KEYS)).min(ICP_LIMITS.wantedSignalsMin, { message: "validation.icp.signalsMin" }));
+
 export const icpFormSchema = z.object({
   name: z
     .string()
@@ -39,7 +44,9 @@ export const icpFormSchema = z.object({
   cities,
   radiusKm,
   targetSize: z.enum(TARGET_SIZES),
-  signals: z.array(z.enum(SIGNAL_KEYS)).transform(dedupe),
+  wantedSignals,
+  // true while the section still shows the AI's choice; the form clears it on the first touch
+  aiSignals: z.boolean(),
   excludes: z
     .string()
     .trim()
@@ -54,12 +61,6 @@ export const icpIdSchema = z.object({ id: z.string().min(1).max(64) });
 
 export const icpUpdateSchema = icpFormSchema.extend(icpIdSchema.shape);
 
-// the form hides signals that don't fit the sectors; the server drops them too before saving
-export const toIcpRow = (values: IcpFormValues) => ({
-  ...values,
-  signals: pruneSignals(values.signals, values.sectors),
-});
-
 // what the model returns: allow-list keys only, every string capped; a key outside the lists fails the parse.
 // the radius is a plain integer because gemini only takes string enums; it's snapped to a step afterwards
 export const icpSuggestionSchema = z.object({
@@ -68,7 +69,7 @@ export const icpSuggestionSchema = z.object({
   cities: z.array(z.enum(CITY_KEYS)).max(ICP_LIMITS.citiesMax),
   radiusKm: z.number().int().min(1).max(100),
   targetSize: z.enum(TARGET_SIZES),
-  signals: z.array(z.enum(SIGNAL_KEYS)).max(SIGNAL_KEYS.length),
+  wantedSignals: z.array(z.enum(NEED_SIGNAL_KEYS)).max(NEED_SIGNAL_KEYS.length),
   excludes: z.string().max(ICP_LIMITS.excludes),
   rationale: z.string().max(ICP_LIMITS.rationale),
 });

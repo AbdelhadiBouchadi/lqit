@@ -5,8 +5,8 @@ import { useCallback, useMemo } from "react";
 
 import { type CityKey, getCity, MOROCCO_CITIES } from "@/lib/morocco-cities";
 
-import { ICP_SECTORS, type SectorKey, type SignalKey, TARGET_SIZE_LABEL_KEYS, type TargetSize } from "../constants";
-import { formatTag, getSector, getSignal } from "../lib/describe-icp-query";
+import { ICP_SECTORS, type NeedSignalKey, type SectorKey, TARGET_SIZE_LABEL_KEYS, type TargetSize } from "../constants";
+import { getNeedSignal, getSector } from "../lib/describe-icp-query";
 
 // stored keys to French labels, for the list, the cards and the form
 export const useIcpLabels = () => {
@@ -18,15 +18,9 @@ export const useIcpLabels = () => {
     return found ? t(found.labelKey) : key;
   }, [t]);
 
-  const signal = useCallback((key: SignalKey) => {
-    const found = getSignal(key);
+  const signal = useCallback((key: NeedSignalKey) => {
+    const found = getNeedSignal(key);
     return found ? t(found.labelKey) : key;
-  }, [t]);
-
-  const signalChip = useCallback((key: SignalKey) => {
-    const found = getSignal(key);
-    if (!found) return key;
-    return t("chipLabelKey" in found ? found.chipLabelKey : found.labelKey);
   }, [t]);
 
   const city = useCallback((key: CityKey) => {
@@ -48,7 +42,6 @@ export const useIcpLabels = () => {
       ICP_SECTORS.map((item) => ({
         value: item.key,
         label: t(item.labelKey),
-        hint: item.tags.map(formatTag).join(" | "),
       })),
     [t],
   );
@@ -58,5 +51,5 @@ export const useIcpLabels = () => {
     [t],
   );
 
-  return { sector, signal, signalChip, city, cities, zone, targetSize, sectorOptions, cityOptions };
+  return { sector, signal, city, cities, zone, targetSize, sectorOptions, cityOptions };
 };
