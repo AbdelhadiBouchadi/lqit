@@ -54,7 +54,7 @@ export const SEARCHES_PATH: Route = "/recherches";
 export const NEW_SEARCH_PATH: Route = "/recherches/nouvelle";
 export const searchPath = (id: string) => `/recherches/${id}` as Route;
 export const newSearchPath = (icpId: string) => `/recherches/nouvelle?icp=${encodeURIComponent(icpId)}` as Route;
-// the leads list arrives with its own branch; until then the link opens the page it will be
+// «Voir les N nouveaux leads»: the table filtered to this search's leads still marked new
 export const searchLeadsPath = (id: string) => `/leads?recherche=${encodeURIComponent(id)}&statut=new` as Route;
 
 // product names, shown as is in «Modèle» and the fallback alert

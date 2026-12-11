@@ -11,7 +11,7 @@ import { SAMPLE_LEADS, SAMPLE_SEARCH } from "../../constants";
 
 export const FeedbackSample = () => {
   const t = useTranslations("system");
-  const tLead = useTranslations("system.leadStatus");
+  const tLead = useTranslations("leads.status");
   const tActions = useTranslations("common.actions");
   const [lastAnswer, setLastAnswer] = useState<boolean | null>(null);
 

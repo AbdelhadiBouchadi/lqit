@@ -39,6 +39,15 @@
       "noPlaces": "Aucun lieu ne correspond à ce profil dans cette zone. Élargissez le rayon ou ajoutez un secteur.",
       "failed": "La recherche s’est arrêtée avant la fin. Les leads déjà notés sont gardés.",
       "startFailed": "La recherche n’a pas pu démarrer. Réessayez dans un instant."
+    },
+    "leads": {
+      "notFound": "Ce lead est introuvable."
+    },
+    "outreach": {
+      "dailyLimit": "Limite de brouillons atteinte pour aujourd’hui. Réessayez demain.",
+      "drafting": "Un brouillon est déjà en cours de rédaction pour ce canal.",
+      "startFailed": "La rédaction n’a pas pu démarrer. Réessayez dans un instant.",
+      "notFound": "Ce brouillon est introuvable."
     }
   },
   "validation": {
@@ -97,7 +106,9 @@
     },
     "score": {
       "label": "Score : {score} sur 100",
-      "outOf": "sur 100"
+      "outOf": "sur 100",
+      "split": "Adéquation {fit} sur 40, besoin {need} sur 60",
+      "splitShort": "{fit} + {need}"
     },
     "found": {
       "label": "Nouveau"
@@ -409,14 +420,6 @@
       "link": "Voir la fiche",
       "disabled": "Lancement désactivé",
       "loading": "Analyse en cours"
-    },
-    "leadStatus": {
-      "new": "Nouveau",
-      "qualified": "Qualifié",
-      "contacted": "Contacté",
-      "won": "Gagné",
-      "lost": "Perdu",
-      "discarded": "Écarté"
     },
     "alerts": {
       "infoBody": "Ensuite, l’IA lit chaque site, applique la taille et les exclusions, puis note le lead sur 100.",
@@ -792,6 +795,332 @@
       "socialOnlyFromSite": "Le site renvoie seulement vers {kind, select, facebook {une page Facebook} instagram {un compte Instagram} tiktok {un compte TikTok} whatsapp {un numéro WhatsApp} other {un réseau social}}",
       "socialOnlyMany": "{more, plural, =0 {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, pas de site} one {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et un autre réseau, pas de site} other {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et # autres réseaux, pas de site}}",
       "socialOnlyLinkInBio": "Une page de liens (type Linktree), pas de site"
+    }
+  },
+  "leads": {
+    "status": {
+      "new": "Nouveau",
+      "qualified": "Qualifié",
+      "contacted": "Contacté",
+      "won": "Gagné",
+      "lost": "Perdu",
+      "discarded": "Écarté"
+    },
+    "source": {
+      "overture": "Overture Maps",
+      "osm": "OpenStreetMap"
+    },
+    "sort": {
+      "label": "Tri : {sort}",
+      "aria": "Trier les leads",
+      "score": "score total",
+      "fit": "adéquation",
+      "need": "besoin",
+      "recent": "plus récents"
+    },
+    "list": {
+      "metaTitle": "Leads",
+      "title": "Leads",
+      "description": "{total, plural, =0 {Aucun lead pour l’instant.} one {# lead, dont {fresh, plural, =0 {aucun nouveau} one {# nouveau} other {# nouveaux}}.} other {# leads, dont {fresh, plural, =0 {aucun nouveau} one {# nouveau} other {# nouveaux}}.}}",
+      "export": "Exporter en CSV",
+      "emptyTitle": "Aucun lead pour l’instant",
+      "emptyDescription": "Lancez une première recherche à partir d’un profil cible. Les leads apparaîtront ici, notés sur 100.",
+      "emptyAction": "Nouvelle recherche",
+      "noResultsTitle": "Aucun lead ne correspond à ces filtres",
+      "noResultsDescription": "Retirez un filtre pour élargir.",
+      "resetFilters": "Réinitialiser les filtres",
+      "errorTitle": "Impossible de charger les leads",
+      "errorDescription": "La base de données n’a pas répondu. Vos leads sont intacts : réessayez dans un instant.",
+      "noun": "leads",
+      "noSite": "Pas de site",
+      "moreSignals": "+{count}",
+      "moreSignalsLabel": "{count, plural, one {# autre signal} other {# autres signaux}}",
+      "open": "Ouvrir",
+      "remove": "Supprimer",
+      "rowActions": "Actions pour {name}",
+      "mobileSummary": "{total, plural, =0 {Aucun lead} one {# lead, trié par {sort}} other {# leads, triés par {sort}}}",
+      "placeAfter": ", {place}"
+    },
+    "columns": {
+      "company": "Entreprise",
+      "place": "Quartier",
+      "signals": "Signaux",
+      "score": "Score",
+      "scoreSplit": "adéq. + besoin",
+      "status": "Statut",
+      "found": "Trouvé",
+      "actions": "Actions"
+    },
+    "filters": {
+      "search": "Entreprise ou domaine…",
+      "searchLabel": "Rechercher un lead",
+      "add": "+ {label}",
+      "signal": "Signal",
+      "status": "Statut",
+      "icp": "Profil cible",
+      "searchFilter": "Recherche",
+      "score": "Score",
+      "scoreActive": "Score ≥ {min}",
+      "active": "{label} : {values}",
+      "activeMany": "{label} : {count}",
+      "removeFilter": "Retirer le filtre {label}",
+      "reset": "Réinitialiser",
+      "minScoreAll": "Tous",
+      "minScoreOption": "≥ {min}",
+      "noIcps": "Aucun profil cible",
+      "noSearches": "Aucune recherche",
+      "searchOption": "{name}, {date}",
+      "mobile": {
+        "trigger": "Filtres",
+        "triggerCount": "Filtres ({count})",
+        "title": "Filtres",
+        "minScore": "Score minimum",
+        "status": "Statut",
+        "signal": "Signal",
+        "icp": "Profil cible",
+        "allIcps": "Tous les profils",
+        "reset": "Réinitialiser",
+        "apply": "{count, plural, =0 {Aucun lead} one {Voir # lead} other {Voir # leads}}"
+      }
+    },
+    "selection": {
+      "changeStatus": "Changer le statut",
+      "export": "Exporter",
+      "remove": "Supprimer"
+    },
+    "toasts": {
+      "statusChanged": "Statut changé : {status}",
+      "statusChangedMany": "{count, plural, one {# lead passé en {status}} other {# leads passés en {status}}}",
+      "statusRestored": "Statut rétabli : {status}",
+      "removed": "{name} supprimé",
+      "removedMany": "{count, plural, one {# lead supprimé} other {# leads supprimés}}",
+      "exported": "{count, plural, one {# lead exporté} other {# leads exportés}}",
+      "exportFailedTitle": "Export impossible",
+      "exportFailedDescription": "Réessayez dans un instant."
+    },
+    "confirm": {
+      "removeTitle": "Supprimer {name} ?",
+      "removeDescription": "Le lead, ses preuves et ses brouillons seront supprimés. Si une prochaine recherche retrouve cette entreprise, elle reviendra comme nouveau lead.",
+      "removeManyTitle": "{count, plural, one {Supprimer # lead ?} other {Supprimer # leads ?}}",
+      "removeManyDescription": "Les leads, leurs preuves et leurs brouillons seront supprimés. Si une prochaine recherche retrouve ces entreprises, elles reviendront comme nouveaux leads.",
+      "keep": "Garder",
+      "remove": "Supprimer"
+    },
+    "export": {
+      "title": "{count, plural, one {Exporter # lead en CSV} other {Exporter # leads en CSV}}",
+      "description": "Un fichier pour Excel ou Google Sheets, une ligne par lead, avec ces colonnes :",
+      "limit": "Au-delà de {max} leads, seuls les {max} premiers sont exportés.",
+      "alert": "Les coordonnées viennent de données ouvertes : vérifiez-les avant d’appeler.",
+      "credit": "Le fichier se termine par les mentions des sources, que leurs licences demandent.",
+      "cancel": "Annuler",
+      "submit": "Exporter",
+      "submitting": "Export…",
+      "searchName": "{name}, {date}",
+      "overtureCredit": "Données : Overture Maps",
+      "overtureLicences": "Sources : CDLA Permissive 2.0 (Meta, Microsoft et autres), Apache 2.0 (Foursquare), CC0 1.0 (AllThePlaces). Détails : docs.overturemaps.org/attribution",
+      "osmCredit": "© les contributeurs d’OpenStreetMap, licence ODbL",
+      "columns": {
+        "company": "Entreprise",
+        "category": "Catégorie",
+        "address": "Adresse",
+        "neighbourhood": "Quartier",
+        "city": "Ville",
+        "phone": "Téléphone",
+        "email": "E-mail",
+        "website": "Site web",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "score": "Score",
+        "fit": "Adéquation",
+        "need": "Besoin",
+        "signals": "Signaux",
+        "status": "Statut",
+        "icp": "Profil cible",
+        "search": "Recherche",
+        "source": "Source",
+        "foundAt": "Trouvé le"
+      }
+    },
+    "detail": {
+      "metaTitle": "Lead",
+      "notFoundTitle": "Lead introuvable",
+      "notFoundDescription": "Ce lead a été supprimé, ou il appartient à un autre compte.",
+      "backToList": "Retour aux leads",
+      "errorTitle": "Impossible de charger ce lead",
+      "noSite": "Pas de site",
+      "statusLabel": "Statut : {status}",
+      "statusAria": "Changer le statut de {name}, actuellement {status}",
+      "more": "Plus d’actions",
+      "remove": "Supprimer le lead",
+      "position": "{position} sur {total}",
+      "outsideFilter": "Hors filtre",
+      "previous": "Lead précédent",
+      "next": "Lead suivant",
+      "draft": "Rédiger"
+    },
+    "why": {
+      "title": "Pourquoi ce lead",
+      "subtitle": "rédigé par l’IA à partir des preuves ci-dessous",
+      "outOf": "sur 100",
+      "fit": "Adéquation",
+      "need": "Besoin",
+      "total": "{points} / {max}",
+      "needEmpty": "Aucun signal de besoin trouvé.",
+      "verdict": {
+        "match": "Correspond",
+        "partial": "En partie",
+        "no_match": "Ne correspond pas",
+        "unknown": "Inconnu"
+      },
+      "criteria": {
+        "sector": "{match, select, alternate {Secteur : catégorie secondaire} other {Secteur : catégorie principale}}",
+        "zone": "Zone : à {km} km",
+        "zoneUnknown": "Zone : distance inconnue",
+        "listing": "Fiche joignable : {parts}",
+        "listingNone": "Fiche joignable : aucun contact",
+        "listingParts": {
+          "phone": "téléphone",
+          "email": "e-mail",
+          "address": "adresse"
+        },
+        "size": "{verdict, select, match {Taille : correspond} partial {Taille : proche} no_match {Taille : ne correspond pas} other {Taille : inconnue}}",
+        "notes": "{verdict, select, match {Notes pour l’IA : respectées} partial {Notes pour l’IA : en partie} no_match {Notes pour l’IA : non respectées} other {Notes pour l’IA : aucune}}"
+      }
+    },
+    "evidence": {
+      "title": "Preuves",
+      "summary": "{count, plural, =0 {aucun signal} one {# signal} other {# signaux}}, {need} points de besoin sur 60",
+      "empty": "Aucun signal de besoin pour ce lead.",
+      "points": "+{points}",
+      "counted": "déjà compté",
+      "unwanted": "non recherché",
+      "pointsHint": {
+        "counted": "Sans site et site en panne ne s’additionnent pas : l’autre signal compte déjà.",
+        "unwanted": "Ce profil cible ne cherche pas ce signal : il est affiché, sans points."
+      },
+      "sources": {
+        "places": "fiche du lieu",
+        "website": "contrôle automatique",
+        "pagespeed": "mesure PageSpeed",
+        "social": "réseaux sociaux",
+        "deep_search": "analyse approfondie"
+      },
+      "sourceAt": "{source}, {date}",
+      "siteCheck": {
+        "title": "Contrôle technique du site",
+        "response": "Réponse",
+        "responseOk": "Répond",
+        "responseError": "Erreur {status}",
+        "responseDown": "Injoignable",
+        "https": "HTTPS",
+        "httpsYes": "Présent",
+        "httpsNo": "Absent",
+        "mobile": "Affichage mobile",
+        "mobileValue": "{seconds} s",
+        "mobileFast": "Rapide",
+        "domain": "Domaine",
+        "hint": "Mesuré sur une connexion mobile simulée."
+      },
+      "social": {
+        "title": "Page sociale, pas de site web",
+        "linkInBio": "Page de liens",
+        "other": "Autre réseau"
+      },
+      "sitePages": {
+        "title": "Sur le site",
+        "readOn": "lu le {date}"
+      }
+    },
+    "contact": {
+      "title": "Prise de contact",
+      "hint": "Brouillons rédigés à partir de ces preuves. Lqit n’envoie rien.",
+      "draft": "Rédiger",
+      "view": "Voir"
+    },
+    "contacts": {
+      "title": "Coordonnées publiques",
+      "empty": "Aucune coordonnée publique.",
+      "updatedIn": "Fiche mise à jour en {year}",
+      "fromSite": "lu sur le site",
+      "socialKinds": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "link_in_bio": "Page de liens",
+        "whatsapp": "WhatsApp",
+        "other": "Réseau social"
+      }
+    },
+    "origin": {
+      "title": "Origine",
+      "place": "Lieu",
+      "map": "Voir sur la carte",
+      "noMap": "Position inconnue",
+      "search": "Recherche",
+      "icp": "Profil",
+      "removed": "Supprimé",
+      "source": "Source"
+    },
+    "history": {
+      "title": "Historique",
+      "found": "Trouvé par la recherche {name}",
+      "foundUnknown": "Trouvé par une recherche supprimée",
+      "statusChanged": "{from} → {to}",
+      "draftCreated": "{channel, select, email {Brouillon e-mail rédigé} whatsapp {Brouillon WhatsApp rédigé} other {Script d’appel rédigé}}{language, select, darija_latin { en darija} other {}}"
+    }
+  },
+  "outreach": {
+    "channels": {
+      "email": "E-mail",
+      "whatsapp": "WhatsApp",
+      "call": "Appel"
+    },
+    "rows": {
+      "email": "E-mail",
+      "whatsapp": "WhatsApp",
+      "call": "Script d’appel"
+    },
+    "callSteps": {
+      "opening": "Ouverture",
+      "finding": "Constat",
+      "question": "Question",
+      "offer": "Proposition",
+      "objection": "Si « on a déjà quelqu’un »"
+    },
+    "languages": {
+      "fr": "Français",
+      "darija_latin": "Darija"
+    },
+    "languageHints": {
+      "fr": "Vouvoiement",
+      "darija_latin": "En lettres latines"
+    },
+    "sheet": {
+      "title": "Brouillons pour {name}",
+      "titleShort": "Brouillons",
+      "description": "Copiez-les, Lqit n’envoie rien.",
+      "close": "Fermer",
+      "tabsLabel": "Canal",
+      "languageLabel": "Langue",
+      "emptyDescription": "{channel, select, email {Un e-mail court} whatsapp {Un message WhatsApp} other {Un script d’appel en cinq temps}}, rédigé à partir des preuves de ce lead.",
+      "draft": "Rédiger",
+      "cost": "1 requête IA",
+      "costLeft": "1 requête IA · il vous en reste {count} aujourd’hui",
+      "capReached": "Vous avez rédigé {cap} brouillons aujourd’hui. Réessayez demain.",
+      "drafting": "Rédaction en cours…",
+      "failedTitle": "La rédaction a échoué",
+      "failedDescription": "Le modèle n’a pas répondu ou sa réponse était inutilisable. Cette requête ne vous est pas décomptée.",
+      "subject": "Objet",
+      "body": "Message",
+      "stepLine": "Phrase de l’étape {step}",
+      "basedOn": "Appuyé sur",
+      "regenerate": "Régénérer",
+      "copy": "Copier"
+    },
+    "toasts": {
+      "copiedContacted": "Brouillon copié, lead passé en Contacté",
+      "copied": "Brouillon copié",
+      "copyFailed": "Copie impossible : sélectionnez le texte à la main."
     }
   }
 }

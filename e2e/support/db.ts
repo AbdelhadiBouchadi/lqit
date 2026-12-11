@@ -68,3 +68,54 @@ export const insertSearches = async (email: string, icpId: string, name: string,
 export const deleteSearches = async (ids: readonly string[]) => {
   if (ids.length) await sql()`delete from lead_searches where id = any(${ids as string[]})`;
 };
+
+export interface SeededLead {
+  name: string;
+  fit: number;
+  need: number;
+  status?: "new" | "qualified" | "contacted" | "won" | "lost" | "discarded";
+  domain?: string | null;
+  signals?: readonly { kind: "website_missing" | "website_broken" | "website_slow" | "website_no_https" | "social_only"; points: number }[];
+  minutesAgo?: number;
+}
+
+// leads with their signals and a found event, as a finished search would leave them; the account's deletion cleans them up
+export const insertLeads = async (email: string, icpId: string, searchId: string, leads: readonly SeededLead[]) => {
+  const userId = await userIdOf(email);
+  const ids: string[] = [];
+  for (const lead of leads) {
+    const id = randomUUID();
+    const domain = lead.domain === undefined ? `${lead.name.toLowerCase().replace(/[^a-z]+/g, "-")}.test` : lead.domain;
+    const fitCriteria = [
+      { key: "sector", verdict: "match", params: { points: 12, match: "primary" } },
+      { key: "zone", verdict: "match", params: { points: 8, km: 2.4 } },
+      { key: "listing", verdict: "partial", params: { points: 6, phone: 1, email: 0, address: 1 } },
+      { key: "size", verdict: "unknown", params: { points: 2 } },
+      { key: "notes", verdict: "unknown", params: { points: 0 } },
+    ];
+    const createdAt = new Date(Date.now() - (lead.minutesAgo ?? 60) * 60_000).toISOString();
+    await sql()`insert into leads
+      (id, user_id, search_id, icp_id, source, overture_id, company_name, category, locality, city_key, lat, lon, phones, website, domain,
+       fit_score, need_score, score, score_reason, fit_criteria, status, created_at, updated_at)
+      values (${id}, ${userId}, ${searchId}, ${icpId}, 'overture', ${`e2e-${id}`}, ${lead.name}, 'restaurant', 'الدار البيضاء', 'casablanca', 33.589, -7.632,
+        ${["+212 522 00 00 00"]}, ${domain ? `https://${domain}` : null}, ${domain}, ${lead.fit}, ${lead.need}, ${lead.fit + lead.need},
+        'Restaurant de quartier sans site à jour.', ${JSON.stringify(fitCriteria)}::jsonb, ${lead.status ?? "new"}, ${createdAt}, ${createdAt})`;
+    for (const signal of lead.signals ?? []) {
+      await sql()`insert into lead_signals (id, user_id, lead_id, kind, points, source_kind, params, summary_key, summary_params)
+        values (${`${id}-${signal.kind}`}, ${userId}, ${id}, ${signal.kind}, ${signal.points}, 'website',
+          ${JSON.stringify(signal.kind === "website_slow" ? { band: "poor", ms: 6800 } : {})}::jsonb,
+          ${signal.kind === "website_slow" ? "signals.summary.websiteSlowPsi" : "signals.summary.websiteMissing"},
+          ${JSON.stringify(signal.kind === "website_slow" ? { seconds: "6,8" } : {})}::jsonb)`;
+    }
+    await sql()`insert into lead_events (id, user_id, lead_id, type, search_id, created_at, updated_at)
+      values (${`${id}-found`}, ${userId}, ${id}, 'found', ${searchId}, ${createdAt}, ${createdAt})`;
+    ids.push(id);
+  }
+  return ids;
+};
+
+export const insertEmailDraft = async (email: string, leadId: string, subject: string, body: string) => {
+  const userId = await userIdOf(email);
+  await sql()`insert into outreach_drafts (id, user_id, lead_id, channel, language, subject, body, status, provider)
+    values (${randomUUID()}, ${userId}, ${leadId}, 'email', 'fr', ${subject}, ${body}, 'ready', 'google')`;
+};

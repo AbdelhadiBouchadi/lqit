@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 
 import { db as defaultDb } from "@/database";
-import { leadEvidence, leadSearches, leads, leadSignals, places } from "@/database/schema";
+import { leadEvents, leadEvidence, leadSearches, leads, leadSignals, places } from "@/database/schema";
 import { haversineKm } from "@/lib/geo";
 import { placeLabel } from "@/lib/morocco-cities";
 import type { PlacesQuery } from "@/lib/places";
@@ -619,6 +619,12 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
     }
     if (signalRows.length) await database.insert(leadSignals).values(signalRows).onConflictDoNothing();
     if (evidenceRows.length) await database.insert(leadEvidence).values(evidenceRows);
+    // the first line of each lead's history: which search found it
+    if (inserted.length) {
+      await database
+        .insert(leadEvents)
+        .values(inserted.map((lead) => ({ userId, leadId: lead.id, type: "found" as const, searchId, createdAt: fetchedAt })));
+    }
   }
 };
 

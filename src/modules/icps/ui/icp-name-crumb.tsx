@@ -1,15 +1,21 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
 
 import { useTRPC } from "@/trpc/client";
 
-// reads the getOne the page prefetched; a missing profile keeps a generic label
-export const IcpNameCrumb = ({ icpId }: { icpId: string }) => {
+const IcpName = ({ icpId }: { icpId: string }) => {
   const t = useTranslations("icps.detail");
   const trpc = useTRPC();
-  const { data } = useQuery(trpc.icps.getOne.queryOptions({ id: icpId }));
-  if (data === undefined) return null;
+  const { data } = useSuspenseQuery(trpc.icps.getOne.queryOptions({ id: icpId }));
   return <>{data?.name ?? t("notFoundTitle")}</>;
 };
+
+// suspends on the slot's prefetch, so the server and the browser render the same name
+export const IcpNameCrumb = ({ icpId }: { icpId: string }) => (
+  <Suspense fallback={null}>
+    <IcpName icpId={icpId} />
+  </Suspense>
+);
