@@ -1,7 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { GlobeIcon, MapPinIcon, MoreHorizontalIcon, PencilIcon, SearchXIcon, TagIcon } from "lucide-react";
+import { AppWindowIcon, GlobeIcon, MapPinIcon, MoreHorizontalIcon, PencilIcon, SearchXIcon, TagIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,6 +12,7 @@ import { LeadStatusBadge } from "@/components/shared/lead-status-badge";
 import { LoadingState } from "@/components/shared/loading-state";
 import { QueryBoundary } from "@/components/shared/query-boundary";
 import { ScoreSplit } from "@/components/shared/score-split";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -26,6 +27,7 @@ import { usePlaceText } from "../../hooks/use-lead-labels";
 import { useLeadsFilters } from "../../hooks/use-leads-filters";
 import { filtersOf } from "../../lib/filter-state";
 import { serializeLeadsFilters } from "../../params";
+import { DeepSearchPanel } from "../deep-search-panel";
 import { EvidenceSection } from "../evidence-cards";
 import { ExternalLink } from "../external-link";
 import { ContactsCard, HistoryCard, OriginCard } from "../side-cards";
@@ -82,6 +84,12 @@ const LeadIdView = ({ leadId }: { leadId: string }) => {
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{lead.companyName}</h1>
             <LeadStatusBadge status={lead.status} className="max-md:hidden" />
+            {lead.lastAnalysis && lead.lastAnalysis.pagesVisited > 0 && ["done", "expired", "canceled"].includes(lead.lastAnalysis.status) ? (
+              <Badge variant="outline">
+                <AppWindowIcon aria-hidden className="text-primary" />
+                {t("deep.badge")}
+              </Badge>
+            ) : null}
           </div>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
@@ -131,6 +139,7 @@ const LeadIdView = ({ leadId }: { leadId: string }) => {
           <div className="max-md:hidden">
             <ContactPanel leadId={lead.id} />
           </div>
+          <DeepSearchPanel lead={lead} />
           <ContactsCard lead={lead} />
           <OriginCard lead={lead} />
           <HistoryCard lead={lead} />

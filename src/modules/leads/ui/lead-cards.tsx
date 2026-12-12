@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { FoundMarker } from "@/components/shared/found-marker";
+import { AnalysedIcon } from "./analysed-icon";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { ScoreBadge } from "@/components/shared/score-badge";
 import { SignalBadge } from "@/components/shared/signal-badge";
@@ -34,6 +35,7 @@ export const LeadCards = ({ leads, hrefFor }: { leads: readonly LeadListItem[]; 
                 >
                   <span className="truncate">{lead.companyName}</span>
                   {lead.status === "new" ? <FoundMarker /> : null}
+                  {lead.analysedAt ? <AnalysedIcon /> : null}
                 </Link>
                 <span className="truncate text-[13px] text-muted-foreground">
                   {lead.domain ?? <span className="italic">{t("noSite")}</span>}

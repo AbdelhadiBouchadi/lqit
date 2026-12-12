@@ -2,6 +2,7 @@ import { and, count, eq } from "drizzle-orm";
 
 import { db } from "@/database";
 import { businessProfiles, icps, leads, leadSearches } from "@/database/schema";
+import { deepBudget } from "@/lib/deep-caps";
 import { countUserSearchesToday, userCap } from "@/lib/search-caps";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
@@ -9,7 +10,7 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 export const dashboardRouter = createTRPCRouter({
   getSummary: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.auth.user.id;
-    const [profile, [icpCount], [searchCount], [leadCount], used] = await Promise.all([
+    const [profile, [icpCount], [searchCount], [leadCount], used, deep] = await Promise.all([
       db.query.businessProfiles.findFirst({
         where: eq(businessProfiles.userId, userId),
         columns: { companyName: true },
@@ -21,11 +22,13 @@ export const dashboardRouter = createTRPCRouter({
       db.select({ total: count() }).from(leadSearches).where(eq(leadSearches.userId, userId)),
       db.select({ total: count() }).from(leads).where(eq(leads.userId, userId)),
       countUserSearchesToday(userId, new Date()),
+      deepBudget(userId),
     ]);
     return {
       companyName: profile?.companyName ?? null,
       counts: { icps: icpCount?.total ?? 0, searches: searchCount?.total ?? 0, leads: leadCount?.total ?? 0 },
       usageToday: { used, cap: userCap() },
+      deepUsage: { today: deep.userToday, cap: deep.userCap, month: deep.month, monthCap: deep.monthCap },
     };
   }),
 });

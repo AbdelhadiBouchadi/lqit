@@ -22,6 +22,7 @@ const LeadPage = async ({ params }: PageProps<"/leads/[leadId]">) => {
   const queryClient = getQueryClient();
   void queryClient.prefetchQuery(trpc.leads.getOne.queryOptions({ id: leadId }));
   void queryClient.prefetchQuery(trpc.outreach.getByLead.queryOptions({ leadId }));
+  void queryClient.prefetchQuery(trpc.deepSearch.getBudget.queryOptions());
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

@@ -14,6 +14,7 @@ import { useSignalSummary } from "../hooks/use-lead-labels";
 import { splitHighlight } from "../lib/contact-links";
 import { signalPointsState, slowSeconds } from "../lib/signal-grade";
 import type { LeadGetOne, LeadSignal } from "../types";
+import { DeepEvidenceCards } from "./deep-evidence";
 import { ExternalLink } from "./external-link";
 
 const SITE_CHECK_KINDS: readonly NeedSignalKey[] = ["website_broken", "website_slow", "website_no_https"];
@@ -180,9 +181,11 @@ const SimpleSignalCard = ({ lead, signal }: { lead: LeadGetOne; signal: LeadSign
   );
 };
 
-const SitePagesCard = ({ evidence }: { evidence: LeadGetOne["evidence"] }) => {
+const SitePagesCard = ({ evidence: all }: { evidence: LeadGetOne["evidence"] }) => {
   const t = useTranslations("leads.evidence.sitePages");
   const format = useFormatter();
+  // the deep search's evidence has its own cards, with the finding as title
+  const evidence = all.filter((item) => !item.deepAnalysisId);
   if (evidence.length === 0) return null;
   return (
     <EvidenceCard icon={<FileTextIcon aria-hidden className="size-4 text-primary" />} title={t("title")}>
@@ -224,6 +227,7 @@ export const EvidenceSection = ({ lead }: { lead: LeadGetOne }) => {
         <span className="text-[13px] text-muted-foreground">{t("summary", { count: lead.signals.length, need: lead.needScore })}</span>
       </h2>
       {lead.signals.length === 0 && lead.evidence.length === 0 ? <p className="text-sm text-muted-foreground">{t("empty")}</p> : null}
+      <DeepEvidenceCards lead={lead} />
       <SiteCheckCard lead={lead} />
       {social.map((signal) => (
         <SocialCard key={signal.id} lead={lead} signal={signal} />

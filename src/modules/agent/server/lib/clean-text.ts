@@ -17,3 +17,19 @@ export const cleanParagraphs = (value: string): string =>
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+// loose enough for a model that swaps ’ for ' or changes case, strict on the words themselves; `<` and `>` become
+// spaces as they did in the prompt, so a quote of «Commandes < 100 unités» still matches
+export const comparableText = (value: string) =>
+  cleanText(value.replace(/[<>]/g, " "))
+    .toLowerCase()
+    .replace(/[’‘`´]/g, "'")
+    .replace(/[“”«»„]/g, '"')
+    .replace(/\s*"\s*/g, '"')
+    .replace(/[.…]+$/, "");
+
+// the evidence rule: a quote of at least 8 characters found in the text the browser or the fetch actually read
+export const quoteAppearsIn = (excerpt: string, text: string) => {
+  const needle = comparableText(excerpt);
+  return needle.length >= 8 && comparableText(text).includes(needle);
+};

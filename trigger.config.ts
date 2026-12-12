@@ -19,5 +19,7 @@ export default defineConfig({
   build: {
     // Tasks import `@/database`, which is guarded by `server-only`; this condition makes that import resolve.
     conditions: ['react-server'],
+    // Stagehand reads its extension archive from its own package folder, which a bundle would move.
+    external: ['@browserbasehq/stagehand'],
   },
 });

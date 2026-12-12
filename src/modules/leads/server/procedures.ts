@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/database";
-import { icps, leadEvents, leads, leadSearches } from "@/database/schema";
+import { deepAnalyses, icps, leadEvents, leadEvidence, leads, leadSearches } from "@/database/schema";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 import { LEADS_PAGE_SIZE, type LeadStatus } from "../constants";
@@ -82,6 +82,10 @@ export const leadsRouter = createTRPCRouter({
           createdAt: true,
         },
         with: { signals: { columns: signalColumns } },
+        // the browser icon after the name: the last analysis that reached the lead's pages
+        extras: (table, { sql: raw }) => ({
+          analysedAt: raw<string | null>`(select max(d.ended_at) from deep_analyses d where d.lead_id = ${table.id} and d.user_id = ${table.userId} and d.status in ('done', 'expired', 'canceled') and d.pages_visited > 0)`.as("analysed_at"),
+        }),
       }),
       db.select({ total: count() }).from(leads).where(where),
       // the header counts every lead, whatever the filters
@@ -92,7 +96,7 @@ export const leadsRouter = createTRPCRouter({
     ]);
     const total = filtered?.total ?? 0;
     return {
-      items: rows.map((row) => ({ ...row, signals: [...row.signals].sort(compareSignals) })),
+      items: rows.map(({ analysedAt, ...row }) => ({ ...row, analysedAt: analysedAt ? new Date(analysedAt) : null, signals: [...row.signals].sort(compareSignals) })),
       total,
       totalPages: Math.max(1, Math.ceil(total / LEADS_PAGE_SIZE)),
       allCount: all?.total ?? 0,
@@ -108,7 +112,9 @@ export const leadsRouter = createTRPCRouter({
       with: {
         signals: { columns: { ...signalColumns, sourceKind: true, url: true, detectedAt: true } },
         evidence: {
-          columns: { id: true, signalId: true, url: true, excerpt: true, highlight: true, fetchedAt: true },
+          columns: { id: true, signalId: true, url: true, excerpt: true, highlight: true, fetchedAt: true, deepAnalysisId: true, findingKey: true },
+          // the image itself is loaded on demand; the page only needs to know there is one
+          extras: (table, { sql: raw }) => ({ hasScreenshot: raw<boolean>`(${table.screenshot} is not null)`.as("has_screenshot") }),
           orderBy: (evidence, { asc: ascending }) => [ascending(evidence.fetchedAt)],
         },
         events: {
@@ -122,11 +128,27 @@ export const leadsRouter = createTRPCRouter({
     });
     if (!row) return null;
     const { search, ...lead } = row;
+    const lastAnalysis = await db.query.deepAnalyses.findFirst({
+      where: and(eq(deepAnalyses.userId, ctx.auth.user.id), eq(deepAnalyses.leadId, row.id)),
+      columns: { id: true, batchId: true, searchId: true, status: true, browserSeconds: true, pagesVisited: true, scoreBefore: true, scoreAfter: true, startedAt: true, endedAt: true, errorKey: true },
+      orderBy: [desc(deepAnalyses.createdAt), desc(deepAnalyses.id)],
+    });
     return {
       ...lead,
+      lastAnalysis: lastAnalysis ? { ...lastAnalysis, evidenceAdded: lead.evidence.filter((item) => item.deepAnalysisId === lastAnalysis.id).length } : null,
       signals: [...lead.signals].sort(compareSignals),
       search: search ? { id: search.id, name: search.icpSnapshot.name, createdAt: search.createdAt } : null,
     };
+  }),
+
+  // a data url, asked for when the card scrolls into view: the screenshots stay out of getOne
+  getEvidenceScreenshot: protectedProcedure.input(leadIdSchema).query(async ({ ctx, input }) => {
+    const [row] = await db
+      .select({ screenshot: leadEvidence.screenshot })
+      .from(leadEvidence)
+      .where(and(eq(leadEvidence.userId, ctx.auth.user.id), eq(leadEvidence.id, input.id)));
+    if (!row?.screenshot) return null;
+    return `data:image/jpeg;base64,${row.screenshot.toString("base64")}`;
   }),
 
   getNeighbors: protectedProcedure.input(leadNeighborsSchema).query(async ({ ctx, input }) => {

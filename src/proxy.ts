@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { env } from "@/env";
 import { AUTH_SIGN_IN_PATH } from "@/modules/auth/constants";
+import { LIVE_VIEW_ORIGIN } from "@/modules/deep-search/live-view";
 
 // routes that check their own caller (cron secret, webhook signature), exact paths only
 export const SELF_AUTHENTICATED_PATHS: readonly string[] = [];
@@ -33,6 +34,8 @@ export const buildCsp = (nonce: string, isDev: boolean) =>
     "font-src 'self'",
     // trigger.dev realtime for the live progress screens
     `connect-src 'self' ${TRIGGER_REALTIME_ORIGIN}`,
+    // the deep search's live browser; its own websocket runs under the frame's policy, not ours
+    `frame-src ${LIVE_VIEW_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

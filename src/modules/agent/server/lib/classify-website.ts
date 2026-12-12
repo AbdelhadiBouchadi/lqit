@@ -38,6 +38,12 @@ const matches = (host: string, list: readonly string[]) => list.some((item) => h
 
 export const bareHost = (hostname: string) => hostname.toLowerCase().replace(/^(www\d?|m|web|mobile)\./, "");
 
+export const withProtocol = (url: string, protocol: "http:" | "https:") => {
+  const next = new URL(url);
+  next.protocol = protocol;
+  return next.href;
+};
+
 // Overture often stores «www.example.ma» without a scheme
 export const parseLooseUrl = (raw: string): URL | null => {
   const trimmed = raw.trim();

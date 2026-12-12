@@ -1,0 +1,1 @@
+ALTER TABLE "lead_evidence" ADD COLUMN "finding_key" text;

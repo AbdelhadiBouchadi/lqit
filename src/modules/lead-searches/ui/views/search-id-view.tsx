@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { BanIcon, ChevronRightIcon, SearchXIcon } from "lucide-react";
+import { AppWindowIcon, BanIcon, ChevronRightIcon, SearchXIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -20,12 +21,14 @@ import { Stat } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { analysisPath, DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
+import { useStartBestDeepSearch } from "@/modules/deep-search/hooks/use-deep-search-mutations";
 import type { NeedSignalKey } from "@/modules/icps/constants";
 import { useTRPC } from "@/trpc/client";
 
 import { ACTIVE_STATUSES, LIST_ACTIVE_POLL_MS, newSearchPath, SEARCHES_PATH, searchLeadsPath } from "../../constants";
 import { useCancelLeadSearch, useInvalidateFinishedSearch } from "../../hooks/use-lead-search-mutations";
-import { currentStep } from "../../lib/progress";
+import { currentStep, wantsDeepSearch } from "../../lib/progress";
 import { takeLiveToken } from "../../lib/live-token";
 import type { RunMetadata } from "../../lib/run-metadata";
 import type { FoundLead } from "../../schemas";
@@ -78,9 +81,12 @@ const LaunchedLine = ({ search }: { search: Search }) => {
   const now = useNow();
   const day = (date: Date) => format.dateTime(date, { year: "numeric", month: "numeric", day: "numeric" });
   const time = format.dateTime(search.createdAt, { hour: "2-digit", minute: "2-digit" });
-  return day(search.createdAt) === day(now)
-    ? t("launchedToday", { time, count: search.targetCount })
-    : t("launchedOn", { date: format.dateTime(search.createdAt, { day: "numeric", month: "long" }), time, count: search.targetCount });
+  const line =
+    day(search.createdAt) === day(now)
+      ? t("launchedToday", { time, count: search.targetCount })
+      : t("launchedOn", { date: format.dateTime(search.createdAt, { day: "numeric", month: "long" }), time, count: search.targetCount });
+  // «…, puis analyse approfondie des 2 meilleurs.»: the search line loses its full stop for the addition
+  return wantsDeepSearch(search.progress) ? `${line.replace(/\.$/, "")}${t("launchedDeep", { count: DEEP_BATCH_MAX })}` : line;
 };
 
 const CompletedSummary = ({ search }: { search: Search }) => {
@@ -143,7 +149,42 @@ const CompletedSummary = ({ search }: { search: Search }) => {
           </Button>
         ) : null}
       </div>
+      <AnalyseBest searchId={search.id} />
     </section>
+  );
+};
+
+// hidden once this search has had a batch, or when no analysis is left today
+const AnalyseBest = ({ searchId }: { searchId: string }) => {
+  const t = useTranslations("searches.run");
+  const trpc = useTRPC();
+  const router = useRouter();
+  const toMessage = useErrorMessage();
+  const { data: latest } = useQuery(trpc.deepSearch.getLatestBatch.queryOptions({ searchId }));
+  const { data: budget } = useQuery(trpc.deepSearch.getBudget.queryOptions());
+  const start = useStartBestDeepSearch();
+  const [isLeaving, setIsLeaving] = useState(false);
+  if (latest !== null || !budget || budget.remaining === 0) return null;
+  const count = Math.min(DEEP_BATCH_MAX, budget.remaining);
+  const onStart = () =>
+    start.mutate(
+      { searchId },
+      {
+        onSuccess: (result) => {
+          setIsLeaving(true);
+          router.push(analysisPath(result.searchId, result.batchId));
+        },
+        onError: (error) => toast.error(toMessage(error)),
+      },
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-4">
+      <Button variant="outline" onClick={onStart} disabled={start.isPending || isLeaving}>
+        <AppWindowIcon data-icon="inline-start" aria-hidden />
+        {t("analyseBest", { count })}
+      </Button>
+      <span className="text-sm text-muted-foreground">{t("analyseBestHint", { count: budget.remaining })}</span>
+    </div>
   );
 };
 
@@ -184,7 +225,7 @@ const RunBody = ({ search, found, live }: BodyProps) => {
               {search.countsTowardCap ? null : <span className="text-muted-foreground"> {t("notCounted")}</span>}
             </p>
           ) : null}
-          <StepTimeline progress={progress} providerMessage={search.status === "failed" ? errorMessage : null} />
+          <StepTimeline progress={progress} providerMessage={search.status === "failed" ? errorMessage : null} searchId={search.id} />
         </div>
         <div className={isActive ? "hidden gap-6 lg:grid" : "grid gap-6"}>
           <UsageCard

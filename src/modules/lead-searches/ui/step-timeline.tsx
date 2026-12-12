@@ -1,12 +1,14 @@
 "use client";
 
-import { CheckIcon, CircleAlertIcon, InfoIcon, MinusIcon } from "lucide-react";
+import { AppWindowIcon, CheckIcon, ChevronRightIcon, CircleAlertIcon, InfoIcon, MinusIcon } from "lucide-react";
+import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { analysisPath } from "@/modules/deep-search/constants";
 
 import { providerName } from "../constants";
 import { doneStepCount, stepMessage, topUpMessage } from "../lib/progress";
@@ -43,11 +45,17 @@ const Marker = ({ step, index }: { step: SearchStep; index: number }) => {
         </span>
       );
     default:
-      return <span className={cn(base, "bg-background font-mono text-muted-foreground")}>{index + 1}</span>;
+      return step.key === "deep_search" ? (
+        <span className={cn(base, "bg-background text-muted-foreground")}>
+          <AppWindowIcon aria-hidden className="size-4" />
+        </span>
+      ) : (
+        <span className={cn(base, "bg-background font-mono text-muted-foreground")}>{index + 1}</span>
+      );
   }
 };
 
-export const StepTimeline = ({ progress, providerMessage }: { progress: SearchProgress; providerMessage?: string | null }) => {
+export const StepTimeline = ({ progress, providerMessage, searchId }: { progress: SearchProgress; providerMessage?: string | null; searchId?: string }) => {
   const t = useTranslations("searches.run");
   const tRoot = useTranslations();
   // step messages carry their key from lib/progress; the union of every key is too wide to type there
@@ -93,6 +101,12 @@ export const StepTimeline = ({ progress, providerMessage }: { progress: SearchPr
                   ) : null}
                 </div>
                 {message ? <p className="text-sm text-pretty text-muted-foreground">{tRoot(message.key as MessageKey, message.values)}</p> : null}
+                {step.key === "deep_search" && searchId && typeof step.params.batchId === "string" ? (
+                  <Link href={analysisPath(searchId, step.params.batchId)} className="inline-flex w-fit items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">
+                    {t("followDeep")}
+                    <ChevronRightIcon aria-hidden className="size-4" />
+                  </Link>
+                ) : null}
                 {step.key === "read_sites" && step.status === "running" && planned > 0 ? (
                   <Progress value={Math.min(100, (read / planned) * 100)} aria-label={t("stepNames.read_sites")} className="max-w-sm" />
                 ) : null}

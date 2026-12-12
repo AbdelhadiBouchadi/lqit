@@ -1,6 +1,7 @@
 import { getTableName, type Table } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
+import { initialProgress } from "@/modules/lead-searches/lib/progress";
 import type { IcpSnapshot, SearchProgress } from "@/modules/lead-searches/schemas";
 
 import { generateStructured } from "./generate";
@@ -80,7 +81,14 @@ interface FakeState {
 const fakeDb = (state: FakeState) => {
   const resolved = <T>(value: T) => ({ then: (ok: (v: T) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(value).then(ok, ko) });
   return {
-    query: { leadSearches: { findFirst: async () => (state.canceled ? undefined : state.search) } },
+    query: {
+      leadSearches: { findFirst: async () => (state.canceled ? undefined : state.search) },
+      // the leads this search saved, as step 7 reads them to pick the best
+      leads: {
+        findMany: async () =>
+          state.leadInserts.flatMap((rows, batch) => rows.map((row, i) => ({ id: `lead-${batch + 1}-${i}`, score: Number(row.score ?? 0), createdAt: new Date("2026-12-10T10:00:00Z") }))),
+      },
+    },
     select: (fields: Record<string, unknown>) => ({
       from: (table: Table) => {
         const name = getTableName(table);
@@ -145,9 +153,20 @@ const SCORE = {
   })),
 };
 
-const setup = (options: { overture?: LeadSource["search"]; osm?: LeadSource["search"]; targetCount?: number; chains?: RunDeps["chains"] } = {}) => {
+const setup = (
+  options: { overture?: LeadSource["search"]; osm?: LeadSource["search"]; targetCount?: number; chains?: RunDeps["chains"]; deepSearch?: boolean } = {},
+) => {
   const state: FakeState = {
-    search: { id: "s1", userId: "u1", icpId: "icp1", icpSnapshot: ICP, targetCount: options.targetCount ?? 20, providersUsed: [], status: "queued" },
+    search: {
+      id: "s1",
+      userId: "u1",
+      icpId: "icp1",
+      icpSnapshot: ICP,
+      targetCount: options.targetCount ?? 20,
+      providersUsed: [],
+      status: "queued",
+      progress: initialProgress({ deepSearch: options.deepSearch }),
+    },
     canceled: false,
     existing: [],
     updates: [],
@@ -308,5 +327,32 @@ describe("runLeadSearch", () => {
     state.canceled = true;
     await expect(runLeadSearch({ searchId: "s1", userId: "u1" }, deps)).resolves.toEqual({ status: "skipped" });
     expect(overture.search).not.toHaveBeenCalled();
+  });
+
+  it("hands the two best leads to a deep search when the user asked for one", async () => {
+    const { deps, lastUpdate } = setup({ deepSearch: true });
+    const start = vi.fn(async (leadIds: string[]) => ({ batchId: leadIds.length ? "b1" : "none" }));
+    deps.deepSearch = { remaining: async () => ({ count: 2, blockedBy: null }), start };
+    await expect(runLeadSearch({ searchId: "s1", userId: "u1" }, deps)).resolves.toMatchObject({ status: "completed" });
+    const leadIds = start.mock.calls[0]?.[0] as string[] | undefined;
+    expect(leadIds).toHaveLength(2);
+    const step = (lastUpdate().progress as SearchProgress).steps.find((row) => row.key === "deep_search");
+    expect(step).toMatchObject({ status: "done", params: { batchId: "b1", count: 2 } });
+  });
+
+  it("skips the deep search with the budget that stopped it", async () => {
+    const { deps, lastUpdate } = setup({ deepSearch: true });
+    const start = vi.fn(async (leadIds: string[]) => ({ batchId: leadIds.length ? "b1" : "none" }));
+    deps.deepSearch = { remaining: async () => ({ count: 0, blockedBy: "monthCap" }), start };
+    await runLeadSearch({ searchId: "s1", userId: "u1" }, deps);
+    expect(start).not.toHaveBeenCalled();
+    const step = (lastUpdate().progress as SearchProgress).steps.find((row) => row.key === "deep_search");
+    expect(step).toMatchObject({ status: "skipped", params: { reason: "monthCap" } });
+  });
+
+  it("has no step 7 when the search was launched without it", async () => {
+    const { deps, lastUpdate } = setup();
+    await runLeadSearch({ searchId: "s1", userId: "u1" }, deps);
+    expect((lastUpdate().progress as SearchProgress).steps.map((row) => row.key)).not.toContain("deep_search");
   });
 });

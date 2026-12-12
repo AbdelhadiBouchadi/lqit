@@ -50,6 +50,12 @@ describe("buildCsp", () => {
       expect(directives(buildCsp(nonce, isDev)).get("connect-src")).toEqual(["'self'", "https://api.trigger.dev"]);
     }
   });
+
+  it("frames the Browserbase live view and no other site", () => {
+    for (const isDev of [true, false]) {
+      expect(directives(buildCsp(nonce, isDev)).get("frame-src")).toEqual(["https://www.browserbase.com"]);
+    }
+  });
 });
 
 describe("isProtectedPath", () => {

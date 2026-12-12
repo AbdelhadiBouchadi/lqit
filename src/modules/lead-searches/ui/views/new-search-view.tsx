@@ -25,6 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { cn } from "@/lib/utils";
+import { DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
 import { NEW_ICP_PATH } from "@/modules/icps/constants";
 import { useIcpLabels } from "@/modules/icps/hooks/use-icp-labels";
 import { useTRPC } from "@/trpc/client";
@@ -36,6 +37,7 @@ import { estimateSearch } from "../../lib/estimate-search";
 import { rememberLiveToken } from "../../lib/live-token";
 import { type LeadSearchCreateInput, leadSearchCreateSchema } from "../../schemas";
 import type { LaunchContext } from "../../types";
+import { DeepSearchOption } from "../deep-search-option";
 
 const SOURCES = [
   { title: "sourceOverture", hint: "sourceOvertureHint" },
@@ -50,13 +52,16 @@ const RecapRow = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const Recap = ({ context, icpId, targetCount, isPending }: {
+const Recap = ({ context, icpId, targetCount, deepCount, isPending }: {
   context: LaunchContext;
   icpId: string;
   targetCount: TargetCount;
+  // analyses that will follow the search, 0 when the option is off
+  deepCount: number;
   isPending: boolean;
 }) => {
   const t = useTranslations("searches.new");
+  const tDeep = useTranslations("deepSearch.newSearch");
   const tRoot = useTranslations();
   const format = useFormatter();
   const icp = context.icps.find((item) => item.id === icpId);
@@ -77,6 +82,12 @@ const Recap = ({ context, icpId, targetCount, isPending }: {
           <RecapRow label={t("recapSources")} value={t("recapSourcesValue")} />
           <RecapRow label={t("recapTarget")} value={t("recapTargetValue", { count: targetCount })} />
           <RecapRow label={t("recapDuration")} value={t("recapDurationValue", { minutes: estimate.minutes })} />
+          {deepCount > 0 ? (
+            <RecapRow
+              label={tDeep("recapLabel")}
+              value={`${tDeep("recap", { count: deepCount })}, ${tDeep("recapDuration", { minutes: Math.round((deepCount * context.deepBudget.sessionSeconds) / 60) })}`}
+            />
+          ) : null}
         </dl>
         <div className="grid grid-cols-2 gap-4 border-t pt-4">
           <Stat
@@ -108,7 +119,7 @@ const Recap = ({ context, icpId, targetCount, isPending }: {
           {isPending ? <Spinner aria-hidden /> : <SearchIcon data-icon="inline-start" aria-hidden />}
           {isPending ? t("launching") : t("launch")}
         </Button>
-        <p className="text-center text-[13px] text-muted-foreground">{t("launchHint")}</p>
+        <p className="text-center text-[13px] text-muted-foreground">{deepCount > 0 ? tDeep("hint") : t("launchHint")}</p>
       </div>
     </aside>
   );
@@ -128,9 +139,10 @@ const NewSearchView = ({ initialIcpId }: { initialIcpId: string | null }) => {
   const firstIcp = context.icps.find((icp) => icp.id === initialIcpId) ?? context.icps[0];
   const form = useForm<LeadSearchCreateInput>({
     resolver: zodResolver(leadSearchCreateSchema),
-    defaultValues: { icpId: firstIcp?.id ?? "", targetCount: DEFAULT_TARGET_COUNT },
+    defaultValues: { icpId: firstIcp?.id ?? "", targetCount: DEFAULT_TARGET_COUNT, deepSearchBest: false },
   });
-  const [icpId, targetCount] = useWatch({ control: form.control, name: ["icpId", "targetCount"] });
+  const [icpId, targetCount, deepSearchBest] = useWatch({ control: form.control, name: ["icpId", "targetCount", "deepSearchBest"] });
+  const deepCount = deepSearchBest && !context.deepBudget.blockedBy ? Math.min(DEEP_BATCH_MAX, context.deepBudget.remaining) : 0;
 
   if (context.icps.length === 0) {
     return (
@@ -250,6 +262,14 @@ const NewSearchView = ({ initialIcpId }: { initialIcpId: string | null }) => {
           )}
         />
 
+        <Controller
+          control={form.control}
+          name="deepSearchBest"
+          render={({ field }) => (
+            <DeepSearchOption budget={context.deepBudget} checked={!!field.value} onCheckedChange={field.onChange} disabled={isPending} />
+          )}
+        />
+
         {context.placesRelease ? (
           <div className="grid gap-1 text-xs text-muted-foreground">
             <span>
@@ -267,7 +287,7 @@ const NewSearchView = ({ initialIcpId }: { initialIcpId: string | null }) => {
         ) : null}
       </form>
 
-      <Recap context={context} icpId={icpId} targetCount={targetCount as TargetCount} isPending={isPending} />
+      <Recap context={context} icpId={icpId} targetCount={targetCount as TargetCount} deepCount={deepCount} isPending={isPending} />
     </div>
   );
 };

@@ -3,30 +3,46 @@
 import { useTranslations } from "next-intl";
 
 import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 interface Props {
-  used: number;
-  limit: number;
+  searches: { used: number; cap: number };
+  deep: { today: number; cap: number; month: number; monthCap: number };
 }
 
-// today's searches that count toward the cap; hidden on the collapsed rail
-export const NavQuota = ({ used, limit }: Props) => {
+const Counter = ({ title, used, limit }: { title: string; used: number; limit: number }) => {
   const t = useTranslations("dashboard.quota");
-  const value = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+  const full = limit > 0 && used >= limit;
   const usage = t("usage", { used, limit });
-
   return (
-    <div className="grid gap-1.5 rounded-lg border bg-background p-2.5 text-[12.5px] group-data-[collapsible=icon]:hidden">
+    <div className="grid gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span>{t("title")}</span>
-        <span className="font-semibold tabular-nums">{usage}</span>
+        <span>{title}</span>
+        <span className={cn("font-semibold tabular-nums", full && "text-warning")}>{usage}</span>
       </div>
       <Progress
-        value={value}
-        aria-label={t("title")}
+        value={limit > 0 ? Math.min(100, (used / limit) * 100) : 0}
+        aria-label={title}
         getAriaValueText={() => usage}
-        className="[&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:shadow-[inset_0_0_0_1px_var(--border)]"
+        className={cn(
+          "[&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:shadow-[inset_0_0_0_1px_var(--border)]",
+          full && "[&_[data-slot=progress-indicator]]:bg-warning",
+        )}
       />
+    </div>
+  );
+};
+
+// what counts toward today's caps; amber once a counter is full; hidden on the collapsed rail
+export const NavQuota = ({ searches, deep }: Props) => {
+  const t = useTranslations("dashboard.quota");
+  return (
+    <div className="grid gap-2.5 rounded-lg border bg-background p-2.5 text-[12.5px] group-data-[collapsible=icon]:hidden">
+      <Counter title={t("title")} used={searches.used} limit={searches.cap} />
+      <div className="grid gap-1">
+        <Counter title={t("deepTitle")} used={deep.today} limit={deep.cap} />
+        <p className="text-muted-foreground tabular-nums">{t("deepMonth", { used: deep.month, limit: deep.monthCap })}</p>
+      </div>
     </div>
   );
 };

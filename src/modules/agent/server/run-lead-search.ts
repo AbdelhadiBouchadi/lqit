@@ -14,7 +14,8 @@ import { needScore } from "@/modules/icps/lib/need-score";
 import { ACTIVE_STATUSES, SEARCH_ERROR_KEYS, type LeadSourceKey, type SearchErrorKey } from "@/modules/lead-searches/constants";
 import { buildPlacesQuery } from "@/modules/lead-searches/lib/build-places-query";
 import { aiRequestBudget } from "@/modules/lead-searches/lib/estimate-search";
-import { addEvent, closeProgress, finishStep, initialProgress, startStep, updateStep } from "@/modules/lead-searches/lib/progress";
+import { addEvent, closeProgress, finishStep, initialProgress, startStep, updateStep, wantsDeepSearch } from "@/modules/lead-searches/lib/progress";
+import { pickBest } from "@/modules/deep-search/lib/budget";
 import {
   type FoundLead,
   type IcpSnapshot,
@@ -87,6 +88,15 @@ export interface RunDeps {
   log?: (message: string, data?: Record<string, unknown>) => void;
   warn?: (message: string, data?: Record<string, unknown>) => void;
   now?: () => Date;
+  // step 7, only when the search was launched with it: how many analyses are left, and the hand-off
+  deepSearch?: DeepSearchHandoff;
+}
+
+export interface DeepSearchHandoff {
+  // how many may start now, and when none, the budget that stops them ("userCap", "monthCap", …)
+  remaining: () => Promise<{ count: number; blockedBy: string | null }>;
+  // resolves to the batch id, or to the reason it was refused ("userCap", "startFailed", …)
+  start: (leadIds: string[]) => Promise<{ batchId: string } | { refused: string }>;
 }
 
 export type RunOutcome =
@@ -177,7 +187,7 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
   const providers = new Set<string>(search.providersUsed);
   const sources = new Set<LeadSourceKey>();
   const signalCounts: Partial<Record<NeedSignalKey, number>> = {};
-  let progress = initialProgress();
+  let progress = initialProgress({ deepSearch: wantsDeepSearch(search.progress) });
   const budget = aiRequestBudget(search.targetCount);
 
   // one update per step boundary: counters, progress and the live copy move together
@@ -508,8 +518,35 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
     .from(leads)
     .where(eq(leads.userId, userId));
   progress = finishStep(progress, "save", now(), { existingLeads: Math.max(0, total - counters.leadsNew) });
+  if (wantsDeepSearch(progress)) await handOffDeepSearch();
   await persist({ status: "completed", endedAt: now(), countsTowardCap: counters.leadsFound > 0 });
   return { status: "completed", leadsNew: counters.leadsNew, leadsKnown: counters.leadsKnown, errorKey: null };
+
+  // the deep search runs in its own task and is followed on its own page; this step only starts it
+  async function handOffDeepSearch() {
+    progress = startStep(progress, "deep_search", now());
+    await persist();
+    const skip = (reason: string) => {
+      progress = finishStep(progress, "deep_search", now(), { reason }, "skipped");
+    };
+    if (!deps.deepSearch) return skip("startFailed");
+    try {
+      const remaining = await deps.deepSearch.remaining();
+      const ownLeads = await database.query.leads.findMany({
+        where: and(eq(leads.userId, userId), eq(leads.searchId, searchId)),
+        columns: { id: true, score: true, createdAt: true },
+      });
+      if (ownLeads.length === 0) return skip("noLeads");
+      const best = pickBest(ownLeads, new Set(), Math.min(2, remaining.count));
+      if (best.length === 0) return skip(remaining.blockedBy ?? "userCap");
+      const started = await deps.deepSearch.start(best.map((lead) => lead.id));
+      if ("refused" in started) return skip(started.refused);
+      progress = finishStep(progress, "deep_search", now(), { batchId: started.batchId, count: best.length });
+    } catch (error) {
+      warn("deep search not started", { error: String(error) });
+      skip("startFailed");
+    }
+  }
 
   async function saveBatch(batch: Candidate[], results: LeadScoreBatch["leads"]) {
     const seen = new Set<number>();
