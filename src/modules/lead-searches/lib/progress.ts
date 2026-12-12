@@ -82,6 +82,8 @@ export const stepMessage = (step: SearchStep): StepMessage => {
       return { key: "searches.run.messages.save", values: { existing: num(p, "existingLeads") } };
     case "deep_search":
       if (step.status === "running") return { key: "searches.run.messages.deepSearchRunning", values: {} };
+      // the error under the step says what happened, as for query_places
+      if (step.status === "failed") return null;
       return { key: "searches.run.messages.deepSearch", values: { count: num(p, "count") } };
   }
 };

@@ -199,3 +199,37 @@ describe("generateStructured with a budget", () => {
     expect((error as AiQuotaError).attempts.map((attempt) => [attempt.provider, attempt.reason])).toEqual([["google", "timeout"]]);
   });
 });
+
+describe("onAttempt", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is called for each model really asked, and never for one skipped by the time budget", async () => {
+    let clock = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    const slow: ModelEntry = {
+      ...failing("google", 429),
+      create: () =>
+        new MockLanguageModelV4({
+          doGenerate: async () => {
+            clock += 6_000;
+            throw apiError(429);
+          },
+        }),
+    };
+    const onAttempt = vi.fn();
+    await expect(
+      generateStructured({ ...base, chain: [slow, answering("groq", { companyName: "x" })], budgetMs: 10_000, onAttempt }),
+    ).rejects.toBeInstanceOf(AiQuotaError);
+    expect(onAttempt.mock.calls.map(([entry]) => entry.provider)).toEqual(["google"]);
+  });
+
+  it("is not called for the models after a stop error", async () => {
+    const onAttempt = vi.fn();
+    await expect(
+      generateStructured({ ...base, chain: [failing("google", 400), answering("groq", { companyName: "x" }), answering("openrouter", { companyName: "x" })], onAttempt }),
+    ).rejects.toThrow();
+    expect(onAttempt).toHaveBeenCalledTimes(1);
+  });
+});

@@ -98,6 +98,8 @@ describe("progress", () => {
 
   it("a pending step has no line", () => {
     expect(stepMessage(initialProgress().steps[2]!)).toBeNull();
+    // the error under a failed deep search says what happened; «Les 0 meilleurs leads» would not
+    expect(stepMessage({ key: "deep_search", status: "failed", params: {} })).toBeNull();
   });
 
   it("an OSM top-up reads as info, an unavailable places table as the fallback line", () => {

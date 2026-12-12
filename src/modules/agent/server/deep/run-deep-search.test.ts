@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 
+import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
+
 import type { DeepStatus } from "@/modules/deep-search/constants";
-import type { DeepStep } from "@/modules/deep-search/schemas";
+import type { DeepCurrent, DeepStep } from "@/modules/deep-search/schemas";
 
 import type { BrowserDriver, DeepPage, PageLink } from "./browser";
 import type { ConfirmedStatus } from "./confirm-status";
@@ -60,7 +62,7 @@ const fakeBrowser = (pages: Record<string, FakePage>, options: { onGoto?: (url: 
     screenshot: async () => Buffer.from("jpeg"),
     observe: async () => [{ selector: `${SITE}/reservation`, description: "Réservation" }],
     // the fake's selectors are already hrefs
-    hrefOf: async (selector) => selector,
+    hrefOf: async (selector) => ({ href: selector, reached: true }),
     extract: async <T,>(instruction: string, schema: z.ZodType<T>) => {
       const reads = pages[current]?.reads ?? [instruction === SOCIAL_PAGE_INSTRUCTION ? OK_SOCIAL : OK_SITE];
       const index = readCount.get(current) ?? 0;
@@ -76,42 +78,64 @@ const fakeBrowser = (pages: Record<string, FakePage>, options: { onGoto?: (url: 
     cleanup: vi.fn(async () => undefined),
   } satisfies BrowserDriver;
   const driverCalls = { created: 0 };
-  return { page, driver };
+  // the user moving the browser during a take-over
+  const moveTo = (url: string) => {
+    current = url;
+  };
+  return { page, driver, moveTo };
 };
 
 interface Row extends BatchAnalysis {
   patches: AnalysisPatch[];
   steps: DeepStep[];
   control: ControlState["control"];
+  pauseReason: ControlState["pauseReason"];
   skipRequested: boolean;
 }
 
-const fakeStore = (leads: AnalysisLead[], options: { onPoll?: (row: Row, polls: number) => void; browserBudget?: boolean } = {}) => {
+const fakeStore = (
+  leads: AnalysisLead[],
+  options: { onPoll?: (row: Row, polls: number) => void; browserBudget?: boolean; onLoadLead?: (row: Row) => void } = {},
+) => {
   const rows: Row[] = leads.map((item, position) => ({
     id: `a${position}`,
     leadId: item.id,
     position,
     status: "queued",
-    createdAt: new Date("2026-12-12T09:00:00Z"),
     patches: [],
     steps: [],
     control: "agent",
+    pauseReason: null,
     skipRequested: false,
   }));
-  const quota = { claimed: [] as number[], released: [] as { key: string; amount: number }[], added: [] as number[] };
+  // refunded: deep search units given back by a failed row, one per row that moved
+  const quota = { claimed: [] as number[], claimedAt: [] as Date[], released: [] as { key: string; amount: number }[], releasedDays: [] as string[], added: [] as number[], refunded: 0 };
   const saved: Parameters<DeepStore["saveResult"]>[0][] = [];
   let polls = 0;
   const active = (status: DeepStatus) => status === "queued" || status === "running" || status === "waiting_user";
   const store: DeepStore = {
-    loadBatch: async () => rows.map(({ id, leadId, position, status, createdAt }) => ({ id, leadId, position, status, createdAt })),
-    loadLead: async (leadId) => leads.find((item) => item.id === leadId) ?? null,
+    loadBatch: async () => rows.map(({ id, leadId, position, status }) => ({ id, leadId, position, status })),
+    loadLead: async (leadId) => {
+      const row = rows.find((item) => item.leadId === leadId);
+      if (row) options.onLoadLead?.(row);
+      return leads.find((item) => item.id === leadId && row?.status !== "canceled") ?? null;
+    },
     update: async (id, _userId, patch) => {
       const row = rows.find((item) => item.id === id)!;
       if (!active(row.status)) return false;
       row.patches.push(patch);
       if (patch.status) row.status = patch.status;
       if (patch.control) row.control = patch.control;
+      if (patch.pauseReason !== undefined) row.pauseReason = patch.pauseReason;
       if (patch.skipRequested !== undefined) row.skipRequested = patch.skipRequested;
+      return true;
+    },
+    fail: async (id, _userId, patch) => {
+      const row = rows.find((item) => item.id === id)!;
+      if (!active(row.status)) return false;
+      row.patches.push({ ...patch, status: "failed", countsTowardCap: false });
+      row.status = "failed";
+      quota.refunded++;
       return true;
     },
     recordUsage: async (id, _userId, usage) => {
@@ -125,19 +149,21 @@ const fakeStore = (leads: AnalysisLead[], options: { onPoll?: (row: Row, polls: 
     readControl: async (id) => {
       const row = rows.find((item) => item.id === id)!;
       if (row.status === "waiting_user") options.onPoll?.(row, ++polls);
-      return { status: row.status, control: row.control, skipRequested: row.skipRequested, steps: [...row.steps] };
+      return { status: row.status, control: row.control, pauseReason: row.pauseReason, skipRequested: row.skipRequested, steps: [...row.steps] };
     },
     saveResult: async (input) => {
       saved.push(input);
       return { scoreAfter: input.lead.fitScore + input.scored.needAfter };
     },
-    claimQuota: async (_key, caps) => {
+    claimQuota: async (_key, caps, at) => {
       if (options.browserBudget === false) return false;
       quota.claimed.push(caps.amount ?? 1);
+      quota.claimedAt.push(at);
       return true;
     },
-    releaseQuota: async (key, _day, amount = 1) => {
+    releaseQuota: async (key, day, amount = 1) => {
       quota.released.push({ key, amount });
+      quota.releasedDays.push(day);
     },
     addQuota: async (_key, _day, amount) => {
       quota.added.push(amount);
@@ -157,6 +183,7 @@ const setup = (
   const fake = fakeStore(leads, storeOptions);
   let clock = new Date("2026-12-12T10:00:00Z").getTime();
   const confirms: { url: string; at: number }[] = [];
+  const published: (DeepCurrent | null)[] = [];
   const deps: Deps = {
     store: fake.store,
     driver: browser.driver,
@@ -168,6 +195,9 @@ const setup = (
     sessionSeconds: 300,
     browserSecondsCap: 3000,
     now: () => new Date(clock),
+    publish: ({ current }) => {
+      published.push(current ? { ...current } : null);
+    },
     // time moves only when the run waits: a poll moves it two seconds
     sleep: async (ms) => {
       clock += ms;
@@ -178,9 +208,14 @@ const setup = (
       },
       requests: () => 4,
       providers: () => ["google"],
+      exhausted: () => false,
+      timeUp: () => false,
     }),
   };
-  return { ...fake, ...browser, deps, visited, confirms };
+  const advance = (ms: number) => {
+    clock += ms;
+  };
+  return { ...fake, ...browser, deps, visited, confirms, published, advance };
 };
 
 const notes = (steps: DeepStep[]) => steps.filter((step) => step.kind === "check" && step.params.toVerify === true).map((step) => step.messageKey);
@@ -266,9 +301,9 @@ describe("runDeepSearch", () => {
     const result = await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
     expect(result.outcomes[0]?.status).toBe("failed");
     expect(t.driver.release).toHaveBeenCalledWith("session-0");
-    // a technical failure is given back, once
+    // a technical failure on an active row is given back, once, by the write that marks it failed
     expect(t.rows[0]!.patches.at(-1)).toMatchObject({ status: "failed", countsTowardCap: false, errorKey: "errors.deep.browserUnavailable" });
-    expect(t.quota.released.filter((item) => item.key === "deep_search")).toHaveLength(1);
+    expect(t.quota.refunded).toBe(1);
   });
 
   it("fails as an unavailable browser when the session cannot be created, counting no browser seconds", async () => {
@@ -439,6 +474,242 @@ describe("runDeepSearch", () => {
       await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
       expect(notes(t.rows[0]!.steps)).toContain("whatsappOnly");
       expect(t.saved).toHaveLength(0);
+    });
+  });
+
+  describe("review fixes", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("pauses on a 403 page that shows a bot check, and saves no finding", async () => {
+      const t = setup(
+        [lead("l1")],
+        { [`${SITE}/`]: { status: 403, reads: [{ ...OK_SITE, state: "bot_check" }, OK_SITE] } },
+        {
+          onPoll: (row, polls) => {
+            if (polls === 2) Object.assign(row, { control: "agent", status: "running" });
+          },
+        },
+      );
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(t.rows[0]!.steps.map((step) => `${step.kind}:${step.messageKey}`)).toContain("pause:bot_check");
+      expect(t.confirms.map((item) => item.url)).not.toContain(`${SITE}/`);
+      expect(t.saved).toHaveLength(0);
+    });
+
+    it("notes a 403 page that reads fine as unchecked, never broken", async () => {
+      const t = setup([lead("l1")], { [`${SITE}/`]: { status: 403 } });
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ kind: "check", messageKey: "errorUnchecked", params: { page: "brasserie-lamia.ma", status: 403 } }));
+      expect(t.confirms.map((item) => item.url)).not.toContain(`${SITE}/`);
+      expect(t.saved).toHaveLength(0);
+    });
+
+    it("keeps a confirmed 404 with an empty body, quoting its status", async () => {
+      const t = setup([lead("l1")], { [MENU]: { status: 404, text: "" } }, {}, "error");
+      t.page.observe = menuLink;
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(t.saved[0]?.evidence).toEqual([expect.objectContaining({ key: "link_broken", url: MENU, excerpt: "HTTP 404" })]);
+    });
+
+    it("writes the note on the page read after the hand-back, not the one before the pause", async () => {
+      const CONTACT = `${SITE}/contact`;
+      const t = setup(
+        [lead("l1")],
+        {
+          [`${SITE}/`]: { reads: [{ ...OK_SITE, state: "cookie_wall" }] },
+          [CONTACT]: { reads: [{ ...OK_SITE, kind: "contact", problem: "form_error" }] },
+        },
+        {
+          onPoll: (row, polls) => {
+            if (polls === 1) t.moveTo(CONTACT);
+            if (polls === 2) Object.assign(row, { control: "agent", status: "running" });
+          },
+        },
+      );
+      t.page.observe = async () => [];
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ messageKey: "formLooksBroken", url: CONTACT }));
+    });
+
+    it("ends as expired when a reading comes back after the session, keeping what was found before", async () => {
+      const t = setup([lead("l1")], { [`${SITE}/reservation`]: { status: 404, text: "Not Found. The requested URL was not found on this server." } });
+      const extract = t.page.extract;
+      t.page.extract = async (instruction, schema) => {
+        if (instruction === SOCIAL_PAGE_INSTRUCTION) t.advance(600_000);
+        return extract(instruction, schema);
+      };
+      const result = await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(result.outcomes[0]?.status).toBe("expired");
+      expect(t.saved[0]?.findingKeys).toContain("booking_broken");
+      expect(t.rows[0]!.steps.some((step) => step.messageKey === "socialRead")).toBe(false);
+    });
+
+    it("reads a budget stop that comes back as another error class as the AI budget, once, and ends the plan", async () => {
+      const t = setup([lead("l1")]);
+      let exhausted = false;
+      t.deps.createGenerate = () => ({
+        browseGenerate: async () => {
+          throw new Error("unused");
+        },
+        requests: () => 15,
+        providers: () => [],
+        exhausted: () => exhausted,
+        timeUp: () => false,
+      });
+      t.page.extract = async () => {
+        exhausted = true;
+        throw new Error("StagehandError: browse budget spent");
+      };
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      const keys = t.rows[0]!.steps.map((step) => step.messageKey);
+      expect(keys.filter((key) => key === "aiBudget")).toHaveLength(1);
+      expect(keys).not.toContain("stepError");
+      expect(t.visited.some((url) => url.includes("instagram"))).toBe(false);
+    });
+
+    it("releases the browser after 10 s when detach never settles", async () => {
+      vi.useFakeTimers();
+      const t = setup([lead("l1", { website: null, domain: null, socialLinks: [] })]);
+      t.driver.attach.mockResolvedValueOnce({ page: t.page, detach: () => new Promise<undefined>(() => undefined) });
+      const run = runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(t.driver.release).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1_000);
+      await run;
+      expect(t.driver.release).toHaveBeenCalledWith("session-0");
+    });
+
+    it("gives nothing back when the user stopped the row before it could fail", async () => {
+      const t = setup([lead("l1")], {}, { onLoadLead: (row) => Object.assign(row, { status: "canceled" }) });
+      const result = await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(result.outcomes[0]?.status).toBe("canceled");
+      expect(t.quota.refunded).toBe(0);
+    });
+
+    it("follows the row when a take-over replaces the pause reason", async () => {
+      const t = setup(
+        [lead("l1")],
+        { [`${SITE}/`]: { reads: [{ ...OK_SITE, state: "bot_check" }, OK_SITE] } },
+        {
+          onPoll: (row, polls) => {
+            if (polls === 1) row.pauseReason = "user";
+            if (polls === 3) Object.assign(row, { control: "agent", status: "running", pauseReason: null });
+          },
+        },
+      );
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      const reasons = t.published.map((current) => current?.pauseReason);
+      expect(reasons.indexOf("user")).toBeGreaterThan(reasons.indexOf("bot_check"));
+    });
+
+    it("notes a link it can't read inside a closed frame instead of dropping it", async () => {
+      const t = setup([lead("l1")]);
+      t.page.observe = async () => [{ selector: "xpath=/html[1]/body[1]/iframe[1]/html[1]/body[1]/a[1]", description: "Réserver" }];
+      t.page.hrefOf = async () => ({ href: null, reached: false });
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ kind: "check", messageKey: "linkUnreadable", params: { page: "Réserver" } }));
+    });
+
+    it("gives the browser seconds back on the day they were claimed, across Morocco midnight", async () => {
+      const t = setup([lead("l1", { socialLinks: [] })]);
+      let clock = new Date("2026-12-12T22:30:00Z").getTime();
+      t.deps.now = () => new Date(clock);
+      const extract = t.page.extract;
+      t.page.extract = async (instruction, schema) => {
+        clock += 3 * 3_600_000;
+        return extract(instruction, schema);
+      };
+      await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      const [at] = t.quota.claimedAt;
+      expect(at?.toISOString()).toBe("2026-12-12T22:30:00.000Z");
+      expect(moroccoDay(new Date(clock))).not.toBe(moroccoDay(at!));
+      expect(t.quota.releasedDays).toEqual([moroccoDay(at!)]);
+    });
+
+    describe("a take-over at a checkpoint", () => {
+      const CONTACT = `${SITE}/contact`;
+      const GOOGLE = "https://www.google.com/";
+      const takeOverAt = (t: ReturnType<typeof setup>, call: number) => {
+        let calls = 0;
+        const readControl = t.store.readControl;
+        t.store.readControl = async (id, userId) => {
+          if (++calls === call) Object.assign(t.rows[0]!, { control: "user", status: "waiting_user", pauseReason: "user" });
+          return readControl(id, userId);
+        };
+      };
+      const watchReads = (t: ReturnType<typeof setup>) => {
+        const reads: string[] = [];
+        const { extract, observe } = t.page;
+        t.page.extract = async (instruction, schema) => {
+          reads.push(await t.page.url());
+          return extract(instruction, schema);
+        };
+        t.page.observe = async (instruction) => {
+          reads.push(await t.page.url());
+          return observe(instruction);
+        };
+        return reads;
+      };
+
+      it("never reads an off-list page the user left the browser on", async () => {
+        const t: ReturnType<typeof setup> = setup(
+          [lead("l1", { socialLinks: [] })],
+          { [GOOGLE]: { reads: [{ ...OK_SITE, problem: "form_error" }] } },
+          {
+            onPoll: (row, polls) => {
+              if (polls === 1) t.moveTo(GOOGLE);
+              if (polls === 2) Object.assign(row, { control: "agent", status: "running", pauseReason: null });
+            },
+          },
+        );
+        // call 1 is the home visit's checkpoint, call 2 the one before its reading
+        takeOverAt(t, 2);
+        const reads = watchReads(t);
+        await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+        expect(reads).not.toContain(GOOGLE);
+        expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ kind: "skip", messageKey: "redirectOffList", params: { host: "google.com" } }));
+        expect(t.saved).toHaveLength(0);
+      });
+
+      it("reads the lead's own page the user left the browser on, and notes it there", async () => {
+        const t: ReturnType<typeof setup> = setup(
+          [lead("l1", { socialLinks: [] })],
+          { [CONTACT]: { reads: [{ ...OK_SITE, kind: "contact", problem: "form_error" }] } },
+          {
+            onPoll: (row, polls) => {
+              if (polls === 1) t.moveTo(CONTACT);
+              if (polls === 2) Object.assign(row, { control: "agent", status: "running", pauseReason: null });
+            },
+          },
+        );
+        takeOverAt(t, 2);
+        const reads = watchReads(t);
+        t.page.observe = async () => [];
+        await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+        expect(reads).toContain(CONTACT);
+        expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ messageKey: "formLooksBroken", url: CONTACT }));
+        expect(t.rows[0]!.steps.some((step) => step.messageKey === "redirectOffList")).toBe(false);
+      });
+    });
+
+    it("fails the analysis and gives it back when its findings can't be saved", async () => {
+      const t = setup([lead("l1")], {
+        [`${SITE}/reservation`]: { status: 404, text: "Not Found. The requested URL was not found on this server." },
+      });
+      t.store.saveResult = async () => {
+        throw new Error("connection reset");
+      };
+      const fail = vi.spyOn(t.store, "fail");
+      const result = await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(result.outcomes[0]?.status).toBe("failed");
+      expect(fail).toHaveBeenCalledOnce();
+      expect(fail.mock.calls[0]?.[2]).toMatchObject({ errorKey: "errors.deep.notSaved", scoreAfter: 56 });
+      const keys = t.rows[0]!.steps.map((step) => step.messageKey);
+      expect(keys.filter((key) => key === "notSaved")).toHaveLength(1);
+      expect(keys).not.toContain("summary");
+      expect(t.quota.refunded).toBe(1);
     });
   });
 });

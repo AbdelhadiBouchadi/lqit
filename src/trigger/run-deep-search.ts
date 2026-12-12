@@ -5,14 +5,13 @@ import { db } from "@/database";
 import { deepAnalyses } from "@/database/schema";
 import { env } from "@/env";
 import { deleteExtension, releaseSession } from "@/lib/browserbase";
-import { releaseQuota } from "@/lib/quota";
+import { settleSql } from "@/lib/quota";
 import { createBrowserDriver } from "@/modules/agent/server/deep/browser";
 import { createConfirmStatus } from "@/modules/agent/server/deep/confirm-status";
 import { runDeepSearch } from "@/modules/agent/server/deep/run-deep-search";
 import { createDeepStore } from "@/modules/agent/server/deep/store";
 import { createPageFetcher } from "@/modules/agent/server/lib/fetch-page";
 import { getModelChain } from "@/modules/agent/server/models";
-import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
 import { ACTIVE_DEEP_STATUSES, DEEP_ERROR_KEYS, DEEP_MAX_DURATION_S, DEEP_TASK_ID, QUOTA_KEYS } from "@/modules/deep-search/constants";
 import { runDeepSearchPayload } from "@/modules/deep-search/schemas";
 
@@ -34,17 +33,16 @@ const abortableSleep = (signal: AbortSignal) => (ms: number) =>
     signal.addEventListener("abort", onAbort, { once: true });
   });
 
-// crashes and timeouts: no row stays «En cours», the browser is let go and failed analyses give their unit back
+// crashes and timeouts: no row stays «En cours», the browser is let go and failed analyses give their unit back.
+// The give-back is the same statement as the move, so a second call finds no active row and gives nothing
 const markFailed = async (batchId: string, userId: string) => {
-  const rows = await db
+  const moved = db
     .update(deepAnalyses)
     .set({ status: "failed", errorKey: DEEP_ERROR_KEYS.failed, countsTowardCap: false, control: "agent", pauseReason: null, endedAt: new Date() })
     .where(and(eq(deepAnalyses.batchId, batchId), eq(deepAnalyses.userId, userId), inArray(deepAnalyses.status, [...ACTIVE_DEEP_STATUSES])))
     .returning({ sessionId: deepAnalyses.browserbaseSessionId, createdAt: deepAnalyses.createdAt });
-  for (const row of rows) {
-    if (row.sessionId) await releaseSession(row.sessionId).catch(() => undefined);
-    await releaseQuota(QUOTA_KEYS.deepSearch, { day: moroccoDay(row.createdAt) }).catch(() => undefined);
-  }
+  const result = await db.execute<{ browserbase_session_id: string | null }>(settleSql({ key: QUOTA_KEYS.deepSearch, moved }));
+  for (const row of result.rows) if (row.browserbase_session_id) await releaseSession(row.browserbase_session_id).catch(() => undefined);
 };
 
 export const runDeepSearchTask = schemaTask({

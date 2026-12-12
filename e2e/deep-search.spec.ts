@@ -123,4 +123,16 @@ test.describe("deep search", () => {
     await expect(page.getByRole("button", { name: "Prendre la main" })).toHaveCount(0);
     await page.screenshot({ path: `${SCREENSHOTS}/deep-mobile.png`, fullPage: true });
   });
+
+  test("taking over a paused analysis shows the hand-back at once", async ({ page, signedIn }) => {
+    const { searchId, ids } = await seed(signedIn.email, created);
+    const batchId = await insertDeepBatch(signedIn.email, searchId, [
+      { leadId: ids[0]!, status: "waiting_user", scoreBefore: 56, pauseReason: "bot_check" },
+    ]);
+    await page.setViewportSize({ width: 1296, height: 900 });
+    await page.goto(`/recherches/${searchId}/analyse?lot=${batchId}`);
+    await page.getByRole("button", { name: "Prendre la main" }).click();
+    await expect(page.getByRole("button", { name: "Rendre la main" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prendre la main" })).toHaveCount(0);
+  });
 });

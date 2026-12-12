@@ -6,8 +6,18 @@ import type { z } from "zod";
 
 import { DEEP_VIEWPORT, SCREENSHOT_QUALITY } from "@/modules/deep-search/constants";
 
+import { withTimeout } from "./with-timeout";
+import { splitDeepXPath, type XPathHop } from "./xpath-hops";
+
 const PAGE_TEXT_MAX = 20_000;
 const NAVIGATION_TIMEOUT_MS = 20_000;
+const CLOSE_TIMEOUT_MS = 5_000;
+
+// reached is false when the element sits behind a frame or shadow root the page won't let us into
+export interface HrefRead {
+  href: string | null;
+  reached: boolean;
+}
 
 export interface PageLink {
   href: string;
@@ -23,7 +33,7 @@ export interface DeepPage {
   links: () => Promise<PageLink[]>;
   screenshot: () => Promise<Buffer>;
   observe: (instruction: string) => Promise<{ selector: string; description: string }[]>;
-  hrefOf: (selector: string) => Promise<string | null>;
+  hrefOf: (selector: string) => Promise<HrefRead>;
   extract: <T>(instruction: string, schema: z.ZodType<T>) => Promise<T>;
 }
 
@@ -47,13 +57,41 @@ interface DriverOptions {
   onExtensionUploaded?: (extensionId: string) => void;
 }
 
-// runs in the page: reads the link an observed element points to, so our code navigates, not the model
-const readHref = (selector: string) => {
-  const node = selector.startsWith("xpath=")
-    ? document.evaluate(selector.slice(6), document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue
-    : document.querySelector(selector.replace(/^css=/, ""));
-  const anchor = node instanceof Element ? node.closest("a") : null;
-  return anchor ? anchor.href : null;
+// runs in the page: reads the link an observed element points to, so our code navigates, not the model.
+// nodeType, not instanceof: a node inside an iframe belongs to that frame's own Element class
+const readHref = (target: { css: string } | { hops: XPathHop[] }): HrefRead => {
+  const anchorOf = (node: Node | null): HrefRead => {
+    const element = node && node.nodeType === 1 ? (node as Element) : null;
+    const anchor = element?.closest("a");
+    return { href: anchor ? (anchor as HTMLAnchorElement).href : null, reached: true };
+  };
+  if ("css" in target) return anchorOf(document.querySelector(target.css));
+  // a shadow root has no evaluate: its steps are walked by tag name and position
+  const walk = (root: Node, path: string): Node | null => {
+    if (root.nodeType === 9) {
+      const doc = root as Document;
+      return doc.evaluate(path, doc, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+    }
+    let node: Node | null = root;
+    for (const step of path.split("/").filter(Boolean)) {
+      const match = /^([a-z][\w-]*)\[(\d+)\]$/i.exec(step);
+      if (!match || !node) return null;
+      const name = match[1]!.toLowerCase();
+      node = Array.from(node.childNodes).filter((child) => child.nodeType === 1 && (child as Element).localName === name)[Number(match[2]) - 1] ?? null;
+    }
+    return node;
+  };
+  let root: Node = document;
+  for (const hop of target.hops) {
+    const node = walk(root, hop.path);
+    if (!hop.enter) return anchorOf(node);
+    if (!node || node.nodeType !== 1) return { href: null, reached: true };
+    // a cross-origin frame or a closed shadow root: the element is there, but out of our reach
+    const next: Node | null = hop.enter === "frame" ? (node as HTMLIFrameElement).contentDocument : (node as Element).shadowRoot;
+    if (!next) return { href: null, reached: false };
+    root = next;
+  }
+  return { href: null, reached: true };
 };
 
 const readLinks = () =>
@@ -80,7 +118,8 @@ const wrapPage = (page: Page, stagehand: Stagehand): DeepPage => ({
   hrefOf: async (selector) => {
     // the cobalt outline the user sees in the live view; cosmetic, so a failure is ignored
     await page.locator(selector).highlight().catch(() => undefined);
-    return (await page.evaluate(readHref, selector)) ?? null;
+    const target = selector.startsWith("xpath=") || selector.startsWith("/") ? { hops: splitDeepXPath(selector) } : { css: selector.replace(/^css=/, "") };
+    return (await page.evaluate(readHref, target)) ?? { href: null, reached: true };
   },
   extract: async (instruction, schema) => {
     // Stagehand pins its own zod patch release; it reads our schema by shape, so only the types differ
@@ -130,17 +169,21 @@ export const createBrowserDriver = ({
     attach: async (sessionId, generate) => {
       // no extensionId here: connect ignores it and finds the extension already in the browser
       const browser = await browserbase.connect({ apiKey, sessionId });
-      // never without our generate: without it Stagehand routes through the paid Model Gateway
-      // cache off: every page is new to us, and a cached reading could stand in for the live page
-      const stagehand = await Stagehand.create({ browser, model: { generate }, cache: false, logging: { level: "warn" } });
-      const page = (await browser.context.activePage()) ?? (await browser.context.newPage());
-      return {
-        page: wrapPage(page, stagehand),
-        detach: async () => {
-          await stagehand.close().catch(() => undefined);
-          await browser.disconnect().catch(() => undefined);
-        },
+      let stagehand: Stagehand | null = null;
+      const close = async () => {
+        if (stagehand) await withTimeout(stagehand.close(), CLOSE_TIMEOUT_MS).catch(() => undefined);
+        await withTimeout(browser.disconnect(), CLOSE_TIMEOUT_MS).catch(() => undefined);
       };
+      try {
+        // never without our generate: without it Stagehand routes through the paid Model Gateway
+        // cache off: every page is new to us, and a cached reading could stand in for the live page
+        stagehand = await Stagehand.create({ browser, model: { generate }, cache: false, logging: { level: "warn" } });
+        const page = (await browser.context.activePage()) ?? (await browser.context.newPage());
+        return { page: wrapPage(page, stagehand), detach: close };
+      } catch (error) {
+        await close();
+        throw error;
+      }
     },
     release: async (sessionId) => {
       await client.sessions.update(sessionId, { status: "REQUEST_RELEASE", ...(projectId ? { projectId } : {}) });

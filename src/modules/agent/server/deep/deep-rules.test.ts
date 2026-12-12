@@ -99,6 +99,31 @@ describe("createAllowList", () => {
     expect(socialPageOf("https://www.facebook.com/")).toBeNull();
     expect(socialPageOf("https://www.instagram.com/explore/tags/casa")).toBeNull();
     expect(socialPageOf("https://www.facebook.com/login")).toBeNull();
+    expect(socialPageOf("https://www.facebook.com/login/identify")).toBeNull();
+    expect(socialPageOf("https://www.facebook.com/watch")).toBeNull();
+  });
+
+  it("allows the site's own m. host, while other subdomains stay refused", () => {
+    const allow = createAllowList({ website: "https://m.example.ma/" });
+    expect(allow.allows("https://m.example.ma/")).toBe(true);
+    expect(allow.allows("https://example.ma/contact")).toBe(true);
+    expect(allow.allows("https://www.example.ma/")).toBe(true);
+    expect(allow.allows("https://shop.example.ma/")).toBe(false);
+  });
+
+  it("matches blocked routes by whole segment, so a profile named like one is kept", () => {
+    expect(socialPageOf("https://www.facebook.com/watchmaker")).toEqual({ url: "https://www.facebook.com/watchmaker", network: "facebook" });
+    expect(socialPageOf("https://www.instagram.com/searchlight.ma/")).not.toBeNull();
+  });
+
+  it("keeps a Facebook profile id, and only it, and tells two ids apart", () => {
+    expect(socialPageOf("https://m.facebook.com/profile.php?id=123456&ref=xyz")?.url).toBe("https://www.facebook.com/profile.php?id=123456");
+    expect(socialPageOf("https://www.facebook.com/profile.php")).toBeNull();
+    const allow = createAllowList({ website: null });
+    expect(allow.chooseSocial("https://www.facebook.com/profile.php?id=1")).toBe(true);
+    expect(allow.allows("https://www.facebook.com/profile.php?id=1")).toBe(true);
+    expect(allow.allows("https://www.facebook.com/profile.php?id=2")).toBe(false);
+    expect(allow.chooseSocial("https://www.facebook.com/profile.php?id=2")).toBe(false);
   });
 });
 
@@ -162,6 +187,12 @@ describe("page text", () => {
       { href: "https://brasserie-lamia.ma/menu", text: "Carte" },
     ]);
     expect(paths).toMatchObject({ whatsapp: true, phone: false, email: false });
+  });
+
+  it("counts Telegram and Messenger as social, never as WhatsApp", () => {
+    expect(contactPathsOf([{ href: "https://t.me/lamia", text: "Telegram" }])).toMatchObject({ whatsapp: false, social: true });
+    expect(contactPathsOf([{ href: "https://m.me/lamia", text: "Messenger" }])).toMatchObject({ whatsapp: false, social: true });
+    expect(contactPathsOf([{ href: "https://api.whatsapp.com/send?phone=212600000000", text: "" }])).toMatchObject({ whatsapp: true });
   });
 
   it("unwraps DuckDuckGo result links and keeps the first social page", () => {

@@ -64,7 +64,7 @@ export const runLeadSearchTask = schemaTask({
           },
           start: async (leadIds) => {
             try {
-              const started = await startDeepBatch({ userId, searchId, leadIds });
+              const started = await startDeepBatch({ userId, searchId, leadIds, fromRun: true });
               return { batchId: started.batchId };
             } catch (error) {
               if (error instanceof DeepStartError) return { refused: skipReason(error.key) };

@@ -13,8 +13,13 @@ import { leadPath } from "@/modules/leads/constants";
 import { analysedLeadsPath, DEEP_FINDING_KEYS, type DeepFindingKey } from "../constants";
 import type { DeepAnalysis, DeepBudget } from "../types";
 
+const notSaved = (analysis: DeepAnalysis) => analysis.steps.some((step) => step.kind === "error" && step.messageKey === "notSaved");
+
+// a save that failed wrote nothing: the journal's findings are not on the lead
 const findingsOf = (analysis: DeepAnalysis): DeepFindingKey[] =>
-  analysis.steps.flatMap((step) => (step.kind === "finding" && (DEEP_FINDING_KEYS as readonly string[]).includes(step.messageKey) ? [step.messageKey as DeepFindingKey] : []));
+  notSaved(analysis)
+    ? []
+    : analysis.steps.flatMap((step) => (step.kind === "finding" && (DEEP_FINDING_KEYS as readonly string[]).includes(step.messageKey) ? [step.messageKey as DeepFindingKey] : []));
 
 export const DoneSummary = ({ searchId, analyses, budget }: { searchId: string; analyses: DeepAnalysis[]; budget: DeepBudget }) => {
   const t = useTranslations("deepSearch");
@@ -41,8 +46,10 @@ export const DoneSummary = ({ searchId, analyses, budget }: { searchId: string; 
               <div className="grid min-w-0 gap-2">
                 <h3 className="truncate font-semibold">{analysis.companyName}</h3>
                 <p className="text-sm text-pretty text-muted-foreground">
-                  {analysis.status === "failed"
-                    ? t("done.givenBack")
+                  {notSaved(analysis)
+                    ? t("done.notSaved")
+                    : analysis.status === "failed"
+                      ? t("done.givenBack")
                     : t("done.evidence", { count: found.length, first: first ? t(`findings.${first}`).toLowerCase() : "none" })}
                 </p>
                 {analysis.deepSignals.length ? (

@@ -11,8 +11,9 @@ import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
 import { QUOTA_KEYS } from "@/modules/deep-search/constants";
 import type { DeepBudgetCounts } from "@/modules/deep-search/lib/budget";
 
-// per user, from the rows themselves: the app-wide counters in quota_usage carry no user id
-export const countUserDeepToday = async (userId: string, now: Date) => {
+// per user, from the rows themselves: the app-wide counters in quota_usage carry no user id.
+// With upTo, only the rows inserted up to that start count, so of two racing starts the later one is refused
+export const countUserDeepToday = async (userId: string, now: Date, upTo?: { createdAt: Date; batchId: string }) => {
   const [row] = await db
     .select({ total: count() })
     .from(deepAnalyses)
@@ -21,6 +22,7 @@ export const countUserDeepToday = async (userId: string, now: Date) => {
         eq(deepAnalyses.userId, userId),
         eq(deepAnalyses.countsTowardCap, true),
         sql`(${deepAnalyses.createdAt} at time zone ${APP_TIME_ZONE})::date = ${moroccoDay(now)}::date`,
+        upTo ? sql`(${deepAnalyses.createdAt}, ${deepAnalyses.batchId}) <= (${upTo.createdAt.toISOString()}::timestamptz, ${upTo.batchId})` : undefined,
       ),
     );
   return row?.total ?? 0;

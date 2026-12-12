@@ -21,14 +21,14 @@ import { Stat } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useErrorMessage } from "@/hooks/use-error-message";
-import { analysisPath, DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
+import { analysisPath, DEEP_BATCH_MAX, DEEP_ERROR_KEYS } from "@/modules/deep-search/constants";
 import { useStartBestDeepSearch } from "@/modules/deep-search/hooks/use-deep-search-mutations";
 import type { NeedSignalKey } from "@/modules/icps/constants";
 import { useTRPC } from "@/trpc/client";
 
 import { ACTIVE_STATUSES, LIST_ACTIVE_POLL_MS, newSearchPath, SEARCHES_PATH, searchLeadsPath } from "../../constants";
 import { useCancelLeadSearch, useInvalidateFinishedSearch } from "../../hooks/use-lead-search-mutations";
-import { currentStep, wantsDeepSearch } from "../../lib/progress";
+import { currentStep } from "../../lib/progress";
 import { takeLiveToken } from "../../lib/live-token";
 import type { RunMetadata } from "../../lib/run-metadata";
 import type { FoundLead } from "../../schemas";
@@ -85,8 +85,15 @@ const LaunchedLine = ({ search }: { search: Search }) => {
     day(search.createdAt) === day(now)
       ? t("launchedToday", { time, count: search.targetCount })
       : t("launchedOn", { date: format.dateTime(search.createdAt, { day: "numeric", month: "long" }), time, count: search.targetCount });
-  // «…, puis analyse approfondie des 2 meilleurs.»: the search line loses its full stop for the addition
-  return wantsDeepSearch(search.progress) ? `${line.replace(/\.$/, "")}${t("launchedDeep", { count: DEEP_BATCH_MAX })}` : line;
+  const deep = search.progress.steps.find((step) => step.key === "deep_search");
+  if (!deep || deep.status === "skipped" || deep.status === "failed") return line;
+  // «…, puis analyse approfondie des 2 meilleurs.»: the search line loses its full stop for the addition.
+  // The count is known once the hand-off is done; before, only its upper bound
+  const addition =
+    deep.status === "done" && typeof deep.params.count === "number"
+      ? t("launchedDeep", { count: deep.params.count })
+      : t("launchedDeepUpTo", { count: DEEP_BATCH_MAX });
+  return `${line.replace(/\.$/, "")}${addition}`;
 };
 
 const CompletedSummary = ({ search }: { search: Search }) => {
@@ -149,13 +156,19 @@ const CompletedSummary = ({ search }: { search: Search }) => {
           </Button>
         ) : null}
       </div>
-      <AnalyseBest searchId={search.id} />
+      <AnalyseBest searchId={search.id} timelineBatchId={batchIdOf(search)} />
     </section>
   );
 };
 
-// hidden once this search has had a batch, or when no analysis is left today
-const AnalyseBest = ({ searchId }: { searchId: string }) => {
+// the batch the search started itself: the timeline already links to it
+const batchIdOf = (search: Search) => {
+  const batchId = search.progress.steps.find((step) => step.key === "deep_search")?.params.batchId;
+  return typeof batchId === "string" ? batchId : null;
+};
+
+// a link to the search's batch once it has one; else the launch, while an analysis is left today
+const AnalyseBest = ({ searchId, timelineBatchId }: { searchId: string; timelineBatchId: string | null }) => {
   const t = useTranslations("searches.run");
   const trpc = useTRPC();
   const router = useRouter();
@@ -164,7 +177,24 @@ const AnalyseBest = ({ searchId }: { searchId: string }) => {
   const { data: budget } = useQuery(trpc.deepSearch.getBudget.queryOptions());
   const start = useStartBestDeepSearch();
   const [isLeaving, setIsLeaving] = useState(false);
-  if (latest !== null || !budget || budget.remaining === 0) return null;
+  if (latest === undefined) return null;
+  // a batch the task never started gave its units back: the launch shows again
+  const startFailed = latest?.analyses.every((row) => row.status === "failed" && row.errorKey === DEEP_ERROR_KEYS.startFailed);
+  if (latest && !startFailed) {
+    if (latest.batchId === timelineBatchId) return null;
+    return (
+      <div className="border-t pt-4">
+        <Link
+          href={analysisPath(searchId, latest.batchId)}
+          className="inline-flex w-fit items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t("followDeep")}
+          <ChevronRightIcon aria-hidden className="size-4" />
+        </Link>
+      </div>
+    );
+  }
+  if (!budget || budget.remaining === 0) return null;
   const count = Math.min(DEEP_BATCH_MAX, budget.remaining);
   const onStart = () =>
     start.mutate(

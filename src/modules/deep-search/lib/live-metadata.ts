@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DEEP_STATUSES } from "../constants";
+import { DEEP_STATUSES, type DeepControl, type DeepPauseReason } from "../constants";
 import { deepCurrentSchema, deepFindingSchema, deepJournalRowSchema } from "../schemas";
 
 const queueItemSchema = z.object({
@@ -24,4 +24,12 @@ export const readDeepMetadata = (metadata: unknown) => {
 };
 
 export type DeepMetadata = ReturnType<typeof readDeepMetadata>;
+
+type ControlView = { control: DeepControl; pauseReason: DeepPauseReason | null };
+
+// the run's copy is fresher, except after «Prendre la main»: the row says so at once, the run within a poll
+export const controlOf = (row: ControlView, current: ControlView | null): ControlView => {
+  if (row.control === "user" && row.pauseReason === "user") return { control: "user", pauseReason: "user" };
+  return { control: current?.control ?? row.control, pauseReason: current ? current.pauseReason : row.pauseReason };
+};
 export type DeepQueueItem = z.infer<typeof queueItemSchema>;

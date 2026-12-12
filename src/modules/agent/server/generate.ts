@@ -15,6 +15,8 @@ export interface GenerateStructuredInput<TSchema extends z.ZodType> {
   timeoutMs?: number;
   // what the calling task has left for every model together; the last fallback must still get a turn
   budgetMs?: number;
+  // called right before a model is really asked, so a caller can count attempts that ran, not the chain's length
+  onAttempt?: (entry: ModelEntry) => void;
 }
 
 export interface GenerateStructuredResult<T> {
@@ -49,6 +51,7 @@ interface ChainInput<T> {
   maxOutputTokens?: number;
   timeoutMs?: number;
   budgetMs?: number;
+  onAttempt?: (entry: ModelEntry) => void;
 }
 
 // one call per model, no sdk retries: a 429 retried three times would burn three requests of a free daily quota
@@ -60,6 +63,7 @@ const runChain = async <T>({
   maxOutputTokens = 2000,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   budgetMs,
+  onAttempt,
 }: ChainInput<T>): Promise<GenerateStructuredResult<T>> => {
   const failures: FailedAttempt[] = [];
   const startedAt = Date.now();
@@ -67,6 +71,7 @@ const runChain = async <T>({
   for (const entry of chain) {
     const attemptMs = attemptTimeoutMs({ timeoutMs, budgetMs, elapsedMs: Date.now() - startedAt });
     if (attemptMs === null) break;
+    onAttempt?.(entry);
     try {
       const result = await generateText({
         model: entry.create(),

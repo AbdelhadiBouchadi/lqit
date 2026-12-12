@@ -60,6 +60,8 @@ const source = (key: "overture" | "osm", search: LeadSource["search"]): LeadSour
 interface FakeState {
   search: Record<string, unknown> | undefined;
   canceled: boolean;
+  // the user cancels as this write arrives
+  cancelOn?: (values: Record<string, unknown>) => boolean;
   existing: {
     overtureId: string | null;
     osmId: number | null;
@@ -104,6 +106,7 @@ const fakeDb = (state: FakeState) => {
       set: (values: Record<string, unknown>) => ({
         where: () => ({
           returning: async () => {
+            if (state.cancelOn?.(values)) state.canceled = true;
             if (state.canceled) return [];
             state.updates.push(structuredClone(values));
             return [{ id: "s1" }];
@@ -338,6 +341,15 @@ describe("runLeadSearch", () => {
     expect(leadIds).toHaveLength(2);
     const step = (lastUpdate().progress as SearchProgress).steps.find((row) => row.key === "deep_search");
     expect(step).toMatchObject({ status: "done", params: { batchId: "b1", count: 2 } });
+  });
+
+  it("never starts the deep batch of a search canceled before its last step", async () => {
+    const { state, deps } = setup({ deepSearch: true });
+    const start = vi.fn(async () => ({ batchId: "b1" }));
+    deps.deepSearch = { remaining: async () => ({ count: 2, blockedBy: null }), start };
+    state.cancelOn = (values) => (values.progress as SearchProgress | undefined)?.steps.some((row) => row.key === "deep_search" && row.status === "running") ?? false;
+    await runLeadSearch({ searchId: "s1", userId: "u1" }, deps);
+    expect(start).not.toHaveBeenCalled();
   });
 
   it("skips the deep search with the budget that stopped it", async () => {

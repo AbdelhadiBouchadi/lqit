@@ -125,9 +125,13 @@ export const leadsRouter = createTRPCRouter({
         search: { columns: { id: true, icpSnapshot: true, createdAt: true } },
         icp: { columns: { id: true, name: true } },
       },
+      // the same badge rule as the list: a later failed analysis doesn't take it away
+      extras: (table, { sql: raw }) => ({
+        analysedAt: raw<string | null>`(select max(d.ended_at) from deep_analyses d where d.lead_id = ${table.id} and d.user_id = ${table.userId} and d.status in ('done', 'expired', 'canceled') and d.pages_visited > 0)`.as("analysed_at"),
+      }),
     });
     if (!row) return null;
-    const { search, ...lead } = row;
+    const { search, analysedAt, ...lead } = row;
     const lastAnalysis = await db.query.deepAnalyses.findFirst({
       where: and(eq(deepAnalyses.userId, ctx.auth.user.id), eq(deepAnalyses.leadId, row.id)),
       columns: { id: true, batchId: true, searchId: true, status: true, browserSeconds: true, pagesVisited: true, scoreBefore: true, scoreAfter: true, startedAt: true, endedAt: true, errorKey: true },
@@ -135,6 +139,7 @@ export const leadsRouter = createTRPCRouter({
     });
     return {
       ...lead,
+      analysedAt: analysedAt ? new Date(analysedAt) : null,
       lastAnalysis: lastAnalysis ? { ...lastAnalysis, evidenceAdded: lead.evidence.filter((item) => item.deepAnalysisId === lastAnalysis.id).length } : null,
       signals: [...lead.signals].sort(compareSignals),
       search: search ? { id: search.id, name: search.icpSnapshot.name, createdAt: search.createdAt } : null,

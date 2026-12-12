@@ -27,14 +27,15 @@ const SOCIAL_HOSTS: Record<string, SocialKind> = {
 };
 
 const LINK_IN_BIO_HOSTS = ["linktr.ee", "linktree.com", "beacons.ai", "bio.link", "lnk.bio", "taplink.cc", "carrd.co", "linkin.bio"];
-const MESSAGING_HOSTS = ["wa.me", "api.whatsapp.com", "whatsapp.com", "chat.whatsapp.com", "t.me", "m.me"];
+export const WHATSAPP_HOSTS = ["wa.me", "api.whatsapp.com", "whatsapp.com", "chat.whatsapp.com"];
+const MESSAGING_HOSTS = [...WHATSAPP_HOSTS, "t.me", "m.me"];
 const MAP_HOSTS = ["maps.google.com", "goo.gl", "maps.app.goo.gl", "g.page", "maps.apple.com", "waze.com", "openstreetmap.org"];
 // a shortener hides where it leads: it is neither a site we can judge nor a social page
 const SHORTENER_HOSTS = ["bit.ly", "tinyurl.com", "ow.ly", "t.co", "rebrand.ly", "cutt.ly", "shorturl.at", "is.gd"];
 // a page on a platform that hosts thousands of businesses is not the business's own site
 const PLATFORM_HOSTS = ["google.com", "business.site", "sites.google.com", "tripadvisor.com", "tripadvisor.fr", "glovoapp.com", "jumia.ma"];
 
-const matches = (host: string, list: readonly string[]) => list.some((item) => host === item || host.endsWith(`.${item}`));
+export const matches = (host: string, list: readonly string[]) => list.some((item) => host === item || host.endsWith(`.${item}`));
 
 export const bareHost = (hostname: string) => hostname.toLowerCase().replace(/^(www\d?|m|web|mobile)\./, "");
 

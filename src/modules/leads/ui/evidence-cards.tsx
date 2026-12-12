@@ -82,7 +82,8 @@ const SiteCheckCard = ({ lead }: { lead: LeadGetOne }) => {
   const t = useTranslations("leads.evidence");
   const signalLabel = useSignalLabel();
   const sourceMeta = useSourceMeta();
-  const site = lead.signals.filter((signal) => SITE_CHECK_KINDS.includes(signal.kind));
+  // the quick search's checks only: a broken page the deep search found is its own card, not a down home page
+  const site = lead.signals.filter((signal) => SITE_CHECK_KINDS.includes(signal.kind) && signal.sourceKind !== "deep_search");
   const broken = site.find((signal) => signal.kind === "website_broken");
   const slow = site.find((signal) => signal.kind === "website_slow");
   const noHttps = site.find((signal) => signal.kind === "website_no_https");

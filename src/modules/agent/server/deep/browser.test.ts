@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stagehand = vi.hoisted(() => {
   const page = {};
   const browser = {
-    context: { activePage: async () => page, newPage: async () => page },
-    disconnect: async () => undefined,
+    context: { activePage: vi.fn(async () => page), newPage: async () => page },
+    disconnect: vi.fn(async () => undefined),
   };
+  const instance = { close: vi.fn(async () => undefined) };
   return {
+    browser,
+    instance,
     connect: vi.fn<(options: Record<string, unknown>) => Promise<typeof browser>>(async () => browser),
-    create: vi.fn(async () => ({ close: async () => undefined })),
+    create: vi.fn(async () => instance),
   };
 });
 
@@ -41,6 +44,8 @@ describe("createBrowserDriver", () => {
   beforeEach(() => {
     stagehand.connect.mockClear();
     stagehand.create.mockClear();
+    stagehand.browser.disconnect.mockClear();
+    stagehand.instance.close.mockClear();
   });
 
   it("uploads the extension once and gives every session of the run the same id", async () => {
@@ -95,5 +100,25 @@ describe("createBrowserDriver", () => {
     await driver.createSession(300);
     expect(fake.extensions.create).toHaveBeenCalledTimes(2);
     expect(fake.sessions.create.mock.calls[0]?.[0]).toMatchObject({ extensionId: "ext-1" });
+  });
+
+  it("disconnects the browser and rethrows the original error when Stagehand can't start", async () => {
+    const fake = fakeClient();
+    const driver = createBrowserDriver({ apiKey: "key", client: fake.client, archive });
+    const failure = new Error("stagehand refused the browser");
+    stagehand.create.mockRejectedValueOnce(failure);
+    await expect(driver.attach("session-1", async () => ({ data: {} }) as never)).rejects.toBe(failure);
+    expect(stagehand.browser.disconnect).toHaveBeenCalledTimes(1);
+    expect(stagehand.instance.close).not.toHaveBeenCalled();
+  });
+
+  it("closes Stagehand too when the page lookup fails", async () => {
+    const fake = fakeClient();
+    const driver = createBrowserDriver({ apiKey: "key", client: fake.client, archive });
+    const failure = new Error("no page");
+    stagehand.browser.context.activePage.mockRejectedValueOnce(failure);
+    await expect(driver.attach("session-1", async () => ({ data: {} }) as never)).rejects.toBe(failure);
+    expect(stagehand.instance.close).toHaveBeenCalledTimes(1);
+    expect(stagehand.browser.disconnect).toHaveBeenCalledTimes(1);
   });
 });

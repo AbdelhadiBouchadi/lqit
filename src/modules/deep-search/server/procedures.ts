@@ -6,8 +6,7 @@ import { db } from "@/database";
 import { deepAnalyses, leads, leadSearches } from "@/database/schema";
 import { liveViewUrl, releaseSession } from "@/lib/browserbase";
 import { deepBudget } from "@/lib/deep-caps";
-import { releaseQuota } from "@/lib/quota";
-import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
+import { settleSql } from "@/lib/quota";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 import {
@@ -41,9 +40,9 @@ const startBatch = async (input: Parameters<typeof startDeepBatch>[0]) => {
   }
 };
 
-// a row whose run is past any possible end never wrote back: it crashed, and its unit is given back
+// a row whose run is past any possible end never wrote back: it crashed, and its unit is given back with the move
 const settleStale = async (userId: string, batchId: string) => {
-  const rows = await db
+  const moved = db
     .update(deepAnalyses)
     .set({ status: "failed", errorKey: DEEP_ERROR_KEYS.failed, countsTowardCap: false, control: "agent", pauseReason: null, endedAt: new Date() })
     .where(
@@ -55,7 +54,7 @@ const settleStale = async (userId: string, batchId: string) => {
       ),
     )
     .returning({ createdAt: deepAnalyses.createdAt });
-  for (const row of rows) await releaseQuota(QUOTA_KEYS.deepSearch, { day: moroccoDay(row.createdAt) }).catch(() => undefined);
+  await db.execute(settleSql({ key: QUOTA_KEYS.deepSearch, moved }));
 };
 
 const readBatch = async (userId: string, batchId: string) => {
