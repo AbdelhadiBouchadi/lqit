@@ -4,6 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 
 import { db } from "@/database";
 
+import { seedDeepSearch } from "./seed-deep";
 import { seedStudioNakhla } from "./seed-searches";
 import { account, businessProfiles, icps, user } from "./schema";
 
@@ -162,6 +163,7 @@ const seed = async () => {
     .onConflictDoNothing();
 
   await seedStudioNakhla("seed-user-nakhla");
+  await seedDeepSearch("seed-user-nakhla");
 };
 
 seed()

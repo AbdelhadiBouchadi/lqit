@@ -23,6 +23,8 @@ const SearchPage = async ({ params }: PageProps<"/recherches/[searchId]">) => {
   void queryClient.prefetchQuery(trpc.leadSearches.getOne.queryOptions({ id: searchId }));
   void queryClient.prefetchQuery(trpc.leadSearches.getFoundLeads.queryOptions({ id: searchId }));
   void queryClient.prefetchQuery(trpc.leadSearches.getLiveToken.queryOptions({ id: searchId }));
+  void queryClient.prefetchQuery(trpc.deepSearch.getLatestBatch.queryOptions({ searchId }));
+  void queryClient.prefetchQuery(trpc.deepSearch.getBudget.queryOptions());
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

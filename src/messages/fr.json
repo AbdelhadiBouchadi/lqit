@@ -48,6 +48,19 @@
       "drafting": "Un brouillon est déjà en cours de rédaction pour ce canal.",
       "startFailed": "La rédaction n’a pas pu démarrer. Réessayez dans un instant.",
       "notFound": "Ce brouillon est introuvable."
+    },
+    "deep": {
+      "monthBudget": "Le temps de navigateur gratuit du mois est épuisé. Cette analyse ne compte pas dans votre budget.",
+      "failed": "L’analyse s’est arrêtée sur une erreur technique. Elle ne compte pas dans votre budget.",
+      "browserUnavailable": "Le navigateur n’a pas pu s’ouvrir. Cette analyse ne compte pas dans votre budget.",
+      "startFailed": "L’analyse n’a pas pu démarrer. Réessayez dans quelques minutes.",
+      "userCap": "Vos analyses approfondies du jour sont utilisées. Elles reviennent demain à 00:00, heure du Maroc.",
+      "globalCap": "Lqit a atteint sa limite partagée d’analyses pour aujourd’hui. Réessayez demain.",
+      "monthCap": "Le plafond d’analyses approfondies du mois est atteint.",
+      "notActive": "Cette analyse est déjà terminée.",
+      "notFound": "Ce lead est introuvable.",
+      "noLeads": "Les meilleurs leads de cette recherche ont déjà été analysés.",
+      "sameSearch": "Choisissez des leads issus d’une même recherche."
     }
   },
   "validation": {
@@ -216,7 +229,9 @@
     },
     "quota": {
       "title": "Recherches aujourd’hui",
-      "usage": "{used} sur {limit}"
+      "usage": "{used} sur {limit}",
+      "deepTitle": "Analyses approfondies",
+      "deepMonth": "Ce mois-ci : {used} sur {limit}"
     },
     "user": {
       "menu": "Menu du compte",
@@ -317,7 +332,8 @@
         "check_sites": "Contrôler les sites",
         "read_sites": "Lire les sites",
         "score": "Noter les leads",
-        "save": "Enregistrer"
+        "save": "Enregistrer",
+        "deep_search": "Analyse approfondie"
       },
       "stepStatus": {
         "pending": "À venir",
@@ -338,7 +354,17 @@
         "save": "{existing, plural, =0 {Aucun lead existant à comparer} one {Comparé à votre seul lead existant} other {Comparé à vos # leads existants}}",
         "topUp": "Peu de lieux dans cette zone : {found, plural, =0 {aucun trouvé} one {# trouvé} other {# trouvés}} pour {target} visés. {added, plural, =0 {OpenStreetMap n’en a ajouté aucun.} other {OpenStreetMap en a ajouté #.}}",
         "placesError": "La base de lieux est indisponible. Cette recherche passe sur OpenStreetMap, moins complet au Maroc.",
-        "fallback": "{from} n’a pas répondu ({reason}). La suite passe par {to}."
+        "fallback": "{from} n’a pas répondu ({reason}). La suite passe par {to}.",
+        "deepSearchRunning": "Choisit les meilleurs leads et ouvre le navigateur",
+        "deepSearch": "{count, plural, one {Le meilleur lead, en direct} other {Les # meilleurs leads, en direct}}",
+        "deepSearchSkipped": {
+          "noLeads": "Aucun lead à analyser dans cette recherche.",
+          "userCap": "Vos analyses approfondies du jour sont utilisées.",
+          "globalCap": "Lqit a atteint sa limite partagée d’analyses pour aujourd’hui.",
+          "monthCap": "Le plafond d’analyses approfondies du mois est atteint.",
+          "monthBudget": "Le temps de navigateur gratuit du mois est épuisé.",
+          "startFailed": "L’analyse n’a pas pu démarrer. Lancez-la depuis le bilan de la recherche."
+        }
       },
       "fallbackReasons": {
         "quota": "limite gratuite atteinte",
@@ -386,7 +412,11 @@
       "backToList": "Retour aux recherches",
       "usageAiLabel": "sur {budget} requêtes IA",
       "aiValue": "{used} sur {budget}",
-      "result": "Résultat"
+      "result": "Résultat",
+      "followDeep": "Suivre l’analyse",
+      "launchedDeep": ", puis analyse approfondie des {count, plural, one {meilleur lead} other {# meilleurs}}.",
+      "analyseBest": "{count, plural, one {Analyser le meilleur} other {Analyser les # meilleurs}}",
+      "analyseBestHint": "{count, plural, one {Il vous reste # analyse aujourd’hui.} other {Il vous reste # analyses aujourd’hui.}}"
     }
   },
   "system": {
@@ -794,7 +824,15 @@
       "socialOnly": "{kind, select, facebook {Une page Facebook, pas de site} instagram {Un compte Instagram, pas de site} tiktok {Un compte TikTok, pas de site} whatsapp {Un numéro WhatsApp, pas de site} other {Une page sur un réseau social, pas de site}}",
       "socialOnlyFromSite": "Le site renvoie seulement vers {kind, select, facebook {une page Facebook} instagram {un compte Instagram} tiktok {un compte TikTok} whatsapp {un numéro WhatsApp} other {un réseau social}}",
       "socialOnlyMany": "{more, plural, =0 {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, pas de site} one {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et un autre réseau, pas de site} other {Présent sur {first, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}}, {second, select, facebook {Facebook} instagram {Instagram} tiktok {TikTok} whatsapp {WhatsApp} other {un autre réseau}} et # autres réseaux, pas de site}}",
-      "socialOnlyLinkInBio": "Une page de liens (type Linktree), pas de site"
+      "socialOnlyLinkInBio": "Une page de liens (type Linktree), pas de site",
+      "deep": {
+        "booking_broken": "Le lien de réservation mène à une page en erreur",
+        "link_broken": "Un lien du site mène à une page en erreur",
+        "form_error": "Le formulaire de contact renvoie une erreur",
+        "no_https": "Le site s’ouvre sans HTTPS",
+        "whatsapp_only": "WhatsApp est le seul moyen de contact du site",
+        "social_no_website": "La page sociale n’affiche aucun site web"
+      }
     }
   },
   "leads": {
@@ -1068,7 +1106,45 @@
       "found": "Trouvé par la recherche {name}",
       "foundUnknown": "Trouvé par une recherche supprimée",
       "statusChanged": "{from} → {to}",
-      "draftCreated": "{channel, select, email {Brouillon e-mail rédigé} whatsapp {Brouillon WhatsApp rédigé} other {Script d’appel rédigé}}{language, select, darija_latin { en darija} other {}}"
+      "draftCreated": "{channel, select, email {Brouillon e-mail rédigé} whatsapp {Brouillon WhatsApp rédigé} other {Script d’appel rédigé}}{language, select, darija_latin { en darija} other {}}",
+      "deepSearchDone": "Analyse approfondie : score {scoreBefore} → {scoreAfter}"
+    },
+    "analysedNote": "<icon></icon> = analysé en direct",
+    "analysedLabel": "Analysé en direct",
+    "deep": {
+      "badge": "Analysée en direct",
+      "title": "Analyse approfondie",
+      "description": "Un navigateur ouvre le site et les réseaux de ce lead. Vous le suivez en direct, 5 minutes au plus.",
+      "launch": "Lancer l’analyse",
+      "launching": "Lancement…",
+      "remaining": "{count, plural, =0 {Plus d’analyse disponible aujourd’hui.} one {Il vous reste # analyse aujourd’hui.} other {Il vous reste # analyses aujourd’hui.}}",
+      "running": "Une analyse de ce lead est en cours.",
+      "follow": "Suivre l’analyse",
+      "duration": "Durée",
+      "durationValue": "{minutes} min {seconds, number, ::00}",
+      "pages": "Pages visitées",
+      "evidence": "Preuves ajoutées",
+      "replay": "Revoir le journal",
+      "relaunch": "Relancer l’analyse",
+      "ended": {
+        "expired": "Session terminée au bout de 5 minutes. Les preuves trouvées sont gardées.",
+        "failed": "La dernière analyse s’est arrêtée sur une erreur technique. Elle vous a été rendue.",
+        "canceled": "La dernière analyse a été arrêtée."
+      },
+      "blocked": {
+        "userCap": "<b>Vos {cap} analyses du jour sont utilisées.</b> Elles reviennent demain à 00:00, heure du Maroc.",
+        "monthCap": "<b>Plafond du mois atteint</b> : {used} analyses sur {cap}. Il revient le 1<sup>er</sup> {month}. Les analyses déjà faites restent consultables.",
+        "globalCap": "<b>Lqit a atteint sa limite partagée</b> de {cap} analyses pour aujourd’hui. Elle protège l’heure de navigateur gratuite de tous. Réessayez demain.",
+        "monthBudget": "<b>Le temps de navigateur du mois est épuisé.</b> Il revient le 1<sup>er</sup> {month}. Les analyses déjà faites restent consultables."
+      },
+      "screenshot": {
+        "open": "Agrandir la capture de la page",
+        "title": "Capture de la page",
+        "alt": "Capture de {url} prise pendant l’analyse",
+        "close": "Fermer",
+        "loading": "Chargement de la capture…"
+      },
+      "agent": "agent"
     }
   },
   "outreach": {
@@ -1123,6 +1199,170 @@
       "copiedContacted": "Brouillon copié, lead passé en Contacté",
       "copied": "Brouillon copié",
       "copyFailed": "Copie impossible : sélectionnez le texte à la main."
+    }
+  },
+  "deepSearch": {
+    "metaTitle": "Analyse approfondie",
+    "title": "Analyse approfondie",
+    "mobileTitle": "Analyse",
+    "back": "Retour à la recherche",
+    "live": "En direct",
+    "subtitle": "{name} : {count, plural, one {le lead choisi, {minutes} minutes au plus.} other {les # meilleurs leads, {minutes} minutes au plus chacun.}}",
+    "stop": "Arrêter l’analyse",
+    "stopping": "Arrêt…",
+    "stopped": "Analyse arrêtée",
+    "stopConfirm": {
+      "title": "Arrêter l’analyse ?",
+      "description": "Le navigateur se ferme tout de suite. Ce que l’agent a déjà trouvé reste sur les fiches, et l’analyse compte dans votre budget du jour.",
+      "confirm": "Arrêter",
+      "keep": "Continuer l’analyse"
+    },
+    "status": {
+      "queued": "En attente",
+      "running": "En cours",
+      "waiting_user": "À vous",
+      "done": "Terminée",
+      "expired": "Temps écoulé",
+      "failed": "Échec",
+      "canceled": "Arrêtée"
+    },
+    "queueLabel": "Leads analysés",
+    "position": "Lead {position}",
+    "strip": {
+      "agentBrowsing": "L’agent navigue",
+      "readOnly": "Lecture seule",
+      "takeOver": "Prendre la main",
+      "handBack": "Rendre la main",
+      "skip": "Passer",
+      "timer": "{elapsed} / {limit}",
+      "timerLabel": "Temps de session écoulé",
+      "yourTurn": "<b>À vous.</b> {reason}",
+      "takenOver": "<b>Vous avez la main.</b> L’agent attend et reprendra là où vous vous arrêtez.",
+      "takenOverNote": "Ne vous connectez jamais avec un compte personnel : ce navigateur n’est pas le vôtre et la session est regardée en direct.",
+      "sessionClosed": "Session fermée",
+      "opening": "Le navigateur s’ouvre…",
+      "queued": "L’analyse attend son tour : un seul navigateur tourne à la fois.",
+      "mobileTakeOver": "Pour prendre la main, ouvrez cette page sur un ordinateur."
+    },
+    "pause": {
+      "bot_check": "Ce site affiche une vérification anti-robot. Je ne la passe pas à votre place.",
+      "cookie_wall": "Ce site demande de choisir les cookies avant d’afficher la page. Je ne fais pas ce choix à votre place.",
+      "sign_in": "Cette page demande de se connecter. Je ne me connecte jamais à la place de personne.",
+      "page_error": "Cette page ne s’affiche pas correctement. Regardez vous-même ou passez à l’étape suivante.",
+      "user": "Vous pouvez naviguer librement sur les pages de ce lead."
+    },
+    "liveViewTitle": "Navigateur de l’analyse, en direct",
+    "journal": {
+      "title": "Journal de l’agent",
+      "shortTitle": "Journal",
+      "empty": "Le journal se remplit dès que le navigateur s’ouvre.",
+      "messages": {
+        "openSite": "Ouvre {host}",
+        "openLink": "Ouvre la page « {label} »",
+        "searchSocial": "Cherche une page Facebook ou Instagram : {query}",
+        "openSocial": "Ouvre la page {network}",
+        "siteRead": "{problem, select, none {Page lue : rien d’anormal} not_found {Page lue : <b>page introuvable</b>, à vérifier} server_error {Page lue : <b>erreur du serveur</b>, à vérifier} empty {Page lue : <b>page vide</b>, à vérifier} form_error {Page lue : <b>formulaire en erreur</b>, à vérifier} phone_only_booking {Page lue : <b>réservation par téléphone uniquement</b>, à vérifier} other {Page lue}}",
+        "contactListing": "Pas de site à ouvrir : contact d’après la fiche, {phones, plural, =0 {aucun téléphone} one {# téléphone} other {# téléphones}}, {socials, plural, =0 {aucun réseau} one {# réseau} other {# réseaux}}",
+        "contactPaths": "Contact relevé sur le site : téléphone {phone, select, yes {oui} other {non}}, WhatsApp {whatsapp, select, yes {oui} other {non}}, e-mail {email, select, yes {oui} other {non}}",
+        "socialNotFound": "Aucune page Facebook ou Instagram trouvée",
+        "socialRead": "{activity, select, active {Page lue : <b>active</b>, à vérifier} inactive {Page lue : <b>aucune publication récente</b>, à vérifier} other {Page lue : activité non visible}}",
+        "pageLooksEmpty": "Page lue : <b>semble vide</b>, à vérifier",
+        "pageLooksMissing": "Page lue : <b>semble introuvable ou en erreur</b>, à vérifier",
+        "formLooksBroken": "Page lue : <b>le formulaire semble en erreur</b>, à vérifier",
+        "phoneOnlyBooking": "<b>Réservation par téléphone uniquement</b>, à vérifier",
+        "noBookingSeen": "Aucune réservation en ligne vue sur {count, plural, one {# page} other {# pages}}, à vérifier",
+        "whatsappOnly": "<b>WhatsApp semble être le seul contact</b>, à vérifier",
+        "socialNoWebsite": "<b>La page ne renvoie vers aucun site web</b>, à vérifier",
+        "errorPassed": "<b>Erreur passagère</b> sur {page} : la page répond maintenant",
+        "errorUnchecked": "<b>Non vérifié</b> : {page} a renvoyé une erreur {status}, le second contrôle n’a pas abouti",
+        "offList": "{host} n’est pas dans les pages autorisées : ignorée",
+        "redirectOffList": "La page renvoie vers {host}, hors des pages autorisées : retour en arrière",
+        "skipped": "Étape passée",
+        "resumeHere": "Reprend depuis la page affichée",
+        "aiBudget": "Budget d’IA de l’analyse atteint : l’agent s’arrête avec ce qu’il a trouvé",
+        "stepError": "Une étape n’a pas abouti, l’agent passe à la suivante",
+        "expired": "<b>Temps écoulé.</b> Session fermée.",
+        "summary": "Bilan : score {before} → {after}",
+        "takeover": "Vous avez pris la main",
+        "handback": "Vous avez rendu la main",
+        "userSkip": "Vous avez passé l’étape",
+        "pause": {
+          "bot_check": "<b>Vérification anti-robot.</b> J’attends votre décision.",
+          "cookie_wall": "<b>Choix des cookies demandé.</b> J’attends votre décision.",
+          "sign_in": "<b>Connexion demandée.</b> J’attends votre décision.",
+          "page_error": "<b>Page en erreur.</b> J’attends votre décision.",
+          "user": "Vous avez pris la main"
+        },
+        "finding": "<b>{label}</b>"
+      }
+    },
+    "findings": {
+      "booking_broken": "Lien de réservation cassé",
+      "link_broken": "Lien vers une page en erreur",
+      "form_error": "Formulaire de contact en erreur",
+      "no_https": "Site sans HTTPS",
+      "whatsapp_only": "WhatsApp comme seul contact",
+      "social_no_website": "Page sociale sans site web",
+      "phone_only": "Réservation par téléphone uniquement",
+      "no_booking": "Aucune réservation en ligne",
+      "social_active": "Page sociale active",
+      "social_inactive": "Page sociale sans publication récente"
+    },
+    "found": {
+      "title": "Trouvé pendant l’analyse",
+      "provisional": "score provisoire",
+      "empty": "Rien de nouveau pour l’instant.",
+      "points": "+{points}",
+      "counted": "déjà compté",
+      "evidenceOnly": "preuve",
+      "score": "Score"
+    },
+    "done": {
+      "title": "Analyse approfondie terminée",
+      "titleStopped": "Analyse approfondie arrêtée",
+      "evidence": "{count, plural, =0 {Aucune preuve ajoutée} one {# preuve ajoutée} other {# preuves ajoutées}}{first, select, none {} other {, dont : {first}}}",
+      "givenBack": "Erreur technique : cette analyse vous a été rendue.",
+      "viewLead": "Voir la fiche",
+      "browserUsed": "Navigateur utilisé",
+      "browserValue": "{minutes} min {seconds, number, ::00}",
+      "today": "Analyses du jour",
+      "month": "Ce mois-ci",
+      "usage": "{used} sur {limit}",
+      "viewLeads": "Voir les leads analysés"
+    },
+    "ended": {
+      "expiredTitle": "Session terminée au bout de {minutes} minutes",
+      "expiredBody": "Ce que l’agent a trouvé est gardé : {count, plural, =0 {aucune preuve} one {# preuve} other {# preuves}} pour {name}. L’analyse compte dans votre budget du jour.",
+      "failedTitle": "L’analyse de {name} s’est arrêtée",
+      "failedBody": "Une erreur technique l’a interrompue. Elle vous a été rendue : elle ne compte pas dans votre budget.",
+      "canceledTitle": "Analyse arrêtée",
+      "canceledBody": "Ce que l’agent a trouvé pour {name} reste sur la fiche.",
+      "disconnectedTitle": "Le navigateur s’est fermé",
+      "disconnectedBody": "La session de {name} est terminée. Le journal et les preuves se mettent à jour dans un instant."
+    },
+    "budget": {
+      "line": "Restant aujourd’hui : {left} sur {cap} · Ce mois-ci : {month} sur {monthCap} · {minutes} min au plus par lead"
+    },
+    "newSearch": {
+      "title": "{count, plural, =0 {Analyse approfondie des meilleurs leads} one {Analyse approfondie du meilleur lead} other {Analyse approfondie des # meilleurs leads}}",
+      "optional": "Facultatif",
+      "description": "À la fin de la recherche, un agent ouvre un vrai navigateur sur leur site et leurs réseaux. Vous le suivez en direct et pouvez prendre la main.",
+      "recap": "{count, plural, one {# analyse} other {# analyses}}",
+      "recapDuration": "puis {minutes} min au plus",
+      "hint": "Vous suivrez la recherche, puis l’analyse, en direct.",
+      "searchStillPossible": "La recherche, elle, reste possible.",
+      "recapLabel": "Analyse approfondie"
+    },
+    "notFound": {
+      "title": "Analyse introuvable",
+      "description": "Cette recherche n’a pas encore d’analyse approfondie, ou elle a été supprimée."
+    },
+    "errorTitle": "Impossible d’afficher l’analyse",
+    "toasts": {
+      "started": "Analyse lancée",
+      "takenOver": "Vous avez la main",
+      "handedBack": "L’agent reprend",
+      "skipped": "Étape passée"
     }
   }
 }

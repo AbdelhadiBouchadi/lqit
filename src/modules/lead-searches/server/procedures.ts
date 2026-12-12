@@ -6,7 +6,9 @@ import { db } from "@/database";
 import { icps, leads, leadSearches, places } from "@/database/schema";
 import { env } from "@/env";
 import { placesWhere } from "@/lib/places";
+import { deepBudget } from "@/lib/deep-caps";
 import { countAllSearchesToday, countUserSearchesToday, globalCap, userCap } from "@/lib/search-caps";
+import { budgetBlock, remainingAnalyses } from "@/modules/deep-search/lib/budget";
 import { checkRun } from "@/lib/trigger-runs";
 import type { runLeadSearchTask } from "@/trigger/run-lead-search";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
@@ -187,7 +189,7 @@ export const leadSearchesRouter = createTRPCRouter({
   getLaunchContext: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.auth.user.id;
     const now = new Date();
-    const [icpRows, leadCounts, used, usedGlobal, [release]] = await Promise.all([
+    const [icpRows, leadCounts, used, usedGlobal, [release], deep] = await Promise.all([
       db.query.icps.findMany({
         where: and(eq(icps.userId, userId), eq(icps.status, "active")),
         columns: { id: true, name: true, sectors: true, cities: true, radiusKm: true },
@@ -201,6 +203,7 @@ export const leadSearchesRouter = createTRPCRouter({
       countUserSearchesToday(userId, now),
       countAllSearchesToday(now),
       db.select({ release: places.release, importedAt: places.importedAt }).from(places).limit(1),
+      deepBudget(userId, now),
     ]);
     const placesByIcp = await countPlacesPerIcp(icpRows);
     const leadsByIcp = new Map(leadCounts.map((row) => [row.icpId, row.total]));
@@ -213,6 +216,7 @@ export const leadSearchesRouter = createTRPCRouter({
       usageToday: { used, cap: userCap() },
       globalCapReached: usedGlobal >= globalCap(),
       placesRelease: release ?? null,
+      deepBudget: { ...deep, remaining: remainingAnalyses(deep), blockedBy: budgetBlock(deep) },
     };
   }),
 
@@ -229,7 +233,7 @@ export const leadSearchesRouter = createTRPCRouter({
     // neon-http has no transactions: insert first, then count with the new row in, and take it back if over a cap
     const [row] = await db
       .insert(leadSearches)
-      .values({ userId, icpId, icpSnapshot: snapshot, targetCount: input.targetCount, progress: initialProgress() })
+      .values({ userId, icpId, icpSnapshot: snapshot, targetCount: input.targetCount, progress: initialProgress({ deepSearch: input.deepSearchBest }) })
       .returning({ id: leadSearches.id });
     if (!row) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "errors.generic" });
 

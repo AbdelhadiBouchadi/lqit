@@ -5,7 +5,7 @@ import { PROFILE_DRAFT_MAX_DURATION_S, PROFILE_LIMITS } from "@/modules/business
 import { type BusinessProfileDraft, businessProfileDraftSchema } from "@/modules/business-profile/schemas";
 
 import { generateStructured, modelBudgetMs } from "./generate";
-import { cleanText } from "./lib/clean-text";
+import { cleanText, comparableText as comparable } from "./lib/clean-text";
 import { getModelChain, type ModelEntry } from "./models";
 import { buildDraftProfilePrompt, DRAFT_PROFILE_SYSTEM, presentUrl, type PromptPage } from "./prompts/draft-profile";
 
@@ -13,16 +13,6 @@ export interface VerifiedEvidence {
   url: string;
   excerpt: string;
 }
-
-// loose enough for a model that swaps ’ for ' or changes case, strict on the words themselves; `<` and `>` become
-// spaces as they did in the prompt, so a quote of «Commandes < 100 unités» still matches
-const comparable = (value: string) =>
-  cleanText(value.replace(/[<>]/g, " "))
-    .toLowerCase()
-    .replace(/[’‘`´]/g, "'")
-    .replace(/[“”«»„]/g, '"')
-    .replace(/\s*"\s*/g, '"')
-    .replace(/[.…]+$/, "");
 
 // a quote counts only if it comes from a page fetched in this run and appears in that page's text
 export const verifyEvidence = (

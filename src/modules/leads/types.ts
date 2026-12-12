@@ -26,4 +26,5 @@ export enum LeadEventType {
   Found = "found",
   StatusChanged = "status_changed",
   DraftCreated = "draft_created",
+  DeepSearchDone = "deep_search_done",
 }

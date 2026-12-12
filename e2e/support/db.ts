@@ -119,3 +119,46 @@ export const insertEmailDraft = async (email: string, leadId: string, subject: s
   await sql()`insert into outreach_drafts (id, user_id, lead_id, channel, language, subject, body, status, provider)
     values (${randomUUID()}, ${userId}, ${leadId}, 'email', 'fr', ${subject}, ${body}, 'ready', 'google')`;
 };
+
+export interface SeededAnalysis {
+  leadId: string;
+  status: "done" | "waiting_user" | "expired";
+  scoreBefore: number;
+  scoreAfter?: number;
+  pauseReason?: "bot_check" | null;
+  // one deep-search evidence row with a screenshot, on the lead's site
+  evidence?: { url: string; excerpt: string };
+}
+
+// a tiny jpeg: the thumbnail only has to load
+const JPEG = Buffer.from(
+  "/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAFAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCqAQX/2Q==",
+  "base64",
+);
+
+// a batch as the run leaves it, without a browser: no session id and no run id, so the page never asks Browserbase or Trigger.dev
+export const insertDeepBatch = async (email: string, searchId: string, analyses: readonly SeededAnalysis[]) => {
+  const userId = await userIdOf(email);
+  const batchId = randomUUID();
+  for (const [position, analysis] of analyses.entries()) {
+    const id = randomUUID();
+    const ended = analysis.status !== "waiting_user";
+    const steps = [
+      { at: 3, kind: "navigate", messageKey: "openSite", params: { host: "site.test" } },
+      ...(analysis.pauseReason ? [{ at: 12, kind: "pause", messageKey: analysis.pauseReason, params: {} }] : []),
+      ...(analysis.evidence ? [{ at: 20, kind: "finding", messageKey: "booking_broken", params: { points: 35, counted: false } }] : []),
+    ];
+    await sql()`insert into deep_analyses
+      (id, user_id, lead_id, search_id, batch_id, position, status, control, pause_reason, steps, score_before, score_after,
+       browser_seconds, pages_visited, ai_requests, started_at, ended_at)
+      values (${id}, ${userId}, ${analysis.leadId}, ${searchId}, ${batchId}, ${position}, ${analysis.status}, ${ended ? "agent" : "user"}, ${analysis.pauseReason ?? null},
+        ${JSON.stringify(steps)}::jsonb, ${analysis.scoreBefore}, ${analysis.scoreAfter ?? null}, ${ended ? 95 : 0}, ${ended ? 3 : 1}, 4,
+        now() - interval '2 minutes', ${ended ? new Date().toISOString() : null})`;
+    if (analysis.evidence) {
+      await sql()`insert into lead_evidence (id, user_id, lead_id, url, excerpt, highlight, fetched_at, finding_key, screenshot, deep_analysis_id)
+        values (${randomUUID()}, ${userId}, ${analysis.leadId}, ${analysis.evidence.url}, ${analysis.evidence.excerpt}, null, now(),
+          'booking_broken', ${JPEG}, ${id})`;
+    }
+  }
+  return batchId;
+};

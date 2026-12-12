@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpDownIcon, DownloadIcon, SearchIcon } from "lucide-react";
+import { AppWindowIcon, ArrowUpDownIcon, DownloadIcon, SearchIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Suspense, useEffect, useRef, useState } from "react";
 
@@ -40,7 +40,19 @@ const LeadsCount = () => {
   const trpc = useTRPC();
   const [{ page, ...filters }] = useLeadsFilters();
   const { data } = useSuspenseQuery(trpc.leads.getMany.queryOptions({ ...filters, page }));
-  return <>{t("description", { total: data.allCount, fresh: data.newCount })}</>;
+  const tLeads = useTranslations("leads");
+  const analysed = data.items.some((item) => item.analysedAt);
+  return (
+    <>
+      {t("description", { total: data.allCount, fresh: data.newCount })}
+      {analysed ? (
+        <>
+          {" "}
+          {tLeads.rich("analysedNote", { icon: () => <AppWindowIcon aria-hidden className="inline size-4 align-[-3px] text-primary" /> })}
+        </>
+      ) : null}
+    </>
+  );
 };
 
 // a profile or search name in its chip; suspends on the prefetch so the server and the browser agree

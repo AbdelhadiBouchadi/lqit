@@ -8,6 +8,7 @@ import { useMemo } from "react";
 
 import { createDataTableColumns } from "@/components/shared/data-table";
 import { FoundMarker } from "@/components/shared/found-marker";
+import { AnalysedIcon } from "./analysed-icon";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { ScoreSplit } from "@/components/shared/score-split";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export const useLeadColumns = ({ hrefFor, onRemove }: Options) => {
                 <span className="flex items-center gap-1.5">
                   <span className="line-clamp-1 font-semibold">{lead.companyName}</span>
                   {lead.status === "new" ? <FoundMarker /> : null}
+                  {lead.analysedAt ? <AnalysedIcon /> : null}
                 </span>
                 {lead.domain ? (
                   <span className="truncate text-[13px] text-muted-foreground">{lead.domain}</span>

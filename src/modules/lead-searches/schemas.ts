@@ -69,6 +69,8 @@ const targetCount = z.literal(TARGET_COUNTS, { message: "validation.search.targe
 export const leadSearchCreateSchema = z.object({
   icpId: z.string().min(1, { message: "validation.search.icpRequired" }).max(64),
   targetCount,
+  // step 7: the best leads go to a live browser once the search has saved them
+  deepSearchBest: z.boolean().default(false),
 });
 export type LeadSearchCreateInput = z.input<typeof leadSearchCreateSchema>;
 

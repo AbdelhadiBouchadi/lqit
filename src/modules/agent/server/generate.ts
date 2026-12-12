@@ -1,6 +1,6 @@
 import "server-only";
 
-import { generateText, type LanguageModelUsage, Output } from "ai";
+import { type FlexibleSchema, generateText, jsonSchema, type JSONSchema7, type LanguageModelUsage, Output } from "ai";
 import type { z } from "zod";
 
 import { AiQuotaError, classifyFailure, decideFallback, type FailedAttempt } from "./lib/fallback";
@@ -41,8 +41,18 @@ export const attemptTimeoutMs = ({ timeoutMs, budgetMs, elapsedMs }: { timeoutMs
   return left < BUDGET_MARGIN_MS ? null : Math.min(timeoutMs, left);
 };
 
+interface ChainInput<T> {
+  chain: ModelEntry[];
+  schema: FlexibleSchema<T>;
+  instructions: string;
+  prompt: string;
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+  budgetMs?: number;
+}
+
 // one call per model, no sdk retries: a 429 retried three times would burn three requests of a free daily quota
-export const generateStructured = async <TSchema extends z.ZodType>({
+const runChain = async <T>({
   chain,
   schema,
   instructions,
@@ -50,7 +60,7 @@ export const generateStructured = async <TSchema extends z.ZodType>({
   maxOutputTokens = 2000,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   budgetMs,
-}: GenerateStructuredInput<TSchema>): Promise<GenerateStructuredResult<z.infer<TSchema>>> => {
+}: ChainInput<T>): Promise<GenerateStructuredResult<T>> => {
   const failures: FailedAttempt[] = [];
   const startedAt = Date.now();
   let lastError: unknown;
@@ -70,7 +80,7 @@ export const generateStructured = async <TSchema extends z.ZodType>({
         providerOptions: entry.providerOptions,
       });
       return {
-        output: result.output as z.infer<TSchema>,
+        output: result.output as T,
         usage: result.totalUsage,
         provider: entry.provider,
         modelId: entry.modelId,
@@ -85,3 +95,10 @@ export const generateStructured = async <TSchema extends z.ZodType>({
   }
   throw new AiQuotaError(failures, { cause: lastError });
 };
+
+export const generateStructured = <TSchema extends z.ZodType>(input: GenerateStructuredInput<TSchema>) =>
+  runChain<z.infer<TSchema>>({ ...input, schema: input.schema as FlexibleSchema<z.infer<TSchema>> });
+
+// for a caller that only has a JSON schema (Stagehand's requests); the output is checked again by that caller
+export const generateJson = (input: Omit<GenerateStructuredInput<z.ZodType>, "schema"> & { schema: JSONSchema7 }) =>
+  runChain<unknown>({ ...input, schema: jsonSchema<unknown>(input.schema) });

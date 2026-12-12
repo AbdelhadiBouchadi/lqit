@@ -80,7 +80,7 @@ export const FiguresSample = () => {
 /** The sidebar footer pieces, outside the sidebar so both themes show; NavUser needs the shell's SidebarProvider. */
 export const ShellFooterSample = () => (
   <div className="grid max-w-64 gap-2">
-    <NavQuota used={SAMPLE_QUOTA.used} limit={SAMPLE_QUOTA.limit} />
+    <NavQuota searches={SAMPLE_QUOTA.searches} deep={SAMPLE_QUOTA.deep} />
     <NavUser user={SAMPLE_USER} />
   </div>
 );

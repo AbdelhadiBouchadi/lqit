@@ -16,7 +16,7 @@ export interface ModelEntry {
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
 }
 
-export const MODEL_ROLES = ["draft", "extract", "score", "outreach"] as const;
+export const MODEL_ROLES = ["draft", "extract", "score", "outreach", "browse"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 
 export const PROVIDER_KEY_NAMES = {
@@ -72,6 +72,8 @@ const ROLE_SLOTS: Record<ModelRole, readonly ModelSlot[]> = {
   extract: ["flashLite", "groq", "openrouter"],
   score: ["flashLite", "groq", "openrouter"],
   outreach: ["flashLite", "groq", "openrouter"],
+  // Stagehand's act, observe and extract during a deep search, through the same free chain
+  browse: ["flashLite", "groq", "openrouter"],
 };
 
 export const fullModelChain = (role: ModelRole): ModelEntry[] => {

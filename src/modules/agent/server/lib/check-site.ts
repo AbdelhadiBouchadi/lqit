@@ -1,5 +1,6 @@
 import "server-only";
 
+import { withProtocol } from "./classify-website";
 import type { FetchPageResult } from "./fetch-page";
 import { isParkedOrEmpty, type SiteCheck } from "./site-signals";
 
@@ -11,12 +12,6 @@ export interface CheckedSite {
   // kept so reading the site later doesn't fetch the home page twice
   home: Extract<FetchPageResult, { ok: true }> | null;
 }
-
-const withProtocol = (url: string, protocol: "http:" | "https:") => {
-  const next = new URL(url);
-  next.protocol = protocol;
-  return next.href;
-};
 
 const timed = async (fetchPage: PageFetcher, url: string, now: () => number) => {
   const start = now();

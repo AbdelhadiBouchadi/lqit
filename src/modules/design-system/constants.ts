@@ -57,4 +57,4 @@ export const SAMPLE_GOALS = ["10", "20", "30"] as const;
 export const SAMPLE_SEARCH = "Cafés à emporter, Casablanca";
 export const SAMPLE_COMPANY = "Torréfaction Amal";
 export const SAMPLE_USER = { name: "Salma Bennani", email: "salma@atlas-emballage.ma" };
-export const SAMPLE_QUOTA = { used: 1, limit: 3 };
+export const SAMPLE_QUOTA = { searches: { used: 1, cap: 3 }, deep: { today: 2, cap: 2, month: 18, monthCap: 20 } };

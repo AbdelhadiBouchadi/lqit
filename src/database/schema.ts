@@ -1,12 +1,15 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
+  customType,
   date,
   doublePrecision,
   index,
   integer,
+  primaryKey,
   jsonb,
   pgEnum,
   pgTable,
@@ -25,9 +28,17 @@ import type { NeedSignalKey, SectorKey } from "../modules/icps/constants";
 import type { LeadSourceKey } from "../modules/lead-searches/constants";
 import type { IcpSnapshot, SearchProgress } from "../modules/lead-searches/schemas";
 import type { FitCriterionResult, SignalParams, SiteContact, SocialLink } from "../modules/leads/schemas";
+import type { DeepStep } from "../modules/deep-search/schemas";
 import type { CallStep } from "../modules/outreach/schemas";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
+
+// neon-http sends parameters as json text, so bytes travel as postgres hex ("\\x…") both ways
+const bytea = customType<{ data: Buffer; driverData: string | Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => `\\x${value.toString("hex")}`,
+  fromDriver: (value) => (typeof value === "string" ? Buffer.from(value.replace(/^\\x/, ""), "hex") : Buffer.from(value)),
+});
 
 const timestamps = {
   createdAt: instant("created_at").notNull().defaultNow(),
@@ -389,12 +400,21 @@ export const leadEvidence = pgTable(
     excerpt: text("excerpt").notNull(),
     highlight: text("highlight"),
     fetchedAt: instant("fetched_at").notNull(),
+    // which deep-search finding this evidence shows; null for evidence read by a search
+    findingKey: text("finding_key"),
+    // a small jpeg of the page the deep search read, at most 200 KB; never selected in lists
+    screenshot: bytea("screenshot"),
+    deepAnalysisId: text("deep_analysis_id").references((): AnyPgColumn => deepAnalyses.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (table) => [index("lead_evidence_lead_id_idx").on(table.leadId), index("lead_evidence_user_id_idx").on(table.userId)],
+  (table) => [
+    index("lead_evidence_lead_id_idx").on(table.leadId),
+    index("lead_evidence_user_id_idx").on(table.userId),
+    index("lead_evidence_deep_analysis_id_idx").on(table.deepAnalysisId),
+  ],
 );
 
-export const leadEventType = pgEnum("lead_event_type", ["found", "status_changed", "draft_created"]);
+export const leadEventType = pgEnum("lead_event_type", ["found", "status_changed", "draft_created", "deep_search_done"]);
 
 // the lead's history; neon-http has no transactions, so an event is written after the change it records
 export const leadEvents = pgTable(
@@ -453,6 +473,68 @@ export const outreachDrafts = pgTable(
   ],
 );
 
+export const deepStatus = pgEnum("deep_status", ["queued", "running", "waiting_user", "done", "expired", "failed", "canceled"]);
+export const deepControl = pgEnum("deep_control", ["agent", "user"]);
+export const deepPauseReason = pgEnum("deep_pause_reason", ["bot_check", "cookie_wall", "sign_in", "page_error", "user"]);
+
+// one row per lead analysed in a live browser; the rows of one batch share a batch id and a run.
+// The live view url gives control of the browser, so it is never stored here
+export const deepAnalyses = pgTable(
+  "deep_analyses",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    searchId: text("search_id")
+      .notNull()
+      .references(() => leadSearches.id, { onDelete: "cascade" }),
+    batchId: text("batch_id").notNull(),
+    position: integer("position").notNull(),
+    status: deepStatus("status").notNull().default("queued"),
+    control: deepControl("control").notNull().default("agent"),
+    pauseReason: deepPauseReason("pause_reason"),
+    skipRequested: boolean("skip_requested").notNull().default(false),
+    browserbaseSessionId: text("browserbase_session_id"),
+    triggerRunId: text("trigger_run_id"),
+    steps: jsonb("steps").$type<DeepStep[]>().notNull().default([]),
+    scoreBefore: integer("score_before"),
+    scoreAfter: integer("score_after"),
+    browserSeconds: counter("browser_seconds"),
+    pagesVisited: counter("pages_visited"),
+    aiRequests: counter("ai_requests"),
+    // a technical failure gives the analysis back
+    countsTowardCap: boolean("counts_toward_cap").notNull().default(true),
+    startedAt: instant("started_at"),
+    endedAt: instant("ended_at"),
+    errorKey: text("error_key"),
+    ...timestamps,
+  },
+  (table) => [
+    index("deep_analyses_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("deep_analyses_batch_id_position_idx").on(table.batchId, table.position),
+    index("deep_analyses_lead_id_idx").on(table.leadId),
+  ],
+);
+
+// app-wide counters of shared free amounts (deep searches, browser seconds): no user data, so no user_id.
+// One row per Morocco day and key; a unit is claimed by an upsert that refuses past the cap
+export const quotaUsage = pgTable(
+  "quota_usage",
+  {
+    day: date("day", { mode: "string" }).notNull(),
+    key: text("key").notNull(),
+    count: integer("count").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [primaryKey({ columns: [table.day, table.key] })],
+);
+
 // Better Auth's limiter counters, one row per IP and path; lastRequest is epoch ms because Better Auth compares numbers
 export const rateLimit = pgTable("rate_limit", {
   id: text("id").primaryKey(),
@@ -489,6 +571,12 @@ export const leadRelations = relations(leads, ({ one, many }) => ({
   evidence: many(leadEvidence),
   events: many(leadEvents),
   drafts: many(outreachDrafts),
+  deepAnalyses: many(deepAnalyses),
+}));
+
+export const deepAnalysisRelations = relations(deepAnalyses, ({ one }) => ({
+  lead: one(leads, { fields: [deepAnalyses.leadId], references: [leads.id] }),
+  search: one(leadSearches, { fields: [deepAnalyses.searchId], references: [leadSearches.id] }),
 }));
 
 export const leadEventRelations = relations(leadEvents, ({ one }) => ({

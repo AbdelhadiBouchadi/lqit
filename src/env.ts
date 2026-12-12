@@ -31,6 +31,16 @@ export const env = createEnv({
     PLACES_MIN_CONFIDENCE: z.coerce.number().min(0).max(1).default(0.5),
     // outreach drafts share the free model quota with searches
     DAILY_DRAFT_CAP_PER_USER: z.coerce.number().int().min(0).default(10),
+    // deep search: tasks open the browser, the app only reads the live view and releases sessions
+    BROWSERBASE_API_KEY: z.string().min(1).optional(),
+    // the sdk infers the project from the key; set it only when the key reaches several projects
+    BROWSERBASE_PROJECT_ID: z.string().min(1).optional(),
+    DEEP_DAILY_CAP_PER_USER: z.coerce.number().int().min(0).default(2),
+    DEEP_DAILY_CAP_GLOBAL: z.coerce.number().int().min(0).default(5),
+    DEEP_MONTHLY_CAP: z.coerce.number().int().min(0).default(20),
+    // 50 of the free plan's 60 browser minutes a month; the rest covers sessions that run to their timeout
+    BROWSER_SECONDS_MONTHLY_CAP: z.coerce.number().int().min(0).default(3000),
+    DEEP_SESSION_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
   },
   client: {
     /** http://localhost:3000 locally, the *.vercel.app URL in production. */

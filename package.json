@@ -30,6 +30,8 @@
     "@ai-sdk/google": "4.0.133",
     "@ai-sdk/groq": "4.0.91",
     "@base-ui/react": "1.9.0",
+    "@browserbasehq/sdk": "2.30.0",
+    "@browserbasehq/stagehand": "4.5.0",
     "@hookform/resolvers": "7.0.10",
     "@neondatabase/serverless": "1.2.2",
     "@openrouter/ai-sdk-provider": "3.1.0",

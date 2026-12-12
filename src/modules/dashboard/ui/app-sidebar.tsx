@@ -73,7 +73,7 @@ export const AppSidebar = (props: Props) => {
 
       {/* The account row is always there: every (dashboard) page requires a session. */}
       <SidebarFooter className="gap-2 group-data-[collapsible=icon]:px-0">
-        {summary ? <NavQuota used={summary.usageToday.used} limit={summary.usageToday.cap} /> : null}
+        {summary ? <NavQuota searches={summary.usageToday} deep={summary.deepUsage} /> : null}
         <SessionNavUser />
       </SidebarFooter>
 

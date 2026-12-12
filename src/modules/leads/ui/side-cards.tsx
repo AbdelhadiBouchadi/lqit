@@ -176,6 +176,8 @@ export const HistoryCard = ({ lead }: { lead: LeadGetOne }) => {
           : null;
       case "draft_created":
         return t("leads.history.draftCreated", { channel: String(event.params.channel ?? "email"), language: String(event.params.language ?? "fr") });
+      case "deep_search_done":
+        return t("leads.history.deepSearchDone", { scoreBefore: Number(event.params.scoreBefore ?? 0), scoreAfter: Number(event.params.scoreAfter ?? 0) });
     }
   };
 

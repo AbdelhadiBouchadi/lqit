@@ -13,7 +13,8 @@ export const LEAD_SEARCH_STATUS_LABEL_KEYS = {
 } as const satisfies Record<LeadSearchStatus, string>;
 
 // the run page's order; deep search adds its own step later
-export const STEP_KEYS = ["prepare", "query_places", "check_sites", "read_sites", "score", "save"] as const;
+// "deep_search" is in a search's progress only when the user asked for it at launch
+export const STEP_KEYS = ["prepare", "query_places", "check_sites", "read_sites", "score", "save", "deep_search"] as const;
 export type StepKey = (typeof STEP_KEYS)[number];
 
 export const STEP_STATUSES = ["pending", "running", "done", "failed", "skipped"] as const;
