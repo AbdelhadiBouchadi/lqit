@@ -1,10 +1,10 @@
 import "server-only";
 
 import type { CityKey } from "@/lib/morocco-cities";
-import { PROFILE_LIMITS } from "@/modules/business-profile/constants";
+import { PROFILE_DRAFT_MAX_DURATION_S, PROFILE_LIMITS } from "@/modules/business-profile/constants";
 import { type BusinessProfileDraft, businessProfileDraftSchema } from "@/modules/business-profile/schemas";
 
-import { generateStructured } from "./generate";
+import { generateStructured, modelBudgetMs } from "./generate";
 import { cleanText } from "./lib/clean-text";
 import { getModelChain, type ModelEntry } from "./models";
 import { buildDraftProfilePrompt, DRAFT_PROFILE_SYSTEM, presentUrl, type PromptPage } from "./prompts/draft-profile";
@@ -74,15 +74,18 @@ export const sanitizeDraft = (draft: BusinessProfileDraft, pages: readonly Promp
 export const draftBusinessProfile = async ({
   pages,
   chain = getModelChain("draft"),
+  budgetMs = modelBudgetMs(PROFILE_DRAFT_MAX_DURATION_S),
 }: {
   pages: readonly PromptPage[];
   chain?: ModelEntry[];
+  budgetMs?: number;
 }) => {
   const result = await generateStructured({
     chain,
     schema: businessProfileDraftSchema,
     instructions: DRAFT_PROFILE_SYSTEM,
     prompt: buildDraftProfilePrompt(pages),
+    budgetMs,
   });
   return { ...result, profile: sanitizeDraft(result.output, pages) };
 };

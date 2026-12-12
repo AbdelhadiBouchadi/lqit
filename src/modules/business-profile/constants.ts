@@ -46,6 +46,7 @@ export type DraftErrorKey =
   (typeof DRAFT_ERROR_KEYS)[keyof typeof DRAFT_ERROR_KEYS];
 
 export const DRAFT_TASK_ID = 'draft-business-profile';
+export const PROFILE_DRAFT_MAX_DURATION_S = 120;
 export const MAX_DRAFT_PAGES = 5;
 
 export const ONBOARDING_PATH: Route = '/bienvenue';

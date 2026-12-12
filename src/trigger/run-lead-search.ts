@@ -52,6 +52,7 @@ export const runLeadSearchTask = schemaTask({
           metadata.set("found", found);
         },
         log: (message, data) => logger.info(message, data),
+        warn: (message, data) => logger.warn(message, data),
       },
     );
     logger.info("search finished", { outcome, overpassRequests });

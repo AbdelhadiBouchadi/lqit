@@ -12,6 +12,7 @@ import { useTRPC } from "@/trpc/client";
 
 import { EXPORT_MAX } from "../constants";
 import { type ExportTarget, useExportLeads } from "../hooks/use-lead-mutations";
+import { filtersOf } from "../lib/filter-state";
 
 // the order of the file's columns, built on the server from the same keys
 const EXPORT_COLUMN_KEYS = [
@@ -45,9 +46,9 @@ interface Props {
 
 const useTargetCount = (target: ExportTarget, enabled: boolean) => {
   const trpc = useTRPC();
-  const filters = "ids" in target ? null : target;
-  const { data } = useQuery({ ...trpc.leads.getMany.queryOptions({ ...(filters ?? {}), page: 1 }), enabled: enabled && filters !== null });
-  return "ids" in target ? target.ids.length : (data?.total ?? null);
+  const filters = target.mode === "filters" ? filtersOf(target) : {};
+  const { data } = useQuery({ ...trpc.leads.getMany.queryOptions({ ...filters, page: 1 }), enabled: enabled && target.mode === "filters" });
+  return target.mode === "selection" ? target.ids.length : (data?.total ?? null);
 };
 
 export const ExportDialog = ({ open, onOpenChange, target, onExported }: Props) => {

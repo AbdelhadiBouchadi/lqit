@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { CrumbBoundary } from "@/components/shared/crumb-boundary";
 import { useTRPC } from "@/trpc/client";
 
 const LeadName = ({ leadId }: { leadId: string }) => {
@@ -16,6 +17,8 @@ const LeadName = ({ leadId }: { leadId: string }) => {
 // suspends on the slot's prefetch, so the server and the browser render the same name
 export const LeadNameCrumb = ({ leadId }: { leadId: string }) => (
   <Suspense fallback={null}>
-    <LeadName leadId={leadId} />
+    <CrumbBoundary>
+      <LeadName leadId={leadId} />
+    </CrumbBoundary>
   </Suspense>
 );

@@ -23,12 +23,14 @@ export const useStartDraft = () => {
   );
 };
 
-export const useUpdateDraft = () => {
+// one scope per draft: two quick saves run in order, so the later one is the one that stays
+export const useUpdateDraft = (id: string) => {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
   return useMutation(
     trpc.outreach.update.mutationOptions({
+      scope: { id: `outreach-draft-${id}` },
       onSuccess: () => queryClient.invalidateQueries(trpc.outreach.getByLead.queryFilter()),
       onError: (error) => toast.error(errorMessage(error)),
     }),

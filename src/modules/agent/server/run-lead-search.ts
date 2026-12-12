@@ -85,6 +85,7 @@ export interface RunDeps {
   // live progress for the run page; the database row stays the source of truth
   publish?: (snapshot: RunSnapshot) => Promise<void> | void;
   log?: (message: string, data?: Record<string, unknown>) => void;
+  warn?: (message: string, data?: Record<string, unknown>) => void;
   now?: () => Date;
 }
 
@@ -157,6 +158,7 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
   const generate = deps.generate ?? generateStructured;
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? (() => {});
+  const warn = deps.warn ?? log;
 
   const ownRow = and(eq(leadSearches.id, searchId), eq(leadSearches.userId, userId));
   // a canceled row is never written again by this run
@@ -619,11 +621,16 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
     }
     if (signalRows.length) await database.insert(leadSignals).values(signalRows).onConflictDoNothing();
     if (evidenceRows.length) await database.insert(leadEvidence).values(evidenceRows);
-    // the first line of each lead's history: which search found it
+    // the first line of each lead's history: which search found it. The leads above are saved already,
+    // outside any transaction, so a lost history line must not fail the search
     if (inserted.length) {
-      await database
-        .insert(leadEvents)
-        .values(inserted.map((lead) => ({ userId, leadId: lead.id, type: "found" as const, searchId, createdAt: fetchedAt })));
+      try {
+        await database
+          .insert(leadEvents)
+          .values(inserted.map((lead) => ({ userId, leadId: lead.id, type: "found" as const, searchId, createdAt: fetchedAt })));
+      } catch (error) {
+        warn("found events not written", { searchId, count: inserted.length, error: String(error) });
+      }
     }
   }
 };

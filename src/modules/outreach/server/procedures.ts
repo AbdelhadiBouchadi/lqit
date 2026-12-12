@@ -1,6 +1,6 @@
 import { tasks } from "@trigger.dev/sdk";
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { businessProfiles, leads, outreachDrafts } from "@/database/schema";
@@ -11,7 +11,7 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { DRAFT_OUTREACH_TASK_ID, DRAFT_RUN_TTL_S, OUTREACH_ERROR_KEYS } from "../constants";
 import { draftsLeftToday } from "../lib/draft-cap";
 import { draftIdSchema, draftRequestSchema, draftsByLeadSchema, draftUpdateSchema } from "../schemas";
-import { claimDraftAttempt, draftCap, failDraft, releaseDraftAttempt, settleLostDrafts } from "./draft-cap";
+import { claimDraftAttempt, claimedAtMatches, draftCap, failDraft, releaseDraftAttempt, settleLostDrafts } from "./draft-cap";
 
 const ownDraft = (userId: string, id: string) => and(eq(outreachDrafts.userId, userId), eq(outreachDrafts.id, id));
 
@@ -40,13 +40,13 @@ export const outreachRouter = createTRPCRouter({
   getByLead: protectedProcedure.input(draftsByLeadSchema).query(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
     const now = new Date();
-    const [lead, profile] = await Promise.all([
-      db.query.leads.findFirst({ where: and(eq(leads.userId, userId), eq(leads.id, input.leadId)), columns: { id: true } }),
-      db.query.businessProfiles.findFirst({
-        where: eq(businessProfiles.userId, userId),
-        columns: { outreachDraftDay: true, outreachDraftCount: true },
-      }),
-    ]);
+    const lead = await db.query.leads.findFirst({ where: and(eq(leads.userId, userId), eq(leads.id, input.leadId)), columns: { id: true } });
+    // settling first: a lost draft's refund shows in the count this same answer carries
+    if (lead) await settleLostDrafts(userId, lead.id, now);
+    const profile = await db.query.businessProfiles.findFirst({
+      where: eq(businessProfiles.userId, userId),
+      columns: { outreachDraftDay: true, outreachDraftCount: true },
+    });
     const cap = draftCap();
     const remainingToday = draftsLeftToday(
       { day: profile?.outreachDraftDay ?? null, count: profile?.outreachDraftCount ?? 0 },
@@ -54,7 +54,6 @@ export const outreachRouter = createTRPCRouter({
       cap,
     );
     if (!lead) return { items: [], remainingToday, cap };
-    await settleLostDrafts(userId, lead.id, now);
     return { items: await readDrafts(userId, lead.id), remainingToday, cap };
   }),
 
@@ -68,16 +67,23 @@ export const outreachRouter = createTRPCRouter({
       throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: OUTREACH_ERROR_KEYS.dailyLimit });
     }
 
-    // «Régénérer» rewrites the same row; one already being written is left alone
-    const [row] = await db
-      .insert(outreachDrafts)
-      .values({ userId, leadId: lead.id, channel: input.channel, language: input.language, status: "drafting" })
-      .onConflictDoUpdate({
-        target: [outreachDrafts.leadId, outreachDrafts.channel, outreachDrafts.language],
-        set: { status: "drafting", triggerRunId: null, provider: null, updatedAt: now },
-        setWhere: and(eq(outreachDrafts.userId, userId), ne(outreachDrafts.status, "drafting")),
-      })
-      .returning({ id: outreachDrafts.id });
+    // «Régénérer» rewrites the same row; one already being written is left alone. `now` is this generation's token
+    let row: { id: string } | undefined;
+    try {
+      [row] = await db
+        .insert(outreachDrafts)
+        .values({ userId, leadId: lead.id, channel: input.channel, language: input.language, status: "drafting", updatedAt: now })
+        .onConflictDoUpdate({
+          target: [outreachDrafts.leadId, outreachDrafts.channel, outreachDrafts.language],
+          set: { status: "drafting", triggerRunId: null, provider: null, updatedAt: now },
+          setWhere: and(eq(outreachDrafts.userId, userId), ne(outreachDrafts.status, "drafting")),
+        })
+        .returning({ id: outreachDrafts.id });
+    } catch (error) {
+      // the lead was deleted since the read, say: no row holds the attempt
+      await releaseDraftAttempt(userId, now);
+      throw error;
+    }
     if (!row) {
       await releaseDraftAttempt(userId, now);
       throw new TRPCError({ code: "CONFLICT", message: OUTREACH_ERROR_KEYS.drafting });
@@ -86,14 +92,21 @@ export const outreachRouter = createTRPCRouter({
     let runId: string;
     try {
       // the ttl ends a run stuck in the queue as EXPIRED; getByLead then settles the row
-      const handle = await tasks.trigger<typeof draftOutreachTask>(DRAFT_OUTREACH_TASK_ID, { draftId: row.id, userId }, { ttl: DRAFT_RUN_TTL_S });
+      const handle = await tasks.trigger<typeof draftOutreachTask>(
+        DRAFT_OUTREACH_TASK_ID,
+        { draftId: row.id, userId, claimedAt: now.toISOString() },
+        { ttl: DRAFT_RUN_TTL_S },
+      );
       runId = handle.id;
     } catch {
-      await failDraft(userId, row.id);
+      await failDraft(userId, row.id, now);
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: OUTREACH_ERROR_KEYS.startFailed });
     }
 
-    await db.update(outreachDrafts).set({ triggerRunId: runId }).where(and(ownDraft(userId, row.id), eq(outreachDrafts.status, "drafting")));
+    await db
+      .update(outreachDrafts)
+      .set({ triggerRunId: runId, updatedAt: sql`${outreachDrafts.updatedAt}` })
+      .where(and(ownDraft(userId, row.id), eq(outreachDrafts.status, "drafting"), claimedAtMatches(now)));
     return { draftId: row.id, runId };
   }),
 

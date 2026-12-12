@@ -6,11 +6,11 @@ import { icps, leadEvents, leads, leadSearches } from "@/database/schema";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 import { LEADS_PAGE_SIZE, type LeadStatus } from "../constants";
+import { filtersOf } from "../lib/filter-state";
 import { leadsOrderBy, leadsWhere, type NeighborRow, toNeighbors } from "../lib/filters";
 import { compareSignals } from "../lib/signal-grade";
 import {
   leadExportSchema,
-  type LeadFilters,
   leadGetManySchema,
   leadIdSchema,
   leadIdsSchema,
@@ -27,12 +27,33 @@ const notFound = () => new TRPCError({ code: "NOT_FOUND", message: "errors.leads
 
 const signalColumns = { id: true, kind: true, points: true, params: true, summaryKey: true, summaryParams: true } as const;
 
-// written after the status change it records: a lost event is acceptable, a wrong status is not
-const recordStatusChanges = async (userId: string, changes: readonly { id: string; from: LeadStatus; to: LeadStatus }[]) => {
+// written after the status change it records: a lost event is acceptable, a failed save of a saved status is not
+export const recordStatusChanges = async (userId: string, changes: readonly { id: string; from: LeadStatus; to: LeadStatus }[]) => {
   const rows = changes
     .filter((change) => change.from !== change.to)
     .map((change) => ({ userId, leadId: change.id, type: "status_changed" as const, fromStatus: change.from, toStatus: change.to }));
-  if (rows.length > 0) await db.insert(leadEvents).values(rows);
+  if (rows.length === 0) return;
+  try {
+    await db.insert(leadEvents).values(rows);
+  } catch (error) {
+    console.error("lead history not written", { leadIds: rows.map((row) => row.leadId), error });
+  }
+};
+
+// one statement reads the old status under a row lock and writes the new one: two tabs can't both see the same «before»
+const setStatus = (userId: string, ids: readonly string[], status: LeadStatus) => {
+  const before = db
+    .select({ id: leads.id, previous: sql<LeadStatus>`${leads.status}`.as("previous") })
+    .from(leads)
+    .where(ownLeads(userId, ids))
+    .for("update")
+    .as("before");
+  return db
+    .update(leads)
+    .set({ status })
+    .from(before)
+    .where(and(eq(leads.userId, userId), eq(leads.id, before.id)))
+    .returning({ id: leads.id, status: leads.status, companyName: leads.companyName, previousStatus: before.previous });
 };
 
 export const leadsRouter = createTRPCRouter({
@@ -150,31 +171,19 @@ export const leadsRouter = createTRPCRouter({
 
   updateStatus: protectedProcedure.input(leadUpdateStatusSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
-    const current = await db.query.leads.findFirst({ where: ownLead(userId, input.id), columns: { status: true } });
-    if (!current) throw notFound();
-    const [row] = await db
-      .update(leads)
-      .set({ status: input.status })
-      .where(ownLead(userId, input.id))
-      .returning({ id: leads.id, status: leads.status, companyName: leads.companyName });
+    const [row] = await setStatus(userId, [input.id], input.status);
     if (!row) throw notFound();
-    await recordStatusChanges(userId, [{ id: row.id, from: current.status, to: row.status }]);
-    return { ...row, previousStatus: current.status };
+    await recordStatusChanges(userId, [{ id: row.id, from: row.previousStatus, to: row.status }]);
+    return row;
   }),
 
   updateStatusMany: protectedProcedure.input(leadUpdateStatusManySchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
-    const before = await db.select({ id: leads.id, status: leads.status }).from(leads).where(ownLeads(userId, input.ids));
-    if (before.length === 0) throw notFound();
-    const rows = await db
-      .update(leads)
-      .set({ status: input.status })
-      .where(ownLeads(userId, before.map((row) => row.id)))
-      .returning({ id: leads.id });
-    const previous = new Map(before.map((row) => [row.id, row.status]));
+    const rows = await setStatus(userId, input.ids, input.status);
+    if (rows.length === 0) throw notFound();
     await recordStatusChanges(
       userId,
-      rows.map((row) => ({ id: row.id, from: previous.get(row.id) ?? input.status, to: input.status })),
+      rows.map((row) => ({ id: row.id, from: row.previousStatus, to: row.status })),
     );
     return { count: rows.length, status: input.status };
   }),
@@ -195,10 +204,8 @@ export const leadsRouter = createTRPCRouter({
   // a mutation, not a query: the file is built on demand and never cached in the browser
   export: protectedProcedure.input(leadExportSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
-    const rows =
-      "ids" in input
-        ? await exportRows(ownLeads(userId, input.ids) as SQL, leadsOrderBy("score"))
-        : await exportRows(leadsWhere(userId, input as LeadFilters), leadsOrderBy((input as LeadFilters).sort));
-    return buildLeadsCsv(rows, new Date());
+    if (input.mode === "selection") return buildLeadsCsv(await exportRows(ownLeads(userId, input.ids) as SQL, leadsOrderBy("score")), new Date());
+    const filters = filtersOf(input);
+    return buildLeadsCsv(await exportRows(leadsWhere(userId, filters), leadsOrderBy(filters.sort)), new Date());
   }),
 });

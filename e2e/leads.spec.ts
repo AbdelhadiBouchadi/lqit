@@ -169,6 +169,36 @@ test.describe("leads", () => {
     await page.screenshot({ path: `${SCREENSHOTS}/drafts-email.png` });
   });
 
+  test("typing goes on through another field's save, and «Copier» copies what the sheet shows", async ({ page, context, signedIn }) => {
+    const { ids } = await seed(signedIn.email, created);
+    await insertEmailDraft(signedIn.email, ids[0]!, "Votre site sur mobile", "Bonjour,\n\nVotre site met 6,8 s à s’afficher.");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize({ width: 1296, height: 900 });
+
+    await page.goto(`/leads/${ids[0]}?brouillon=email`);
+    await settle(page);
+    const sheet = page.getByRole("dialog", { name: "Brouillons pour Brasserie Lamia" });
+    const subject = sheet.getByRole("textbox", { name: "Objet" });
+    const body = sheet.getByRole("textbox", { name: "Message" });
+    await subject.fill("Votre site, vu sur mobile");
+
+    // leaving the subject saves it; the body keeps what is typed while that save and its refetch land
+    const saved = page.waitForResponse(/\/api\/trpc\/[^?]*outreach\.update/, AFTER_SERVER);
+    const refetched = page.waitForResponse(/\/api\/trpc\/[^?]*outreach\.getByLead/, AFTER_SERVER);
+    await body.click();
+    await body.press("Control+End");
+    await body.pressSequentially("\n\nStudio Nakhla");
+    await saved;
+    await refetched;
+    await expect(body).toHaveValue("Bonjour,\n\nVotre site met 6,8 s à s’afficher.\n\nStudio Nakhla");
+
+    await sheet.getByRole("button", { name: "Copier" }).click();
+    await expect(page.getByText("Brouillon copié, lead passé en Contacté")).toBeVisible();
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(
+      "Votre site, vu sur mobile\n\nBonjour,\n\nVotre site met 6,8 s à s’afficher.\n\nStudio Nakhla",
+    );
+  });
+
   test("another user's lead is not found", async ({ browser, baseURL, signedIn }) => {
     const { ids } = await seed(signedIn.email, created);
     const other = await browser.newContext();
@@ -179,6 +209,19 @@ test.describe("leads", () => {
     await expect(otherPage.getByText("Lead introuvable").first()).toBeVisible();
     await expect(otherPage.getByText("Brasserie Lamia")).toHaveCount(0);
     await other.close();
+  });
+
+  test("on a phone «Réinitialiser» also clears the source filter", async ({ page, signedIn }) => {
+    await seed(signedIn.email, created);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/leads?source=overture&statut=qualified");
+    await settle(page);
+
+    await page.getByRole("button", { name: /Filtres/ }).click();
+    await page.getByRole("button", { name: "Réinitialiser" }).click();
+    await page.getByRole("button", { name: "Voir 6 leads" }).click();
+    await expect(page).not.toHaveURL(/source=/);
+    await expect(page).not.toHaveURL(/statut=/);
   });
 
   test("on a phone the list becomes cards", async ({ page, signedIn }) => {

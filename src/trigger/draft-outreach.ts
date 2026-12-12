@@ -9,7 +9,7 @@ import { AiQuotaError } from "@/modules/agent/server/lib/fallback";
 import { EVIDENCE_EXCERPT_MAX } from "@/modules/leads/constants";
 import { compareSignals } from "@/modules/leads/lib/signal-grade";
 import { DRAFT_MAX_DURATION_S, DRAFT_OUTREACH_TASK_ID } from "@/modules/outreach/constants";
-import { failDraft } from "@/modules/outreach/server/draft-cap";
+import { claimedAtMatches, failDraft } from "@/modules/outreach/server/draft-cap";
 
 import { warnMissingModelKeys } from "./model-keys";
 import { aiQueue } from "./queues";
@@ -18,15 +18,23 @@ const EVIDENCE_FOR_MODEL = 4;
 
 export const draftOutreachTask = schemaTask({
   id: DRAFT_OUTREACH_TASK_ID,
-  schema: z.object({ draftId: z.string().min(1), userId: z.string().min(1) }),
+  // claimedAt names the generation this run writes: an older run can't settle a newer one
+  schema: z.object({ draftId: z.string().min(1), userId: z.string().min(1), claimedAt: z.iso.datetime() }),
   queue: aiQueue,
   maxDuration: DRAFT_MAX_DURATION_S,
   // a retry would spend another request of the daily model quota
   retry: { maxAttempts: 1 },
-  run: async ({ draftId, userId }) => {
+  run: async ({ draftId, userId, claimedAt: claimedAtIso }) => {
     warnMissingModelKeys();
+    const claimedAt = new Date(claimedAtIso);
+    const thisGeneration = and(
+      eq(outreachDrafts.id, draftId),
+      eq(outreachDrafts.userId, userId),
+      eq(outreachDrafts.status, "drafting"),
+      claimedAtMatches(claimedAt),
+    );
     const draft = await db.query.outreachDrafts.findFirst({
-      where: and(eq(outreachDrafts.id, draftId), eq(outreachDrafts.userId, userId), eq(outreachDrafts.status, "drafting")),
+      where: thisGeneration,
       columns: { id: true, leadId: true, channel: true, language: true },
     });
     if (!draft) {
@@ -53,7 +61,7 @@ export const draftOutreachTask = schemaTask({
       }),
     ]);
     if (!lead) {
-      await failDraft(userId, draftId);
+      await failDraft(userId, draftId, claimedAt);
       return { status: "skipped" as const };
     }
 
@@ -76,16 +84,16 @@ export const draftOutreachTask = schemaTask({
         attempts: error instanceof AiQuotaError ? error.attempts : undefined,
         rejected: error instanceof DraftRejectedError ? error.message : undefined,
       });
-      await failDraft(userId, draftId);
+      await failDraft(userId, draftId, claimedAt);
       return { status: "failed" as const };
     }
 
     const [saved] = await db
       .update(outreachDrafts)
       .set({ ...result.draft, status: "ready", provider: result.provider })
-      .where(and(eq(outreachDrafts.id, draftId), eq(outreachDrafts.userId, userId), eq(outreachDrafts.status, "drafting")))
+      .where(thisGeneration)
       .returning({ id: outreachDrafts.id });
-    // the sheet settled this draft as lost while the model was answering: its attempt was already given back
+    // settled as lost while the model was answering, or regenerated since: that attempt was already given back
     if (!saved) return { status: "skipped" as const };
 
     await db.insert(leadEvents).values({
@@ -99,6 +107,6 @@ export const draftOutreachTask = schemaTask({
   },
   // crashes and timeouts: the sheet must not wait forever
   onFailure: async ({ payload }) => {
-    await failDraft(payload.userId, payload.draftId);
+    await failDraft(payload.userId, payload.draftId, new Date(payload.claimedAt));
   },
 });

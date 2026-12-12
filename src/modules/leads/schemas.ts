@@ -46,6 +46,10 @@ export const leadUpdateStatusSchema = z.object({ id, status: z.enum(LEAD_STATUSE
 export const leadIdsSchema = z.object({ ids: z.array(id).min(1).max(BULK_MAX) });
 export const leadUpdateStatusManySchema = leadIdsSchema.extend({ status: z.enum(LEAD_STATUSES) });
 
-// the header exports what the filters show; the selection bar exports the rows it holds
-export const leadExportSchema = z.union([leadIdsSchema, leadFiltersSchema]);
+// the header exports what the filters show; the selection bar exports the rows it holds. A tagged union, so an
+// empty selection is refused instead of falling through to «every lead»
+export const leadExportSchema = z.discriminatedUnion("mode", [
+  leadIdsSchema.extend({ mode: z.literal("selection") }),
+  leadFiltersSchema.extend({ mode: z.literal("filters") }),
+]);
 export type LeadExportInput = z.input<typeof leadExportSchema>;

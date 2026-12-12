@@ -31,13 +31,14 @@ export const useInvalidateLeads = () => {
   );
 };
 
-// no optimistic update: the toast names the status the server saved, and «Annuler» puts the previous one back
+// no optimistic update: the toast names the status the server saved, and «Annuler» puts the previous one back.
+// Refetched on error too, so a select that showed the refused status goes back to the saved one
 export const useChangeLeadStatus = () => {
   const t = useTranslations();
   const trpc = useTRPC();
   const invalidate = useInvalidateLeads();
   const errorMessage = useErrorMessage();
-  const mutation = useMutation(trpc.leads.updateStatus.mutationOptions({ onSuccess: invalidate }));
+  const mutation = useMutation(trpc.leads.updateStatus.mutationOptions({ onSettled: invalidate }));
   const { mutateAsync } = mutation;
 
   const change = useCallback(
@@ -76,10 +77,10 @@ export const useChangeLeadsStatus = () => {
   const errorMessage = useErrorMessage();
   return useMutation(
     trpc.leads.updateStatusMany.mutationOptions({
-      onSuccess: async (result) => {
-        await invalidate();
+      onSuccess: (result) => {
         toast(t("leads.toasts.statusChangedMany", { count: result.count, status: t(LEAD_STATUS_LABEL_KEYS[result.status]) }));
       },
+      onSettled: invalidate,
       onError: (error) => toast.error(errorMessage(error)),
     }),
   );
@@ -127,7 +128,7 @@ const download = (filename: string, csv: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 
-export type ExportTarget = { ids: string[] } | LeadFilters;
+export type ExportTarget = { mode: "selection"; ids: string[] } | ({ mode: "filters" } & LeadFilters);
 
 // the file is built by the procedure and saved from memory: no route handler, nothing cached
 export const useExportLeads = () => {

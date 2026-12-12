@@ -108,11 +108,12 @@ const SiteCheckCard = ({ lead }: { lead: LeadGetOne }) => {
         <Cell label={t("siteCheck.response")} ok={!broken}>
           {broken ? (status ? t("siteCheck.responseError", { status }) : t("siteCheck.responseDown")) : t("siteCheck.responseOk")}
         </Cell>
-        <Cell label={t("siteCheck.https")} ok={!noHttps}>
-          {noHttps ? t("siteCheck.httpsNo") : t("siteCheck.httpsYes")}
+        {/* a site that didn't answer was never checked for these: no signal there is not a pass */}
+        <Cell label={t("siteCheck.https")} ok={noHttps ? false : broken ? null : true}>
+          {noHttps ? t("siteCheck.httpsNo") : broken ? t("siteCheck.unchecked") : t("siteCheck.httpsYes")}
         </Cell>
-        <Cell label={t("siteCheck.mobile")} ok={broken ? null : !slow}>
-          {seconds !== null ? t("siteCheck.mobileValue", { seconds }) : t("siteCheck.mobileFast")}
+        <Cell label={t("siteCheck.mobile")} ok={slow ? false : broken ? null : true}>
+          {seconds !== null ? t("siteCheck.mobileValue", { seconds }) : broken ? t("siteCheck.unchecked") : t("siteCheck.mobileFast")}
         </Cell>
         <Cell label={t("siteCheck.domain")} ok={null}>
           <span className="truncate">{lead.domain}</span>

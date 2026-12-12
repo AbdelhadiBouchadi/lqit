@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { CrumbBoundary } from "@/components/shared/crumb-boundary";
 import { useTRPC } from "@/trpc/client";
 
 const SearchName = ({ searchId }: { searchId: string }) => {
@@ -16,6 +17,8 @@ const SearchName = ({ searchId }: { searchId: string }) => {
 // suspends on the prefetch, so the server and the browser render the same name
 export const SearchNameCrumb = ({ searchId }: { searchId: string }) => (
   <Suspense fallback={null}>
-    <SearchName searchId={searchId} />
+    <CrumbBoundary>
+      <SearchName searchId={searchId} />
+    </CrumbBoundary>
   </Suspense>
 );

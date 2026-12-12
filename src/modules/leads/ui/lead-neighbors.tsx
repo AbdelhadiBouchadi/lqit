@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { CrumbBoundary } from "@/components/shared/crumb-boundary";
 import { Button } from "@/components/ui/button";
 import { useTRPC } from "@/trpc/client";
 
@@ -54,6 +55,8 @@ const Neighbors = ({ leadId }: { leadId: string }) => {
 // «1 sur 26 ‹ ›» in the header, walking the table's order with the filters the url carries
 export const LeadNeighbors = ({ leadId }: { leadId: string }) => (
   <Suspense fallback={null}>
-    <Neighbors leadId={leadId} />
+    <CrumbBoundary>
+      <Neighbors leadId={leadId} />
+    </CrumbBoundary>
   </Suspense>
 );

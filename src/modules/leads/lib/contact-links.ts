@@ -2,10 +2,16 @@ import { z } from "zod";
 
 import type { OsmElementType } from "../constants";
 
-// digits and one leading «+» only: nothing from the data can turn the link into something else
+const EXTENSION = /ext|poste|x|#|;/i;
+
+// digits and one leading «+» only: nothing from the data can turn the link into something else. An extension
+// is cut off, and a value with letters left is shown as text rather than dialled wrong
 export const telHref = (phone: string): string | null => {
   const trimmed = phone.trim();
-  const digits = trimmed.replace(/\D/g, "");
+  const at = trimmed.search(EXTENSION);
+  const number = at < 0 ? trimmed : trimmed.slice(0, at);
+  if (/\p{L}/u.test(number)) return null;
+  const digits = number.replace(/\D/g, "");
   if (digits.length < 6 || digits.length > 15) return null;
   return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
 };
@@ -41,12 +47,16 @@ export const mapHref = ({
 
 export type HighlightPart = { text: string; marked: boolean };
 
-// the quote split around its highlight, for a React <mark>; a highlight not found in the quote marks nothing
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// the quote split around its highlight, for a React <mark>; a highlight not found in the quote marks nothing.
+// Matched on the original text: lowercasing can change a string's length («İ») and shift the mark
 export const splitHighlight = (excerpt: string, highlight: string | null): HighlightPart[] => {
   if (!highlight?.trim()) return [{ text: excerpt, marked: false }];
-  const at = excerpt.toLowerCase().indexOf(highlight.toLowerCase());
-  if (at < 0) return [{ text: excerpt, marked: false }];
-  const end = at + highlight.length;
+  const match = new RegExp(escapeRegExp(highlight), "iu").exec(excerpt);
+  if (!match) return [{ text: excerpt, marked: false }];
+  const at = match.index;
+  const end = at + match[0].length;
   return [
     { text: excerpt.slice(0, at), marked: false },
     { text: excerpt.slice(at, end), marked: true },

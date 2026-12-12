@@ -22,8 +22,14 @@ import type { LeadFilters } from "../schemas";
 const ALL_ICPS = "__all";
 
 const activeCount = (filters: LeadFilters) =>
-  [filters.minScore > 0, filters.statuses.length > 0, filters.signals.length > 0, filters.icpId !== null, filters.searchId !== null].filter(Boolean)
-    .length;
+  [
+    filters.minScore > 0,
+    filters.statuses.length > 0,
+    filters.signals.length > 0,
+    filters.icpId !== null,
+    filters.source !== null,
+    filters.searchId !== null,
+  ].filter(Boolean).length;
 
 // the one place filters live in component state: a draft, applied to the url on «Voir N leads»
 export const MobileFiltersDrawer = () => {
@@ -54,6 +60,7 @@ export const MobileFiltersDrawer = () => {
       statuses: draft.statuses.length ? draft.statuses : null,
       signals: draft.signals.length ? draft.signals : null,
       icpId: draft.icpId,
+      source: draft.source,
       searchId: draft.searchId,
       page: null,
     });
@@ -171,7 +178,7 @@ export const MobileFiltersDrawer = () => {
           </section>
         </div>
         <DrawerFooter className="grid grid-cols-[auto_1fr] gap-2">
-          <Button variant="outline" onClick={() => setDraft({ ...draft, minScore: 0, statuses: [], signals: [], icpId: null, searchId: null })}>
+          <Button variant="outline" onClick={() => setDraft({ ...draft, minScore: 0, statuses: [], signals: [], icpId: null, source: null, searchId: null })}>
             {t("leads.filters.mobile.reset")}
           </Button>
           <Button onClick={apply}>{t("leads.filters.mobile.apply", { count: preview?.total ?? 0 })}</Button>

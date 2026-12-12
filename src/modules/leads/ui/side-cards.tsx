@@ -29,9 +29,13 @@ export const ContactsCard = ({ lead }: { lead: LeadGetOne }) => {
   const t = useTranslations("leads.contacts");
   // the app's clock, the same on the server and in the browser
   const now = useNow();
-  const fromSite = lead.siteContacts.filter((contact) => (contact.kind === "phone" ? !lead.phones.includes(contact.value) : !lead.emails.includes(contact.value)));
-  const phones = [...lead.phones.map((value) => ({ value, site: false })), ...fromSite.filter((c) => c.kind === "phone").map((c) => ({ value: c.value, site: true }))];
-  const emails = [...lead.emails.map((value) => ({ value, site: false })), ...fromSite.filter((c) => c.kind === "email").map((c) => ({ value: c.value, site: true }))];
+  // each value once, marked «from the site» whenever the site shows it, even if the listing has it too
+  const contactsOf = (kind: "phone" | "email", listed: readonly string[]) => {
+    const onSite = new Set(lead.siteContacts.filter((contact) => contact.kind === kind).map((contact) => contact.value));
+    return [...new Set([...listed, ...onSite])].map((value) => ({ value, site: onSite.has(value) }));
+  };
+  const phones = contactsOf("phone", lead.phones);
+  const emails = contactsOf("email", lead.emails);
   const empty = !lead.website && phones.length === 0 && emails.length === 0 && lead.socialLinks.length === 0 && !lead.address;
   const stale = lead.sourceUpdatedAt && now.getTime() - new Date(lead.sourceUpdatedAt).getTime() > STALE_LISTING_MS;
 

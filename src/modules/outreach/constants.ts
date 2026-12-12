@@ -39,7 +39,9 @@ export const DRAFT_LIMITS = { subject: 120, body: 2000, stepLine: 400, signalIds
 
 export const DRAFT_OUTREACH_TASK_ID = "draft-outreach";
 export const DRAFT_RUN_TTL_S = 15 * 60;
-export const DRAFT_MAX_DURATION_S = 90;
+// three models at 30 s each fit inside the run, so the last fallback always gets its turn
+export const DRAFT_MODEL_TIMEOUT_MS = 30_000;
+export const DRAFT_MAX_DURATION_S = 120;
 // queued for the whole ttl, then executing for maxDuration: a row still drafting after that has lost its run
 export const DRAFT_DEADLINE_MS = (DRAFT_RUN_TTL_S + DRAFT_MAX_DURATION_S) * 1000;
 // no realtime here: the three realtime slots stay for the progress screens

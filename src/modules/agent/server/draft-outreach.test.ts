@@ -91,8 +91,16 @@ describe("draftOutreach", () => {
 });
 
 describe("describeSignal", () => {
+  it("claims a phone measurement only when PageSpeed made one", () => {
+    expect(describeSignal("website_slow", { ms: 6800, band: "poor", source: "pagespeed" }, "https://a.ma")).toBe(
+      "its website (https://a.ma) takes 6.8 s to show its main content on a phone",
+    );
+    expect(describeSignal("website_slow", { ms: 4200, band: "poor", source: "fetch" }, "https://a.ma")).toBe(
+      "its website (https://a.ma) took 4.2 s to answer when we loaded it",
+    );
+  });
+
   it("states facts from the stored params", () => {
-    expect(describeSignal("website_slow", { ms: 6800, band: "poor" }, "https://a.ma")).toBe("its website (https://a.ma) takes 6.8 s to show its main content on a phone");
     expect(describeSignal("website_broken", { status: 404 }, null)).toBe("its website does not load properly, HTTP status 404");
   });
 });

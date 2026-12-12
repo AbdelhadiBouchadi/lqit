@@ -2,10 +2,10 @@ import "server-only";
 
 import type { NeedSignalKey } from "@/modules/icps/constants";
 import type { SignalParams } from "@/modules/leads/schemas";
-import { CALL_STEP_KINDS, DRAFT_LIMITS } from "@/modules/outreach/constants";
+import { CALL_STEP_KINDS, DRAFT_LIMITS, DRAFT_MAX_DURATION_S, DRAFT_MODEL_TIMEOUT_MS } from "@/modules/outreach/constants";
 import { type CallStep, DRAFT_OUTPUT_SCHEMAS } from "@/modules/outreach/schemas";
 
-import { generateStructured } from "./generate";
+import { generateStructured, modelBudgetMs } from "./generate";
 import { cleanParagraphs, cleanText } from "./lib/clean-text";
 import { getModelChain, type ModelEntry } from "./models";
 import { buildDraftOutreachPrompt, DRAFT_OUTREACH_SYSTEM, type DraftOutreachInput } from "./prompts/draft-outreach";
@@ -31,8 +31,11 @@ export const describeSignal = (kind: NeedSignalKey, params: SignalParams, url: s
       return "no website listed in its public listing";
     case "website_broken":
       return `its website${site} does not load properly${typeof params.status === "number" ? `, HTTP status ${params.status}` : ""}`;
+    // only a PageSpeed run measured a phone; our own fetch timed the server's answer, nothing more
     case "website_slow":
-      return `its website${site} takes ${seconds(params.ms)} to show its main content on a phone`;
+      return params.source === "pagespeed"
+        ? `its website${site} takes ${seconds(params.ms)} to show its main content on a phone`
+        : `its website${site} took ${seconds(params.ms)} to answer when we loaded it`;
     case "website_no_https":
       return `its website${site} is served without HTTPS, so browsers mark it as not secure`;
     case "social_only":
@@ -86,9 +89,11 @@ export const sanitizeDraft = (
 export const draftOutreach = async ({
   input,
   chain = getModelChain("outreach"),
+  budgetMs = modelBudgetMs(DRAFT_MAX_DURATION_S),
 }: {
   input: DraftOutreachInput;
   chain?: ModelEntry[];
+  budgetMs?: number;
 }) => {
   const result = await generateStructured({
     chain,
@@ -96,6 +101,8 @@ export const draftOutreach = async ({
     instructions: DRAFT_OUTREACH_SYSTEM(input.channel, input.language),
     prompt: buildDraftOutreachPrompt(input),
     maxOutputTokens: 1200,
+    timeoutMs: DRAFT_MODEL_TIMEOUT_MS,
+    budgetMs,
   });
   const draft = sanitizeDraft(result.output as DraftOutput, {
     language: input.language,

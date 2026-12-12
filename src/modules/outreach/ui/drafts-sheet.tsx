@@ -47,112 +47,183 @@ const CHANNEL_ICONS = { email: MailIcon, whatsapp: MessageSquareIcon, call: Phon
 const isChannel = (value: unknown): value is DraftChannel => DRAFT_CHANNELS.includes(value as DraftChannel);
 const isLanguage = (value: unknown): value is DraftLanguage => DRAFT_LANGUAGES.includes(value as DraftLanguage);
 
-// saved when the field loses focus, and only if the text changed
+// controlled by the draft's local values, so «Copier» and the next save always see what the screen shows
 const EditableText = ({
   value,
-  onSave,
+  onChange,
+  onBlur,
   maxLength,
   label,
   className,
 }: {
   value: string;
-  onSave: (next: string) => void;
+  onChange: (next: string) => void;
+  onBlur: () => void;
   maxLength: number;
   label: string;
   className?: string;
-}) => {
-  const [text, setText] = useState(value);
-  return (
-    <Textarea
-      aria-label={label}
-      value={text}
-      maxLength={maxLength}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => {
-        if (text.trim() !== value) onSave(text);
-      }}
-      className={cn("field-sizing-content min-h-0 resize-none", className)}
-    />
-  );
+}) => (
+  <Textarea
+    aria-label={label}
+    value={value}
+    maxLength={maxLength}
+    onChange={(event) => onChange(event.target.value)}
+    onBlur={onBlur}
+    className={cn("field-sizing-content min-h-0 resize-none", className)}
+  />
+);
+
+type DraftValues = { subject: string; body: string; steps: CallStep[] };
+
+const draftText = (channel: DraftChannel, values: DraftValues, stepLabel: (kind: CallStep["kind"]) => string) => {
+  if (channel === "email") return [values.subject.trim(), values.body.trim()].filter(Boolean).join("\n\n");
+  if (channel === "whatsapp") return values.body.trim();
+  return values.steps.map((step, index) => `${index + 1}. ${stepLabel(step.kind)}\n${step.line}`).join("\n\n");
 };
 
-const ReadyDraft = ({ draft, lead }: { draft: OutreachDraft; lead: DraftsLead }) => {
-  const t = useTranslations();
-  const update = useUpdateDraft();
-  const used = draft.signalIds.flatMap((id) => lead.signals.find((signal) => signal.id === id) ?? []);
-
+const DraftFooter = ({
+  request,
+  capReached,
+  cap,
+  onCopy,
+}: {
+  request: () => void;
+  capReached: boolean;
+  cap: number;
+  onCopy?: () => void;
+}) => {
+  const t = useTranslations("outreach.sheet");
   return (
-    <div className="grid gap-4">
-      {draft.channel === "email" ? (
-        <div className="grid gap-3 rounded-lg border p-4">
-          <div className="grid gap-1">
-            <span className="text-xs font-medium text-muted-foreground">{t("outreach.sheet.subject")}</span>
-            <EditableText
-              label={t("outreach.sheet.subject")}
-              value={draft.subject ?? ""}
-              maxLength={DRAFT_LIMITS.subject}
-              onSave={(subject) => update.mutate({ id: draft.id, subject })}
-              className="font-medium"
-            />
-          </div>
-          <EditableText
-            label={t("outreach.sheet.body")}
-            value={draft.body ?? ""}
-            maxLength={DRAFT_LIMITS.body}
-            onSave={(body) => update.mutate({ id: draft.id, body })}
-            className="leading-relaxed"
-          />
-        </div>
-      ) : null}
-
-      {draft.channel === "whatsapp" ? (
-        <div className="rounded-lg bg-muted p-4">
-          <EditableText
-            label={t("outreach.sheet.body")}
-            value={draft.body ?? ""}
-            maxLength={DRAFT_LIMITS.body}
-            onSave={(body) => update.mutate({ id: draft.id, body })}
-            className="ml-auto max-w-[92%] rounded-lg rounded-tr-sm border-0 bg-emerald-100 leading-relaxed text-emerald-950 shadow-xs dark:bg-emerald-900 dark:text-emerald-50"
-          />
-        </div>
-      ) : null}
-
-      {draft.channel === "call" ? (
-        <ol className="grid list-decimal gap-3 rounded-lg border py-4 pr-4 pl-9">
-          {(draft.steps ?? []).map((step, index) => (
-            <li key={step.kind} className="grid gap-1 marker:text-muted-foreground">
-              <span className="text-[13px] font-medium text-muted-foreground">{t(CALL_STEP_LABEL_KEYS[step.kind])}</span>
-              <EditableText
-                label={t("outreach.sheet.stepLine", { step: t(CALL_STEP_LABEL_KEYS[step.kind]) })}
-                value={step.line}
-                maxLength={DRAFT_LIMITS.stepLine}
-                onSave={(line) => {
-                  const steps: CallStep[] = (draft.steps ?? []).map((other, otherIndex) => (otherIndex === index ? { ...other, line } : other));
-                  update.mutate({ id: draft.id, steps });
-                }}
-                className="leading-relaxed"
-              />
-            </li>
-          ))}
-        </ol>
-      ) : null}
-
-      {used.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] text-muted-foreground">{t("outreach.sheet.basedOn")}</span>
-          {used.map((signal) => (
-            <SignalBadge key={signal.id} signal={signal.kind} />
-          ))}
-        </div>
+    <div className="flex items-center gap-3 border-t pt-4">
+      <Button variant="outline" onClick={request} disabled={capReached}>
+        <RefreshCwIcon data-icon="inline-start" aria-hidden />
+        {t("regenerate")}
+      </Button>
+      <span className="text-[13px] text-muted-foreground">{capReached ? t("capReached", { cap }) : t("cost")}</span>
+      {onCopy ? (
+        <Button className="ml-auto" onClick={onCopy}>
+          <CopyIcon data-icon="inline-start" aria-hidden />
+          {t("copy")}
+        </Button>
       ) : null}
     </div>
   );
 };
 
-const draftText = (draft: OutreachDraft, stepLabel: (kind: CallStep["kind"]) => string) => {
-  if (draft.channel === "email") return [draft.subject, draft.body].filter(Boolean).join("\n\n");
-  if (draft.channel === "whatsapp") return draft.body ?? "";
-  return (draft.steps ?? []).map((step, index) => `${index + 1}. ${stepLabel(step.kind)}\n${step.line}`).join("\n\n");
+// the fields own their text from mount: a save or a poll never rewrites what the user is typing
+const ReadyDraft = ({
+  draft,
+  lead,
+  request,
+  capReached,
+  cap,
+}: {
+  draft: OutreachDraft;
+  lead: DraftsLead;
+  request: () => void;
+  capReached: boolean;
+  cap: number;
+}) => {
+  const t = useTranslations();
+  const update = useUpdateDraft(draft.id);
+  const copy = useCopyDraft({ leadId: lead.id, status: lead.status });
+  const [values, setValues] = useState<DraftValues>(() => ({ subject: draft.subject ?? "", body: draft.body ?? "", steps: draft.steps ?? [] }));
+  const saved = useRef(values);
+  const used = draft.signalIds.flatMap((id) => lead.signals.find((signal) => signal.id === id) ?? []);
+
+  const save = (field: keyof DraftValues) => {
+    const next = values[field];
+    const before = saved.current[field];
+    const changed = typeof next === "string" ? next.trim() !== (before as string).trim() : JSON.stringify(next) !== JSON.stringify(before);
+    if (!changed) return;
+    saved.current = { ...saved.current, [field]: next };
+    update.mutate(
+      { id: draft.id, [field]: next },
+      // the next blur tries again
+      { onError: () => (saved.current = { ...saved.current, [field]: before }) },
+    );
+  };
+
+  const setStep = (index: number, line: string) =>
+    setValues((current) => ({ ...current, steps: current.steps.map((step, other) => (other === index ? { ...step, line } : step)) }));
+
+  return (
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="grid gap-4">
+          {draft.channel === "email" ? (
+            <div className="grid gap-3 rounded-lg border p-4">
+              <div className="grid gap-1">
+                <span className="text-xs font-medium text-muted-foreground">{t("outreach.sheet.subject")}</span>
+                <EditableText
+                  label={t("outreach.sheet.subject")}
+                  value={values.subject}
+                  maxLength={DRAFT_LIMITS.subject}
+                  onChange={(subject) => setValues((current) => ({ ...current, subject }))}
+                  onBlur={() => save("subject")}
+                  className="font-medium"
+                />
+              </div>
+              <EditableText
+                label={t("outreach.sheet.body")}
+                value={values.body}
+                maxLength={DRAFT_LIMITS.body}
+                onChange={(body) => setValues((current) => ({ ...current, body }))}
+                onBlur={() => save("body")}
+                className="leading-relaxed"
+              />
+            </div>
+          ) : null}
+
+          {draft.channel === "whatsapp" ? (
+            <div className="rounded-lg bg-muted p-4">
+              <EditableText
+                label={t("outreach.sheet.body")}
+                value={values.body}
+                maxLength={DRAFT_LIMITS.body}
+                onChange={(body) => setValues((current) => ({ ...current, body }))}
+                onBlur={() => save("body")}
+                className="ml-auto max-w-[92%] rounded-lg rounded-tr-sm border-0 bg-emerald-100 leading-relaxed text-emerald-950 shadow-xs dark:bg-emerald-900 dark:text-emerald-50"
+              />
+            </div>
+          ) : null}
+
+          {draft.channel === "call" ? (
+            <ol className="grid list-decimal gap-3 rounded-lg border py-4 pr-4 pl-9">
+              {values.steps.map((step, index) => (
+                <li key={step.kind} className="grid gap-1 marker:text-muted-foreground">
+                  <span className="text-[13px] font-medium text-muted-foreground">{t(CALL_STEP_LABEL_KEYS[step.kind])}</span>
+                  <EditableText
+                    label={t("outreach.sheet.stepLine", { step: t(CALL_STEP_LABEL_KEYS[step.kind]) })}
+                    value={step.line}
+                    maxLength={DRAFT_LIMITS.stepLine}
+                    onChange={(line) => setStep(index, line)}
+                    onBlur={() => save("steps")}
+                    className="leading-relaxed"
+                  />
+                </li>
+              ))}
+            </ol>
+          ) : null}
+
+          {used.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] text-muted-foreground">{t("outreach.sheet.basedOn")}</span>
+              {used.map((signal) => (
+                <SignalBadge key={signal.id} signal={signal.kind} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <DraftFooter
+        request={request}
+        capReached={capReached}
+        cap={cap}
+        onCopy={() => void copy(draftText(draft.channel, values, (kind) => t(CALL_STEP_LABEL_KEYS[kind])))}
+      />
+    </>
+  );
 };
 
 const DraftsBody = ({ lead, channel, language }: { lead: DraftsLead; channel: DraftChannel; language: DraftLanguage }) => {
@@ -167,23 +238,43 @@ const DraftsBody = ({ lead, channel, language }: { lead: DraftsLead; channel: Dr
     refetchInterval: (query) => (query.state.data?.items.some((item) => item.status === "drafting") ? DRAFT_POLL_MS : false),
   });
   const start = useStartDraft();
-  const copy = useCopyDraft({ leadId: lead.id, status: lead.status });
+  // the draft this sheet started: it can land before the first poll ever sees it drafting
+  const started = useRef<string | null>(null);
+  const refreshHistory = () => void queryClient.invalidateQueries(trpc.leads.getOne.queryFilter({ id: lead.id }));
 
   const draft = data.items.find((item) => item.channel === channel && item.language === language);
   const capReached = data.remainingToday <= 0;
   const busy = start.isPending || draft?.status === "drafting";
-  const request = () => start.mutate({ leadId: lead.id, channel, language });
+  const request = () =>
+    start.mutate(
+      { leadId: lead.id, channel, language },
+      {
+        onSuccess: ({ draftId }) => {
+          // the refetch after the start may already hold the finished draft
+          const cached = queryClient.getQueryData(trpc.outreach.getByLead.queryKey({ leadId: lead.id }));
+          const item = cached?.items.find((other) => other.id === draftId);
+          if (item && item.status !== "drafting") refreshHistory();
+          else started.current = draftId;
+        },
+      },
+    );
 
   // a draft just landed: the lead's history gained its «brouillon rédigé» line
   const drafting = useRef(new Set<string>());
   useEffect(() => {
     const now = new Set(data.items.filter((item) => item.status === "drafting").map((item) => item.id));
-    const landed = [...drafting.current].some((draftId) => !now.has(draftId));
+    let landed = [...drafting.current].some((draftId) => !now.has(draftId));
     drafting.current = now;
+    const mine = started.current ? data.items.find((item) => item.id === started.current) : undefined;
+    if (mine && mine.status !== "drafting") {
+      landed = true;
+      started.current = null;
+    }
     if (landed) void queryClient.invalidateQueries(trpc.leads.getOne.queryFilter({ id: lead.id }));
   }, [data.items, queryClient, trpc, lead.id]);
 
   let panel: ReactNode;
+  let footer: ReactNode = null;
   if (busy) {
     panel = (
       <div role="status" aria-live="polite" className="grid gap-2.5 rounded-lg border p-4">
@@ -215,9 +306,9 @@ const DraftsBody = ({ lead, channel, language }: { lead: DraftsLead; channel: Dr
         <AlertDescription>{t("outreach.sheet.failedDescription")}</AlertDescription>
       </Alert>
     );
+    footer = <DraftFooter request={request} capReached={capReached} cap={data.cap} />;
   } else {
-    // keyed by the save time: a regenerated draft replaces the fields' text
-    panel = <ReadyDraft key={`${draft.id}-${String(draft.updatedAt)}`} draft={draft} lead={lead} />;
+    panel = null;
   }
 
   return (
@@ -258,24 +349,14 @@ const DraftsBody = ({ lead, channel, language }: { lead: DraftsLead; channel: Dr
         <span className="text-[13px] text-muted-foreground">{t(`outreach.languageHints.${language}`)}</span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">{panel}</div>
-
-      {draft && !busy ? (
-        <div className="flex items-center gap-3 border-t pt-4">
-          <Button variant="outline" onClick={request} disabled={capReached}>
-            <RefreshCwIcon data-icon="inline-start" aria-hidden />
-            {t("outreach.sheet.regenerate")}
-          </Button>
-          <span className="text-[13px] text-muted-foreground">
-            {capReached ? t("outreach.sheet.capReached", { cap: data.cap }) : t("outreach.sheet.cost")}
-          </span>
-          {draft.status === "ready" ? (
-            <Button className="ml-auto" onClick={() => void copy(draftText(draft, (kind) => t(CALL_STEP_LABEL_KEYS[kind])))}>
-              <CopyIcon data-icon="inline-start" aria-hidden />
-              {t("outreach.sheet.copy")}
-            </Button>
-          ) : null}
-        </div>
+      {panel ? (
+        <>
+          <div className="min-h-0 flex-1 overflow-y-auto">{panel}</div>
+          {footer}
+        </>
+      ) : draft ? (
+        // keyed by the row only: a regeneration unmounts it behind the skeleton, a save must not
+        <ReadyDraft key={draft.id} draft={draft} lead={lead} request={request} capReached={capReached} cap={data.cap} />
       ) : null}
     </div>
   );

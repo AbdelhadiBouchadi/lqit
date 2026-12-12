@@ -896,7 +896,8 @@
       "removedMany": "{count, plural, one {# lead supprimé} other {# leads supprimés}}",
       "exported": "{count, plural, one {# lead exporté} other {# leads exportés}}",
       "exportFailedTitle": "Export impossible",
-      "exportFailedDescription": "Réessayez dans un instant."
+      "exportFailedDescription": "Réessayez dans un instant.",
+      "selectionLimit": "{max} leads au maximum par action."
     },
     "confirm": {
       "removeTitle": "Supprimer {name} ?",
@@ -1018,6 +1019,7 @@
         "mobile": "Affichage mobile",
         "mobileValue": "{seconds} s",
         "mobileFast": "Rapide",
+        "unchecked": "Non vérifié",
         "domain": "Domaine",
         "hint": "Mesuré sur une connexion mobile simulée."
       },

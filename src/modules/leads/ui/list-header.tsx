@@ -63,6 +63,7 @@ export const SearchInput = () => {
   const [draft, setDraft] = useState(filters.search);
   const [committed, setCommitted] = useState(filters.search);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sent = useRef(filters.search);
 
   // the url changed elsewhere («Réinitialiser», back button): the box follows it
   if (filters.search !== committed) {
@@ -73,6 +74,16 @@ export const SearchInput = () => {
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
+
+  // an outside change wins over a commit still waiting, or «Réinitialiser» would be undone a moment later;
+  // the url catching up with our own last commit is not one
+  useEffect(() => {
+    if (filters.search !== sent.current && timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    sent.current = filters.search;
+  }, [filters.search]);
 
   return (
     <InputGroup className="h-8 w-full md:w-64">
@@ -90,6 +101,8 @@ export const SearchInput = () => {
           setDraft(next);
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => {
+            timer.current = null;
+            sent.current = next.trim();
             setCommitted(next.trim());
             void setFilters({ search: next.trim() || null, page: null });
           }, SEARCH_DEBOUNCE_MS);
@@ -310,7 +323,7 @@ export const LeadsListHeader = () => {
         </div>
         <SortSelect className="h-8 max-md:hidden md:ml-auto" />
       </div>
-      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} target={filtersOf(filters)} />
+      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} target={{ mode: "filters", ...filtersOf(filters) }} />
     </div>
   );
 };

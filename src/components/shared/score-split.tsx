@@ -25,7 +25,7 @@ export const ScoreSplit = ({ score, fit, need, className }: Props) => {
   return (
     <span data-slot="score-split" className={cn("inline-flex items-center gap-2", className)}>
       <ScoreBadge score={score} />
-      <span aria-label={t("split", { fit, need })} className="grid w-[72px] gap-0.5">
+      <span role="img" aria-label={t("split", { fit, need })} className="grid w-[72px] gap-0.5">
         <span aria-hidden className="flex gap-0.5">
           <Part value={fit} max={FIT_MAX} className="bg-primary" />
           <Part value={need} max={NEED_MAX} className="bg-accent-foreground" />

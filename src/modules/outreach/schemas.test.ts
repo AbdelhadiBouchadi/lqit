@@ -30,4 +30,16 @@ describe("draftUpdateSchema", () => {
     const parsed = draftUpdateSchema.parse({ id: "d1", body: " Bonjour ", status: "ready", leadId: "l2" });
     expect(parsed).toEqual({ id: "d1", body: "Bonjour" });
   });
+
+  it("accepts edited lines in the generated order", () => {
+    const steps = STEPS.map((step, index) => (index === 2 ? { ...step, line: "Qui gère votre site aujourd'hui ?" } : step));
+    expect(draftUpdateSchema.safeParse({ id: "d1", steps }).success).toBe(true);
+  });
+
+  it("refuses steps out of order or repeated", () => {
+    const swapped = [STEPS[1], STEPS[0], ...STEPS.slice(2)];
+    const repeated = [STEPS[0], STEPS[0], ...STEPS.slice(2)];
+    expect(draftUpdateSchema.safeParse({ id: "d1", steps: swapped }).success).toBe(false);
+    expect(draftUpdateSchema.safeParse({ id: "d1", steps: repeated }).success).toBe(false);
+  });
 });

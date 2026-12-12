@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useDeferredValue, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { DataPagination } from "@/components/shared/data-pagination";
 import { DataTable } from "@/components/shared/data-table";
@@ -26,7 +27,7 @@ import { clampPage } from "@/lib/pagination";
 import { NEW_SEARCH_HREF } from "@/modules/dashboard/constants";
 import { useTRPC } from "@/trpc/client";
 
-import { LEAD_STATUS_LABEL_KEYS, LEAD_STATUSES, leadPath, LEADS_PAGE_SIZE } from "../../constants";
+import { BULK_MAX, LEAD_STATUS_LABEL_KEYS, LEAD_STATUSES, leadPath, LEADS_PAGE_SIZE } from "../../constants";
 import { useChangeLeadsStatus, useRemoveLead, useRemoveLeads } from "../../hooks/use-lead-mutations";
 import { useLeadsFilters } from "../../hooks/use-leads-filters";
 import { filtersOf } from "../../lib/filter-state";
@@ -48,6 +49,14 @@ const LeadsView = () => {
   const { data } = useSuspenseQuery(trpc.leads.getMany.queryOptions({ ...filters, page }));
   const [selected, setSelected] = useState<string[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
+  // bulk actions take at most BULK_MAX ids: a tick past it is refused here, not by the server later
+  const changeSelection = (next: string[]) => {
+    if (next.length > BULK_MAX && next.length > selected.length) {
+      toast(t("toasts.selectionLimit", { max: BULK_MAX }));
+      return;
+    }
+    setSelected(next);
+  };
 
   const query = serializeLeadsFilters(filtersOf(filters));
   const hrefFor = useCallback((lead: LeadListItem) => leadPath(lead.id, query), [query]);
@@ -135,7 +144,7 @@ const LeadsView = () => {
           onRowClick={(lead) => router.push(hrefFor(lead))}
           enableRowSelection
           selectedIds={selected}
-          onSelectionChange={setSelected}
+          onSelectionChange={changeSelection}
           className="[&_td]:h-[52px] [&_td]:py-2"
         />
       </div>
@@ -176,7 +185,7 @@ const LeadsView = () => {
           </>
         }
       />
-      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} target={{ ids: selected }} />
+      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} target={{ mode: "selection", ids: selected }} />
       <ConfirmDialog />
     </div>
   );

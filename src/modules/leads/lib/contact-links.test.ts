@@ -14,6 +14,16 @@ describe("telHref", () => {
     expect(telHref("javascript:alert(1)")).toBeNull();
     expect(telHref("12")).toBeNull();
   });
+
+  it("cuts an extension off instead of dialling it", () => {
+    expect(telHref("0522000000 ext 12")).toBe("tel:0522000000");
+    expect(telHref("0522 00 00 00 poste 4")).toBe("tel:0522000000");
+    expect(telHref("0522000000 #12")).toBe("tel:0522000000");
+  });
+
+  it("shows a value with stray letters as text", () => {
+    expect(telHref("0522 00 00 00 standard")).toBeNull();
+  });
 });
 
 describe("mailtoHref", () => {
@@ -45,6 +55,20 @@ describe("splitHighlight", () => {
     expect(splitHighlight("Site réalisé en 2016, © 2016", "© 2016")).toEqual([
       { text: "Site réalisé en 2016, ", marked: false },
       { text: "© 2016", marked: true },
+    ]);
+  });
+
+  it("marks the right characters when lowercasing changes the length", () => {
+    expect(splitHighlight("İstanbul © 2016", "© 2016")).toEqual([
+      { text: "İstanbul ", marked: false },
+      { text: "© 2016", marked: true },
+    ]);
+  });
+
+  it("matches whatever the case and reads regex characters literally", () => {
+    expect(splitHighlight("Tous droits réservés (c) 2015", "(C) 2015")).toEqual([
+      { text: "Tous droits réservés ", marked: false },
+      { text: "(c) 2015", marked: true },
     ]);
   });
 

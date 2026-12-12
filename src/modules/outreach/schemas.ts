@@ -24,7 +24,12 @@ export const draftUpdateSchema = z.object({
   id,
   subject: z.string().trim().max(DRAFT_LIMITS.subject, { message: "validation.tooLong" }).optional(),
   body: z.string().trim().max(DRAFT_LIMITS.body, { message: "validation.tooLong" }).optional(),
-  steps: z.array(callStepSchema).length(CALL_STEP_KINDS.length).optional(),
+  // the same five sections, in the order generation wrote them: only the lines change
+  steps: z
+    .array(callStepSchema)
+    .length(CALL_STEP_KINDS.length)
+    .refine((steps) => steps.every((step, index) => step.kind === CALL_STEP_KINDS[index]), { message: "errors.generic" })
+    .optional(),
 });
 export type DraftUpdate = z.infer<typeof draftUpdateSchema>;
 
