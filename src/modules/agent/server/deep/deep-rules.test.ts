@@ -116,6 +116,21 @@ describe("createAllowList", () => {
     expect(socialPageOf("https://www.instagram.com/searchlight.ma/")).not.toBeNull();
   });
 
+  it("refuses login and utility routes written with .php, and Instagram's accounts pages", () => {
+    for (const url of [
+      "https://www.facebook.com/login.php",
+      "https://www.facebook.com/login.php?next=https%3A%2F%2Fwww.facebook.com%2Fdarzitoun",
+      "https://www.facebook.com/l.php?u=https%3A%2F%2Fexample.ma",
+      "https://www.facebook.com/sharer.php?u=x",
+      "https://www.facebook.com/dialog/feed",
+      "https://www.instagram.com/accounts/login/",
+    ]) {
+      expect(socialPageOf(url)).toBeNull();
+    }
+    expect(socialPageOf("https://www.facebook.com/profile.php?id=123")?.url).toBe("https://www.facebook.com/profile.php?id=123");
+    expect(socialPageOf("https://www.facebook.com/watchmaker")).not.toBeNull();
+  });
+
   it("keeps a Facebook profile id, and only it, and tells two ids apart", () => {
     expect(socialPageOf("https://m.facebook.com/profile.php?id=123456&ref=xyz")?.url).toBe("https://www.facebook.com/profile.php?id=123456");
     expect(socialPageOf("https://www.facebook.com/profile.php")).toBeNull();
@@ -199,6 +214,12 @@ describe("page text", () => {
     const wrapped = `https://duckduckgo.com/l/?uddg=${encodeURIComponent("https://www.instagram.com/darzitoun/")}`;
     expect(unwrapResultUrl(wrapped)).toBe("https://www.instagram.com/darzitoun/");
     expect(firstSocialResult([{ href: "https://example.com", text: "" }, { href: wrapped, text: "" }])).toBe("https://www.instagram.com/darzitoun");
+  });
+
+  it("skips a login result and keeps the real profile after it", () => {
+    const login = `https://duckduckgo.com/l/?uddg=${encodeURIComponent("https://www.facebook.com/login.php?next=https://www.facebook.com/darzitoun")}`;
+    const profile = `https://duckduckgo.com/l/?uddg=${encodeURIComponent("https://www.facebook.com/darzitoun")}`;
+    expect(firstSocialResult([{ href: login, text: "" }, { href: profile, text: "" }])).toBe("https://www.facebook.com/darzitoun");
   });
 
   it("knows which businesses usually take bookings", () => {

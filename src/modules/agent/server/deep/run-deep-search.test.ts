@@ -502,6 +502,7 @@ describe("runDeepSearch", () => {
       const t = setup([lead("l1")], { [`${SITE}/`]: { status: 403 } });
       await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
       expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ kind: "check", messageKey: "errorUnchecked", params: { page: "brasserie-lamia.ma", status: 403 } }));
+      expect(t.rows[0]!.steps.filter((step) => step.messageKey === "errorUnchecked" && step.params.status === 403)).toHaveLength(1);
       expect(t.confirms.map((item) => item.url)).not.toContain(`${SITE}/`);
       expect(t.saved).toHaveLength(0);
     });
@@ -567,6 +568,28 @@ describe("runDeepSearch", () => {
       expect(keys.filter((key) => key === "aiBudget")).toHaveLength(1);
       expect(keys).not.toContain("stepError");
       expect(t.visited.some((url) => url.includes("instagram"))).toBe(false);
+    });
+
+    it("ends as expired, not on the AI budget, when a model call stops for the session clock", async () => {
+      const t = setup([lead("l1")]);
+      let timeUp = false;
+      t.deps.createGenerate = () => ({
+        browseGenerate: async () => {
+          throw new Error("unused");
+        },
+        requests: () => 1,
+        providers: () => [],
+        exhausted: () => false,
+        timeUp: () => timeUp,
+      });
+      // the chain gave up for time with most of the session still on the clock, and Stagehand rebuilt the error
+      t.page.extract = async () => {
+        timeUp = true;
+        throw new Error("StagehandError: every model in the chain refused or failed");
+      };
+      const result = await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+      expect(result.outcomes[0]?.status).toBe("expired");
+      expect(t.rows[0]!.steps.map((step) => step.messageKey)).not.toContain("aiBudget");
     });
 
     it("releases the browser after 10 s when detach never settles", async () => {
@@ -691,6 +714,23 @@ describe("runDeepSearch", () => {
         expect(reads).toContain(CONTACT);
         expect(t.rows[0]!.steps).toContainEqual(expect.objectContaining({ messageKey: "formLooksBroken", url: CONTACT }));
         expect(t.rows[0]!.steps.some((step) => step.messageKey === "redirectOffList")).toBe(false);
+      });
+
+      it("doesn't pin the home page's 403 on the page the user moved to before the first reading", async () => {
+        const t: ReturnType<typeof setup> = setup(
+          [lead("l1", { socialLinks: [] })],
+          { [`${SITE}/`]: { status: 403 } },
+          {
+            onPoll: (row, polls) => {
+              if (polls === 1) t.moveTo(CONTACT);
+              if (polls === 2) Object.assign(row, { control: "agent", status: "running", pauseReason: null });
+            },
+          },
+        );
+        takeOverAt(t, 2);
+        t.page.observe = async () => [];
+        await runDeepSearch({ batchId: "b1", userId: "u1" }, t.deps);
+        expect(t.rows[0]!.steps.some((step) => step.messageKey === "errorUnchecked" && step.params.status === 403)).toBe(false);
       });
     });
 

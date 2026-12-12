@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { count, sql } from "drizzle-orm";
 
 import { APP_TIME_ZONE } from "@/constants";
 import { db } from "@/database";
@@ -12,19 +12,15 @@ import { QUOTA_KEYS } from "@/modules/deep-search/constants";
 import type { DeepBudgetCounts } from "@/modules/deep-search/lib/budget";
 
 // per user, from the rows themselves: the app-wide counters in quota_usage carry no user id.
-// With upTo, only the rows inserted up to that start count, so of two racing starts the later one is refused
-export const countUserDeepToday = async (userId: string, now: Date, upTo?: { createdAt: Date; batchId: string }) => {
+// One predicate for the display and for the admission's own count, so both count the same rows
+export const userDeepDaySql = (userId: string, day: string) =>
+  sql`${deepAnalyses.userId} = ${userId} and ${deepAnalyses.countsTowardCap} and (${deepAnalyses.createdAt} at time zone ${APP_TIME_ZONE})::date = ${day}::date`;
+
+export const countUserDeepToday = async (userId: string, now: Date) => {
   const [row] = await db
     .select({ total: count() })
     .from(deepAnalyses)
-    .where(
-      and(
-        eq(deepAnalyses.userId, userId),
-        eq(deepAnalyses.countsTowardCap, true),
-        sql`(${deepAnalyses.createdAt} at time zone ${APP_TIME_ZONE})::date = ${moroccoDay(now)}::date`,
-        upTo ? sql`(${deepAnalyses.createdAt}, ${deepAnalyses.batchId}) <= (${upTo.createdAt.toISOString()}::timestamptz, ${upTo.batchId})` : undefined,
-      ),
-    );
+    .where(userDeepDaySql(userId, moroccoDay(now)));
   return row?.total ?? 0;
 };
 

@@ -309,13 +309,18 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
     // url is the page finally read: after a hand-back the user may have moved the browser
     const readPage = async <T extends { state: PageState }>(instruction: string, schema: ZodType<T>, visitedUrl: string): Promise<{ read: T; url: string; paused: boolean }> => {
       let url = visitedUrl;
+      // a hand-back at the checkpoint moved the browser too: the visited page's status no longer describes this one
+      let handedBack = false;
       for (let attempt = 0; attempt < 3; attempt++) {
-        if (await checkpoint()) url = await rereadCurrent();
+        if (await checkpoint()) {
+          handedBack = true;
+          url = await rereadCurrent();
+        }
         const read = await page!.extract(instruction, schema);
         // a reading that comes back after the session's end is not used; what was found before stays
         checkTime();
         const reason = pauseFor(read.state);
-        if (!reason) return { read, url, paused: attempt > 0 };
+        if (!reason) return { read, url, paused: handedBack || attempt > 0 };
         if ((await waitForUser(reason)) === "skip") {
           await journal("skip", "skipped");
           throw new StepSkipped();

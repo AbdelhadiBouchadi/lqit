@@ -1327,6 +1327,7 @@
       "evidence": "{count, plural, =0 {Aucune preuve ajoutée} one {# preuve ajoutée} other {# preuves ajoutées}}{first, select, none {} other {, dont : {first}}}",
       "givenBack": "Erreur technique : cette analyse vous a été rendue.",
       "notSaved": "Les preuves trouvées n’ont pas pu être enregistrées : cette analyse vous a été rendue.",
+      "notSavedKept": "Les preuves trouvées n’ont pas pu être enregistrées.",
       "viewLead": "Voir la fiche",
       "browserUsed": "Navigateur utilisé",
       "browserValue": "{minutes} min {seconds, number, ::00}",

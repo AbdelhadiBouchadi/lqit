@@ -98,7 +98,11 @@ export const createBrowseGenerate = ({ chain, maxRequests, deadline, generate = 
         },
       } as GenerateResponse;
     } catch (error) {
-      if (error instanceof AiQuotaError) exhausted = true;
+      // a chain that ran out of session time is the clock, not the AI budget
+      if (error instanceof AiQuotaError) {
+        if (error.reason === "time") timeUp = true;
+        else exhausted = true;
+      }
       throw error;
     }
   }) as GenerateFn;

@@ -68,9 +68,13 @@ const runChain = async <T>({
   const failures: FailedAttempt[] = [];
   const startedAt = Date.now();
   let lastError: unknown;
+  let outOfTime = false;
   for (const entry of chain) {
     const attemptMs = attemptTimeoutMs({ timeoutMs, budgetMs, elapsedMs: Date.now() - startedAt });
-    if (attemptMs === null) break;
+    if (attemptMs === null) {
+      outOfTime = true;
+      break;
+    }
     onAttempt?.(entry);
     try {
       const result = await generateText({
@@ -98,7 +102,7 @@ const runChain = async <T>({
       lastError = error;
     }
   }
-  throw new AiQuotaError(failures, { cause: lastError });
+  throw new AiQuotaError(failures, { cause: lastError, reason: outOfTime ? "time" : "failed" });
 };
 
 export const generateStructured = <TSchema extends z.ZodType>(input: GenerateStructuredInput<TSchema>) =>

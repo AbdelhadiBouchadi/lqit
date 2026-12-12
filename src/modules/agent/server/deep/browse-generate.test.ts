@@ -83,4 +83,16 @@ describe("createBrowseGenerate", () => {
     expect(browse.exhausted()).toBe(true);
     expect(browse.requests()).toBe(3);
   });
+
+  it("reads a chain stopped by the session clock as time up, not as the AI budget", async () => {
+    const outOfTime = createBrowseGenerate({ chain: CHAIN, maxRequests: 15, generate: fakeChain(1, new AiQuotaError([], { reason: "time" })) });
+    await expect(outOfTime.browseGenerate(request)).rejects.toBeInstanceOf(AiQuotaError);
+    expect(outOfTime.timeUp()).toBe(true);
+    expect(outOfTime.exhausted()).toBe(false);
+
+    const failed = createBrowseGenerate({ chain: CHAIN, maxRequests: 15, generate: fakeChain(1, new AiQuotaError([], { reason: "failed" })) });
+    await expect(failed.browseGenerate(request)).rejects.toBeInstanceOf(AiQuotaError);
+    expect(failed.timeUp()).toBe(false);
+    expect(failed.exhausted()).toBe(true);
+  });
 });

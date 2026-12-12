@@ -21,8 +21,8 @@ const parse = (raw: string): URL | null => {
 // Google's terms forbid reading its pages, whatever list a url would otherwise pass
 export const isGoogleHost = (hostname: string) => /(^|\.)google\.[a-z.]+$/i.test(hostname) || /(^|\.)goo\.gl$/i.test(hostname);
 
-// whole first segments only: /watch is a route, /watchmaker a profile
-const BLOCKED_ROUTES = /^\/(search|login|explore|watch|groups|hashtag|sharer)(\/|$)/i;
+// whole first segments, with or without .php: /watch and /login.php are routes, /watchmaker a profile
+const BLOCKED_ROUTES = /^\/(search|login|explore|watch|groups|hashtag|sharer|share|dialog|checkpoint|recover|l|accounts)(\.php)?(\/|$)/i;
 
 export const socialPageOf = (raw: string): { url: string; network: "facebook" | "instagram" } | null => {
   const url = parse(raw);

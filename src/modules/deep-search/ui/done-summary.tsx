@@ -47,7 +47,8 @@ export const DoneSummary = ({ searchId, analyses, budget }: { searchId: string; 
                 <h3 className="truncate font-semibold">{analysis.companyName}</h3>
                 <p className="text-sm text-pretty text-muted-foreground">
                   {notSaved(analysis)
-                    ? t("done.notSaved")
+                    ? // only a failed row gave its unit back; a stopped one keeps counting
+                      t(analysis.status === "failed" ? "done.notSaved" : "done.notSavedKept")
                     : analysis.status === "failed"
                       ? t("done.givenBack")
                     : t("done.evidence", { count: found.length, first: first ? t(`findings.${first}`).toLowerCase() : "none" })}

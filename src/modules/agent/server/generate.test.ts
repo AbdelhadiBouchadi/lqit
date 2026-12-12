@@ -120,6 +120,7 @@ describe("generateStructured", () => {
     }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(AiQuotaError);
     expect((error as AiQuotaError).attempts.map((attempt) => attempt.reason)).toEqual(["quota", "auth", "server"]);
+    expect((error as AiQuotaError).reason).toBe("failed");
   });
 
   it("reaches openrouter after gemini times out and groq's key is refused", async () => {
@@ -197,6 +198,8 @@ describe("generateStructured with a budget", () => {
     expect(calls).toEqual(["google"]);
     expect(error).toBeInstanceOf(AiQuotaError);
     expect((error as AiQuotaError).attempts.map((attempt) => [attempt.provider, attempt.reason])).toEqual([["google", "timeout"]]);
+    // the chain left the loop for the clock, not because every model failed
+    expect((error as AiQuotaError).reason).toBe("time");
   });
 });
 

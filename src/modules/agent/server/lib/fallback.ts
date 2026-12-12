@@ -15,11 +15,14 @@ export interface FailedAttempt {
 
 export class AiQuotaError extends Error {
   readonly attempts: FailedAttempt[];
+  // "time": the chain stopped because its time budget couldn't fit another attempt, not because every model failed
+  readonly reason: "failed" | "time";
 
-  constructor(attempts: FailedAttempt[] = [], options?: { cause?: unknown }) {
+  constructor(attempts: FailedAttempt[] = [], options?: { cause?: unknown; reason?: "failed" | "time" }) {
     super("every model in the chain refused or failed", options);
     this.name = "AiQuotaError";
     this.attempts = attempts;
+    this.reason = options?.reason ?? "failed";
   }
 }
 
