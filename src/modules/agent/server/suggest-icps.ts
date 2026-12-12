@@ -1,10 +1,10 @@
 import "server-only";
 
 import { type CityKey, getCity } from "@/lib/morocco-cities";
-import { ICP_LIMITS, RADIUS_STEPS, type RadiusKm, type NeedSignalKey, NEED_SIGNAL_KEYS, type SectorKey, type TargetSize, DEFAULT_WANTED_SIGNALS } from "@/modules/icps/constants";
+import { ICP_LIMITS, RADIUS_STEPS, type RadiusKm, type NeedSignalKey, NEED_SIGNAL_KEYS, type SectorKey, SUGGEST_MAX_DURATION_S, type TargetSize, DEFAULT_WANTED_SIGNALS } from "@/modules/icps/constants";
 import { type IcpSuggestion, icpSuggestionsSchema } from "@/modules/icps/schemas";
 
-import { generateStructured } from "./generate";
+import { generateStructured, modelBudgetMs } from "./generate";
 import { cleanText } from "./lib/clean-text";
 import { getModelChain, type ModelEntry } from "./models";
 import { buildSuggestIcpsPrompt, SUGGEST_ICPS_SYSTEM, type SuggestIcpsProfile } from "./prompts/suggest-icps";
@@ -64,10 +64,12 @@ export const suggestIcps = async ({
   profile,
   serviceArea,
   chain = getModelChain("draft"),
+  budgetMs = modelBudgetMs(SUGGEST_MAX_DURATION_S),
 }: {
   profile: SuggestIcpsProfile;
   serviceArea: readonly CityKey[];
   chain?: ModelEntry[];
+  budgetMs?: number;
 }) => {
   const result = await generateStructured({
     chain,
@@ -75,6 +77,7 @@ export const suggestIcps = async ({
     instructions: SUGGEST_ICPS_SYSTEM,
     prompt: buildSuggestIcpsPrompt(profile),
     maxOutputTokens: 1500,
+    budgetMs,
   });
   return { ...result, suggestions: sanitizeSuggestions(result.output.suggestions, serviceArea) };
 };

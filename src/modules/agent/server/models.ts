@@ -16,7 +16,7 @@ export interface ModelEntry {
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
 }
 
-export const MODEL_ROLES = ["draft", "extract", "score"] as const;
+export const MODEL_ROLES = ["draft", "extract", "score", "outreach"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 
 export const PROVIDER_KEY_NAMES = {
@@ -71,6 +71,7 @@ const ROLE_SLOTS: Record<ModelRole, readonly ModelSlot[]> = {
   draft: ["flash", "flashLite", "groq", "openrouter"],
   extract: ["flashLite", "groq", "openrouter"],
   score: ["flashLite", "groq", "openrouter"],
+  outreach: ["flashLite", "groq", "openrouter"],
 };
 
 export const fullModelChain = (role: ModelRole): ModelEntry[] => {

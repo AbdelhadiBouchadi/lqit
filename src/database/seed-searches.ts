@@ -1,4 +1,4 @@
-import { count } from "drizzle-orm";
+import { count, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { haversineKm } from "@/lib/geo";
@@ -11,7 +11,7 @@ import { needScore } from "@/modules/icps/lib/need-score";
 import type { FitVerdict, LeadStatus } from "@/modules/leads/constants";
 import type { IcpSnapshot, SearchProgress } from "@/modules/lead-searches/schemas";
 
-import { businessProfiles, icps, leadSearches, leads, leadSignals, places } from "./schema";
+import { businessProfiles, icps, leadEvents, leadEvidence, leadSearches, leads, leadSignals, outreachDrafts, places } from "./schema";
 import { SEED_PLACES, SEED_RELEASE } from "./seed-places";
 
 const AT = (iso: string) => new Date(iso);
@@ -316,4 +316,103 @@ export const seedStudioNakhla = async (userId: string) => {
       ),
     )
     .onConflictDoNothing();
+
+  // a quote from the site for every lead that has one, so the lead page shows its «Sur le site» card
+  const withSite = leadRows.filter(({ row }) => row.website);
+  if (withSite.length) {
+    await db
+      .insert(leadEvidence)
+      .values(
+        withSite.map(({ row }, index) => {
+          const year = 2016 + (index % 5);
+          return {
+            id: `${row.id}-evidence`,
+            userId,
+            leadId: row.id,
+            url: row.website ?? "",
+            excerpt: `© ${year} ${row.companyName}. Tous droits réservés. Réservations par téléphone uniquement.`,
+            highlight: `© ${year}`,
+            fetchedAt: row.createdAt,
+          };
+        }),
+      )
+      .onConflictDoNothing();
+  }
+
+  // the same statement as the backfill migration: a found event only where the lead has none
+  await db.execute(sql`
+    insert into ${leadEvents} (id, user_id, lead_id, type, search_id, created_at, updated_at)
+    select l.id || '-found', l.user_id, l.id, 'found', l.search_id, l.created_at, l.created_at
+    from ${leads} l
+    where l.user_id = ${userId}
+      and not exists (select 1 from ${leadEvents} e where e.lead_id = l.id and e.type = 'found')`);
+
+  const moved = leadRows.filter(({ row }) => row.status !== "new");
+  if (moved.length) {
+    await db
+      .insert(leadEvents)
+      .values(
+        moved.map(({ row }) => ({
+          id: `${row.id}-status`,
+          userId,
+          leadId: row.id,
+          type: "status_changed" as const,
+          fromStatus: "new" as const,
+          toStatus: row.status,
+          createdAt: AT("2026-12-10T09:15:00Z"),
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  // every channel and both languages on the first lead, so the drafts sheet has something to show
+  const first = leadRows[0];
+  if (first) {
+    const signalIds = first.found.slice(0, 2).map((signal) => `${first.row.id}-${signal.kind}`);
+    await db
+      .insert(outreachDrafts)
+      .values([
+        {
+          id: "seed-draft-nakhla-email-fr",
+          userId,
+          leadId: first.row.id,
+          channel: "email" as const,
+          language: "fr" as const,
+          subject: `${first.row.companyName} : votre vitrine en ligne`,
+          body: `Bonjour,\n\nJe vous écris de la part de Studio Nakhla, une agence web à Casablanca. En préparant une liste de restaurants du quartier, nous avons remarqué que ${first.row.companyName} n’a pas de site à jour : vos clients vous trouvent surtout par les réseaux sociaux.\n\nNous réalisons des sites simples, rapides sur téléphone, avec votre menu et vos horaires. Seriez-vous disponible pour un appel de dix minutes cette semaine ?\n\nStudio Nakhla\nstudionakhla.ma`,
+          signalIds,
+          status: "ready" as const,
+          provider: "google",
+        },
+        {
+          id: "seed-draft-nakhla-whatsapp-darija",
+          userId,
+          leadId: first.row.id,
+          channel: "whatsapp" as const,
+          language: "darija_latin" as const,
+          body: `Salam, m3akom Studio Nakhla, agence web f Casa.\n\nChefna bli ${first.row.companyName} ma 3ndhach site, ghir page Facebook.\n\nWach t9dro tsm3o mni 5 d9aye9 had simana ?`,
+          signalIds,
+          status: "ready" as const,
+          provider: "google",
+        },
+        {
+          id: "seed-draft-nakhla-call-fr",
+          userId,
+          leadId: first.row.id,
+          channel: "call" as const,
+          language: "fr" as const,
+          steps: [
+            { kind: "opening" as const, line: "Bonjour, ici Studio Nakhla, une agence web à Casablanca. Pourrais-je parler au gérant, s’il vous plaît ?" },
+            { kind: "finding" as const, line: "En cherchant votre restaurant en ligne, nous n’avons trouvé que votre page Facebook, pas de site." },
+            { kind: "question" as const, line: "Aujourd’hui, vos nouveaux clients vous trouvent surtout comment ?" },
+            { kind: "offer" as const, line: "Nous faisons des sites simples, avec le menu et les horaires, rapides sur téléphone. Je peux vous montrer des exemples." },
+            { kind: "objection" as const, line: "Je vous envoie le constat par WhatsApp, vous pourrez le transmettre à votre prestataire." },
+          ],
+          signalIds,
+          status: "ready" as const,
+          provider: "groq",
+        },
+      ])
+      .onConflictDoNothing();
+  }
 };

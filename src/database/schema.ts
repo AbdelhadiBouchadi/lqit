@@ -25,6 +25,7 @@ import type { NeedSignalKey, SectorKey } from "../modules/icps/constants";
 import type { LeadSourceKey } from "../modules/lead-searches/constants";
 import type { IcpSnapshot, SearchProgress } from "../modules/lead-searches/schemas";
 import type { FitCriterionResult, SignalParams, SiteContact, SocialLink } from "../modules/leads/schemas";
+import type { CallStep } from "../modules/outreach/schemas";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -131,6 +132,8 @@ export const businessProfiles = pgTable("business_profiles", {
   icpSuggestRunId: text("icp_suggest_run_id"),
   icpSuggestDay: date("icp_suggest_day", { mode: "string" }),
   icpSuggestCount: integer("icp_suggest_count").notNull().default(0),
+  outreachDraftDay: date("outreach_draft_day", { mode: "string" }),
+  outreachDraftCount: integer("outreach_draft_count").notNull().default(0),
   ...timestamps,
 });
 
@@ -391,6 +394,65 @@ export const leadEvidence = pgTable(
   (table) => [index("lead_evidence_lead_id_idx").on(table.leadId), index("lead_evidence_user_id_idx").on(table.userId)],
 );
 
+export const leadEventType = pgEnum("lead_event_type", ["found", "status_changed", "draft_created"]);
+
+// the lead's history; neon-http has no transactions, so an event is written after the change it records
+export const leadEvents = pgTable(
+  "lead_events",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    type: leadEventType("type").notNull(),
+    fromStatus: leadStatus("from_status"),
+    toStatus: leadStatus("to_status"),
+    searchId: text("search_id").references(() => leadSearches.id, { onDelete: "set null" }),
+    params: jsonb("params").$type<Record<string, string | number | null>>().notNull().default({}),
+    ...timestamps,
+  },
+  (table) => [index("lead_events_lead_id_created_at_idx").on(table.leadId, table.createdAt)],
+);
+
+export const draftChannel = pgEnum("draft_channel", ["email", "whatsapp", "call"]);
+export const draftLanguage = pgEnum("draft_language", ["fr", "darija_latin"]);
+export const draftStatus = pgEnum("draft_status", ["drafting", "ready", "failed"]);
+
+// one draft per lead, channel and language: «Régénérer» rewrites it in place
+export const outreachDrafts = pgTable(
+  "outreach_drafts",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    channel: draftChannel("channel").notNull(),
+    language: draftLanguage("language").notNull(),
+    subject: text("subject"),
+    body: text("body"),
+    steps: jsonb("steps").$type<CallStep[]>(),
+    signalIds: jsonb("signal_ids").$type<string[]>().notNull().default([]),
+    status: draftStatus("status").notNull().default("drafting"),
+    triggerRunId: text("trigger_run_id"),
+    provider: text("provider"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("outreach_drafts_lead_id_channel_language_key").on(table.leadId, table.channel, table.language),
+    index("outreach_drafts_user_id_lead_id_idx").on(table.userId, table.leadId),
+  ],
+);
+
 // Better Auth's limiter counters, one row per IP and path; lastRequest is epoch ms because Better Auth compares numbers
 export const rateLimit = pgTable("rate_limit", {
   id: text("id").primaryKey(),
@@ -425,6 +487,16 @@ export const leadRelations = relations(leads, ({ one, many }) => ({
   icp: one(icps, { fields: [leads.icpId], references: [icps.id] }),
   signals: many(leadSignals),
   evidence: many(leadEvidence),
+  events: many(leadEvents),
+  drafts: many(outreachDrafts),
+}));
+
+export const leadEventRelations = relations(leadEvents, ({ one }) => ({
+  lead: one(leads, { fields: [leadEvents.leadId], references: [leads.id] }),
+}));
+
+export const outreachDraftRelations = relations(outreachDrafts, ({ one }) => ({
+  lead: one(leads, { fields: [outreachDrafts.leadId], references: [leads.id] }),
 }));
 
 export const leadSignalRelations = relations(leadSignals, ({ one }) => ({

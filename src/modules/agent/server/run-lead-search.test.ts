@@ -73,6 +73,7 @@ interface FakeState {
   leadInserts: Record<string, unknown>[][];
   signalRows: Record<string, unknown>[];
   evidenceRows: Record<string, unknown>[];
+  eventRows: Record<string, unknown>[];
 }
 
 // just the calls the pipeline makes; WHERE clauses are not evaluated, a canceled row is a flag
@@ -115,7 +116,7 @@ const fakeDb = (state: FakeState) => {
             }),
           };
         }
-        const target = name === "lead_signals" ? state.signalRows : state.evidenceRows;
+        const target = name === "lead_signals" ? state.signalRows : name === "lead_events" ? state.eventRows : state.evidenceRows;
         target.push(...rows);
         return { onConflictDoNothing: () => resolved(undefined), ...resolved(undefined) };
       },
@@ -153,6 +154,7 @@ const setup = (options: { overture?: LeadSource["search"]; osm?: LeadSource["sea
     leadInserts: [],
     signalRows: [],
     evidenceRows: [],
+    eventRows: [],
   };
   const calls: string[] = [];
   const overture = source("overture", options.overture ?? (async (_query, limit) => makePlaces(30).slice(0, limit)));
@@ -206,6 +208,14 @@ describe("runLeadSearch", () => {
     const lead = state.leadInserts.flat()[0]!;
     expect(lead.score).toBe((lead.fitScore as number) + (lead.needScore as number));
     expect(lead.needScore as number).toBeLessThanOrEqual(60);
+  });
+
+  it("starts each new lead's history with a found event for this search", async () => {
+    const { state, deps } = setup();
+    await runLeadSearch({ searchId: "s1", userId: "u1" }, deps);
+    const saved = state.leadInserts.flat().length;
+    expect(state.eventRows).toHaveLength(saved);
+    expect(state.eventRows.every((row) => row.type === "found" && row.searchId === "s1" && row.userId === "u1")).toBe(true);
   });
 
   it("computes fit from five criteria, so leads with the same verdicts still score apart", async () => {

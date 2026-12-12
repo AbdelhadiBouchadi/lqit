@@ -1,7 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 
 import { db } from "@/database";
-import { businessProfiles, icps, leadSearches } from "@/database/schema";
+import { businessProfiles, icps, leads, leadSearches } from "@/database/schema";
 import { countUserSearchesToday, userCap } from "@/lib/search-caps";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
@@ -9,7 +9,7 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 export const dashboardRouter = createTRPCRouter({
   getSummary: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.auth.user.id;
-    const [profile, [icpCount], [searchCount], used] = await Promise.all([
+    const [profile, [icpCount], [searchCount], [leadCount], used] = await Promise.all([
       db.query.businessProfiles.findFirst({
         where: eq(businessProfiles.userId, userId),
         columns: { companyName: true },
@@ -19,11 +19,12 @@ export const dashboardRouter = createTRPCRouter({
         .from(icps)
         .where(and(eq(icps.userId, userId), eq(icps.status, "active"))),
       db.select({ total: count() }).from(leadSearches).where(eq(leadSearches.userId, userId)),
+      db.select({ total: count() }).from(leads).where(eq(leads.userId, userId)),
       countUserSearchesToday(userId, new Date()),
     ]);
     return {
       companyName: profile?.companyName ?? null,
-      counts: { icps: icpCount?.total ?? 0, searches: searchCount?.total ?? 0 },
+      counts: { icps: icpCount?.total ?? 0, searches: searchCount?.total ?? 0, leads: leadCount?.total ?? 0 },
       usageToday: { used, cap: userCap() },
     };
   }),

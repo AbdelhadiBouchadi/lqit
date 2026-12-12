@@ -29,6 +29,8 @@ export const env = createEnv({
     DAILY_RUN_CAP_PER_USER: z.coerce.number().int().min(0).default(3),
     DAILY_RUN_CAP_GLOBAL: z.coerce.number().int().min(0).default(30),
     PLACES_MIN_CONFIDENCE: z.coerce.number().min(0).max(1).default(0.5),
+    // outreach drafts share the free model quota with searches
+    DAILY_DRAFT_CAP_PER_USER: z.coerce.number().int().min(0).default(10),
   },
   client: {
     /** http://localhost:3000 locally, the *.vercel.app URL in production. */

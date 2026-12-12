@@ -13,6 +13,8 @@ export interface GenerateStructuredInput<TSchema extends z.ZodType> {
   prompt: string;
   maxOutputTokens?: number;
   timeoutMs?: number;
+  // what the calling task has left for every model together; the last fallback must still get a turn
+  budgetMs?: number;
 }
 
 export interface GenerateStructuredResult<T> {
@@ -26,6 +28,18 @@ export interface GenerateStructuredResult<T> {
 }
 
 const DEFAULT_TIMEOUT_MS = 90_000;
+// room kept for the task to write its result, and the shortest attempt worth starting
+export const BUDGET_MARGIN_MS = 5_000;
+
+// trigger kills a run at maxDuration; 10 s stay for the task's own writes after the model
+export const modelBudgetMs = (maxDurationS: number, spentMs = 0) => maxDurationS * 1000 - 10_000 - spentMs;
+
+// null: too little budget left for another model, so the chain stops
+export const attemptTimeoutMs = ({ timeoutMs, budgetMs, elapsedMs }: { timeoutMs: number; budgetMs?: number; elapsedMs: number }) => {
+  if (budgetMs === undefined) return timeoutMs;
+  const left = budgetMs - elapsedMs - BUDGET_MARGIN_MS;
+  return left < BUDGET_MARGIN_MS ? null : Math.min(timeoutMs, left);
+};
 
 // one call per model, no sdk retries: a 429 retried three times would burn three requests of a free daily quota
 export const generateStructured = async <TSchema extends z.ZodType>({
@@ -35,10 +49,14 @@ export const generateStructured = async <TSchema extends z.ZodType>({
   prompt,
   maxOutputTokens = 2000,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  budgetMs,
 }: GenerateStructuredInput<TSchema>): Promise<GenerateStructuredResult<z.infer<TSchema>>> => {
   const failures: FailedAttempt[] = [];
+  const startedAt = Date.now();
   let lastError: unknown;
   for (const entry of chain) {
+    const attemptMs = attemptTimeoutMs({ timeoutMs, budgetMs, elapsedMs: Date.now() - startedAt });
+    if (attemptMs === null) break;
     try {
       const result = await generateText({
         model: entry.create(),
@@ -48,7 +66,7 @@ export const generateStructured = async <TSchema extends z.ZodType>({
         maxOutputTokens,
         temperature: 0.2,
         maxRetries: 0,
-        timeout: { totalMs: timeoutMs },
+        timeout: { totalMs: attemptMs },
         providerOptions: entry.providerOptions,
       });
       return {

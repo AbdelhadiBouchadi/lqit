@@ -1,9 +1,11 @@
 import { APICallError, LoadAPIKeyError, RetryError } from "ai";
-import { describe, expect, it } from "vitest";
+import { MockLanguageModelV4 } from "ai/test";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { generateStructured } from "./generate";
+import { attemptTimeoutMs, generateStructured } from "./generate";
 import { AiQuotaError, classifyFailure, decideFallback } from "./lib/fallback";
+import type { ModelEntry, ModelProvider } from "./models";
 import { answering, failing, throwing } from "./testing/mock-models";
 
 const schema = z.object({ companyName: z.string().max(80) });
@@ -138,5 +140,62 @@ describe("generateStructured", () => {
 
   it("throws a quota error with an empty chain", async () => {
     await expect(generateStructured({ ...base, chain: [] })).rejects.toBeInstanceOf(AiQuotaError);
+  });
+});
+
+// a model that uses up `ms` of the clock, then times out
+const slow = (provider: ModelProvider, ms: number, calls: string[]): ModelEntry => {
+  const model = new MockLanguageModelV4({
+    doGenerate: async () => {
+      calls.push(provider);
+      vi.setSystemTime(Date.now() + ms);
+      throw new DOMException("timeout", "TimeoutError");
+    },
+  });
+  return { provider, modelId: `mock-${provider}`, create: () => model };
+};
+
+describe("attemptTimeoutMs", () => {
+  it("keeps the model timeout without a budget", () => {
+    expect(attemptTimeoutMs({ timeoutMs: 30_000, elapsedMs: 500_000 })).toBe(30_000);
+  });
+
+  it("shortens an attempt to what the budget has left, minus the margin", () => {
+    expect(attemptTimeoutMs({ timeoutMs: 30_000, budgetMs: 110_000, elapsedMs: 0 })).toBe(30_000);
+    expect(attemptTimeoutMs({ timeoutMs: 30_000, budgetMs: 110_000, elapsedMs: 80_000 })).toBe(25_000);
+  });
+
+  it("starts nothing in the last few seconds", () => {
+    expect(attemptTimeoutMs({ timeoutMs: 30_000, budgetMs: 110_000, elapsedMs: 101_000 })).toBeNull();
+  });
+});
+
+describe("generateStructured with a budget", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("reaches the third model when the first two time out", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const calls: string[] = [];
+    const result = await generateStructured({
+      ...base,
+      timeoutMs: 30_000,
+      budgetMs: 110_000,
+      chain: [slow("google", 30_000, calls), slow("groq", 30_000, calls), answering("openrouter", { companyName: "Atlas" })],
+    });
+    expect(calls).toEqual(["google", "groq"]);
+    expect(result).toMatchObject({ provider: "openrouter", fellBack: true });
+  });
+
+  it("stops before a model it can't fit and names the attempts so far", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const calls: string[] = [];
+    const error = await generateStructured({
+      ...base,
+      budgetMs: 50_000,
+      chain: [slow("google", 45_000, calls), slow("groq", 1_000, calls)],
+    }).catch((caught: unknown) => caught);
+    expect(calls).toEqual(["google"]);
+    expect(error).toBeInstanceOf(AiQuotaError);
+    expect((error as AiQuotaError).attempts.map((attempt) => [attempt.provider, attempt.reason])).toEqual([["google", "timeout"]]);
   });
 });

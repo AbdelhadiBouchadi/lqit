@@ -5,10 +5,17 @@ import { z } from "zod";
 import { db } from "@/database";
 import { businessProfiles } from "@/database/schema";
 import { draftBusinessProfile } from "@/modules/agent/server/draft-profile";
+import { modelBudgetMs } from "@/modules/agent/server/generate";
 import { AiQuotaError } from "@/modules/agent/server/lib/fallback";
 import { createPageFetcher, type FetchPageResult } from "@/modules/agent/server/lib/fetch-page";
 import { pickPages } from "@/modules/agent/server/lib/pick-pages";
-import { DRAFT_ERROR_KEYS, DRAFT_TASK_ID, type DraftErrorKey, MAX_DRAFT_PAGES } from "@/modules/business-profile/constants";
+import {
+  DRAFT_ERROR_KEYS,
+  DRAFT_TASK_ID,
+  type DraftErrorKey,
+  MAX_DRAFT_PAGES,
+  PROFILE_DRAFT_MAX_DURATION_S,
+} from "@/modules/business-profile/constants";
 import { mergeDraft } from "@/modules/business-profile/lib/ai-fields";
 import type { DraftProgressPage } from "@/modules/business-profile/lib/draft-progress";
 
@@ -59,10 +66,11 @@ export const draftBusinessProfileTask = schemaTask({
   id: DRAFT_TASK_ID,
   schema: z.object({ userId: z.string().min(1) }),
   queue: aiQueue,
-  maxDuration: 120,
+  maxDuration: PROFILE_DRAFT_MAX_DURATION_S,
   // a retry would spend another request of the daily model quota
   retry: { maxAttempts: 1 },
   run: async ({ userId }) => {
+    const startedAt = Date.now();
     warnMissingModelKeys();
     const profile = await db.query.businessProfiles.findFirst({
       where: stillDrafting(userId),
@@ -107,7 +115,11 @@ export const draftBusinessProfileTask = schemaTask({
       metadata.set("current", null).set("stage", "drafting");
       let drafted: Awaited<ReturnType<typeof draftBusinessProfile>>;
       try {
-        drafted = await draftBusinessProfile({ pages: pages.map(({ url, text }) => ({ url, text })) });
+        // the pages were read on the same clock: the models get what's left of the run
+        drafted = await draftBusinessProfile({
+          pages: pages.map(({ url, text }) => ({ url, text })),
+          budgetMs: modelBudgetMs(PROFILE_DRAFT_MAX_DURATION_S, Date.now() - startedAt),
+        });
       } catch (error) {
         logger.error("draft failed", { error, attempts: error instanceof AiQuotaError ? error.attempts : undefined });
         throw new DraftFailure(error instanceof AiQuotaError ? DRAFT_ERROR_KEYS.aiQuota : DRAFT_ERROR_KEYS.failed, false);

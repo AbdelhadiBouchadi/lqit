@@ -8,3 +8,12 @@ export const cleanText = (value: string): string =>
     .replace(INVISIBLE, "")
     .replace(/\s+/g, " ")
     .trim();
+
+// message bodies keep their paragraphs: each line is cleaned, runs of blank lines become one
+export const cleanParagraphs = (value: string): string =>
+  value
+    .split(/\r\n?|\n/)
+    .map(cleanText)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();

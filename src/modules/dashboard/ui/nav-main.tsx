@@ -16,7 +16,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-import { DASHBOARD_NAV_GROUPS, NEW_SEARCH_HREF, type NavCountKey, prefetchFor } from "../constants";
+import { DASHBOARD_NAV_GROUPS, NEW_SEARCH_HREF, type NavCountKey } from "../constants";
 import { isActiveHref } from "../lib/is-active-href";
 
 interface Props {
@@ -47,7 +47,7 @@ export const NavMain = ({ counts }: Props) => {
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={withTooltip(t("newSearch"))}
-              render={<Link href={NEW_SEARCH_HREF} prefetch={prefetchFor(NEW_SEARCH_HREF)} onClick={closeOnMobile} />}
+              render={<Link href={NEW_SEARCH_HREF} onClick={closeOnMobile} />}
               className="bg-sidebar-primary font-medium text-sidebar-primary-foreground hover:bg-[color-mix(in_oklab,var(--sidebar-primary)_86%,black)] hover:text-sidebar-primary-foreground active:bg-[color-mix(in_oklab,var(--sidebar-primary)_86%,black)] active:text-sidebar-primary-foreground"
             >
               <PlusIcon aria-hidden />
@@ -72,7 +72,6 @@ export const NavMain = ({ counts }: Props) => {
                       tooltip={withTooltip(t(labelKey))}
                       render={<Link
                           href={href}
-                          prefetch={prefetchFor(href)}
                           aria-current={isActive ? "page" : undefined}
                           onClick={closeOnMobile}
                         />}
