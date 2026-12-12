@@ -159,8 +159,9 @@ const NewSearchView = ({ initialIcpId }: { initialIcpId: string | null }) => {
     );
   }
 
+  // a blocked budget shows the switch off: the form sends what it shows, never a stale «on»
   const submit = (values: LeadSearchCreateInput) => {
-    create.mutate(values, {
+    create.mutate({ ...values, deepSearchBest: values.deepSearchBest && !context.deepBudget.blockedBy }, {
       onSuccess: (result) => {
         setIsLeaving(true);
         rememberLiveToken(result.searchId, { runId: result.runId, publicAccessToken: result.publicAccessToken });

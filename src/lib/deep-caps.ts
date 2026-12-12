@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { count, sql } from "drizzle-orm";
 
 import { APP_TIME_ZONE } from "@/constants";
 import { db } from "@/database";
@@ -11,18 +11,16 @@ import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
 import { QUOTA_KEYS } from "@/modules/deep-search/constants";
 import type { DeepBudgetCounts } from "@/modules/deep-search/lib/budget";
 
-// per user, from the rows themselves: the app-wide counters in quota_usage carry no user id
+// per user, from the rows themselves: the app-wide counters in quota_usage carry no user id.
+// One predicate for the display and for the admission's own count, so both count the same rows
+export const userDeepDaySql = (userId: string, day: string) =>
+  sql`${deepAnalyses.userId} = ${userId} and ${deepAnalyses.countsTowardCap} and (${deepAnalyses.createdAt} at time zone ${APP_TIME_ZONE})::date = ${day}::date`;
+
 export const countUserDeepToday = async (userId: string, now: Date) => {
   const [row] = await db
     .select({ total: count() })
     .from(deepAnalyses)
-    .where(
-      and(
-        eq(deepAnalyses.userId, userId),
-        eq(deepAnalyses.countsTowardCap, true),
-        sql`(${deepAnalyses.createdAt} at time zone ${APP_TIME_ZONE})::date = ${moroccoDay(now)}::date`,
-      ),
-    );
+    .where(userDeepDaySql(userId, moroccoDay(now)));
   return row?.total ?? 0;
 };
 

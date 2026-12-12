@@ -84,7 +84,7 @@ const LeadIdView = ({ leadId }: { leadId: string }) => {
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{lead.companyName}</h1>
             <LeadStatusBadge status={lead.status} className="max-md:hidden" />
-            {lead.lastAnalysis && lead.lastAnalysis.pagesVisited > 0 && ["done", "expired", "canceled"].includes(lead.lastAnalysis.status) ? (
+            {lead.analysedAt ? (
               <Badge variant="outline">
                 <AppWindowIcon aria-hidden className="text-primary" />
                 {t("deep.badge")}

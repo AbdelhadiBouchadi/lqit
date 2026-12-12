@@ -99,6 +99,46 @@ describe("createAllowList", () => {
     expect(socialPageOf("https://www.facebook.com/")).toBeNull();
     expect(socialPageOf("https://www.instagram.com/explore/tags/casa")).toBeNull();
     expect(socialPageOf("https://www.facebook.com/login")).toBeNull();
+    expect(socialPageOf("https://www.facebook.com/login/identify")).toBeNull();
+    expect(socialPageOf("https://www.facebook.com/watch")).toBeNull();
+  });
+
+  it("allows the site's own m. host, while other subdomains stay refused", () => {
+    const allow = createAllowList({ website: "https://m.example.ma/" });
+    expect(allow.allows("https://m.example.ma/")).toBe(true);
+    expect(allow.allows("https://example.ma/contact")).toBe(true);
+    expect(allow.allows("https://www.example.ma/")).toBe(true);
+    expect(allow.allows("https://shop.example.ma/")).toBe(false);
+  });
+
+  it("matches blocked routes by whole segment, so a profile named like one is kept", () => {
+    expect(socialPageOf("https://www.facebook.com/watchmaker")).toEqual({ url: "https://www.facebook.com/watchmaker", network: "facebook" });
+    expect(socialPageOf("https://www.instagram.com/searchlight.ma/")).not.toBeNull();
+  });
+
+  it("refuses login and utility routes written with .php, and Instagram's accounts pages", () => {
+    for (const url of [
+      "https://www.facebook.com/login.php",
+      "https://www.facebook.com/login.php?next=https%3A%2F%2Fwww.facebook.com%2Fdarzitoun",
+      "https://www.facebook.com/l.php?u=https%3A%2F%2Fexample.ma",
+      "https://www.facebook.com/sharer.php?u=x",
+      "https://www.facebook.com/dialog/feed",
+      "https://www.instagram.com/accounts/login/",
+    ]) {
+      expect(socialPageOf(url)).toBeNull();
+    }
+    expect(socialPageOf("https://www.facebook.com/profile.php?id=123")?.url).toBe("https://www.facebook.com/profile.php?id=123");
+    expect(socialPageOf("https://www.facebook.com/watchmaker")).not.toBeNull();
+  });
+
+  it("keeps a Facebook profile id, and only it, and tells two ids apart", () => {
+    expect(socialPageOf("https://m.facebook.com/profile.php?id=123456&ref=xyz")?.url).toBe("https://www.facebook.com/profile.php?id=123456");
+    expect(socialPageOf("https://www.facebook.com/profile.php")).toBeNull();
+    const allow = createAllowList({ website: null });
+    expect(allow.chooseSocial("https://www.facebook.com/profile.php?id=1")).toBe(true);
+    expect(allow.allows("https://www.facebook.com/profile.php?id=1")).toBe(true);
+    expect(allow.allows("https://www.facebook.com/profile.php?id=2")).toBe(false);
+    expect(allow.chooseSocial("https://www.facebook.com/profile.php?id=2")).toBe(false);
   });
 });
 
@@ -164,10 +204,22 @@ describe("page text", () => {
     expect(paths).toMatchObject({ whatsapp: true, phone: false, email: false });
   });
 
+  it("counts Telegram and Messenger as social, never as WhatsApp", () => {
+    expect(contactPathsOf([{ href: "https://t.me/lamia", text: "Telegram" }])).toMatchObject({ whatsapp: false, social: true });
+    expect(contactPathsOf([{ href: "https://m.me/lamia", text: "Messenger" }])).toMatchObject({ whatsapp: false, social: true });
+    expect(contactPathsOf([{ href: "https://api.whatsapp.com/send?phone=212600000000", text: "" }])).toMatchObject({ whatsapp: true });
+  });
+
   it("unwraps DuckDuckGo result links and keeps the first social page", () => {
     const wrapped = `https://duckduckgo.com/l/?uddg=${encodeURIComponent("https://www.instagram.com/darzitoun/")}`;
     expect(unwrapResultUrl(wrapped)).toBe("https://www.instagram.com/darzitoun/");
     expect(firstSocialResult([{ href: "https://example.com", text: "" }, { href: wrapped, text: "" }])).toBe("https://www.instagram.com/darzitoun");
+  });
+
+  it("skips a login result and keeps the real profile after it", () => {
+    const login = `https://duckduckgo.com/l/?uddg=${encodeURIComponent("https://www.facebook.com/login.php?next=https://www.facebook.com/darzitoun")}`;
+    const profile = `https://duckduckgo.com/l/?uddg=${encodeURIComponent("https://www.facebook.com/darzitoun")}`;
+    expect(firstSocialResult([{ href: login, text: "" }, { href: profile, text: "" }])).toBe("https://www.facebook.com/darzitoun");
   });
 
   it("knows which businesses usually take bookings", () => {

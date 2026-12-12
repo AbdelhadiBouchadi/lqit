@@ -8,7 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 
-import { DEEP_VIEWPORT } from "../constants";
+import { DEEP_ACTIVE_POLL_MS, DEEP_VIEWPORT } from "../constants";
 import { LIVE_VIEW_DISCONNECTED, LIVE_VIEW_ORIGIN } from "../live-view";
 
 interface Props {
@@ -38,7 +38,19 @@ export const LiveViewFrame = ({ analysisId, interactive, onDisconnected }: Props
   const trpc = useTRPC();
   const { ref, scale } = useScale();
   // anyone holding this url can drive the browser: asked for each time, never cached, never in the url bar
-  const { data } = useQuery({ ...trpc.deepSearch.getLiveView.queryOptions({ analysisId }), staleTime: 0, gcTime: 0, refetchOnWindowFocus: false });
+  // asked again until it comes: the session may not be up yet, or one lookup failed. The frame only exists while the analysis is live
+  const { data } = useQuery({
+    ...trpc.deepSearch.getLiveView.queryOptions({ analysisId }),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => (query.state.data?.url ? false : DEEP_ACTIVE_POLL_MS),
+  });
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  // read-only again: keys typed into the frame would still reach the browser, so focus leaves it
+  useEffect(() => {
+    if (!interactive && frameRef.current && document.activeElement === frameRef.current) ref.current?.focus({ preventScroll: true });
+  }, [interactive, ref]);
 
   const onDisconnectedRef = useRef(onDisconnected);
   useEffect(() => {
@@ -53,9 +65,11 @@ export const LiveViewFrame = ({ analysisId, interactive, onDisconnected }: Props
   }, []);
 
   return (
-    <div ref={ref} className="relative w-full overflow-hidden bg-muted" style={{ height: DEEP_VIEWPORT.height * scale }}>
+    <div ref={ref} tabIndex={-1} className="relative w-full overflow-hidden bg-muted outline-none" style={{ height: DEEP_VIEWPORT.height * scale }}>
       {data?.url ? (
         <iframe
+          ref={frameRef}
+          tabIndex={interactive ? 0 : -1}
           src={data.url}
           title={t("liveViewTitle")}
           sandbox="allow-same-origin allow-scripts"

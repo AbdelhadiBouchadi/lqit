@@ -49,3 +49,6 @@ export const pauseFor = (pageState: PageState): DeepPauseReason | null => (pageS
 
 // a followed link that answers 4xx or 5xx is a finding about the site, not a reason to stop
 export const isHttpError = (status: number | null) => status !== null && status >= 400;
+
+// a sign-in, a proxy login, a block or a rate limit: the page is there behind a wall, so it is read, never called broken
+export const isAccessWall = (status: number | null) => status === 401 || status === 403 || status === 407 || status === 429;

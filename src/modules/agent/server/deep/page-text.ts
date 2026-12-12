@@ -1,5 +1,5 @@
 import { cleanText } from "../lib/clean-text";
-import { classifyWebsite } from "../lib/classify-website";
+import { bareHost, classifyWebsite, matches, parseLooseUrl, WHATSAPP_HOSTS } from "../lib/classify-website";
 import { socialPageOf } from "./allow-list";
 import type { PageLink } from "./browser";
 
@@ -46,6 +46,8 @@ export interface ContactPaths {
   social: boolean;
 }
 
+const MESSENGER_HOSTS = ["m.me", "t.me"];
+
 export const contactPathsOf = (links: readonly PageLink[]): ContactPaths => {
   const paths: ContactPaths = { phone: false, whatsapp: false, email: false, social: false };
   for (const { href } of links) {
@@ -53,8 +55,11 @@ export const contactPathsOf = (links: readonly PageLink[]): ContactPaths => {
     else if (href.startsWith("mailto:")) paths.email = true;
     else {
       const kind = classifyWebsite(href);
-      if (kind?.kind === "messaging") paths.whatsapp = true;
-      else if (kind?.kind === "social" || kind?.kind === "link_in_bio") paths.social = true;
+      const host = parseLooseUrl(href)?.hostname.toLowerCase() ?? "";
+      // only WhatsApp is the «WhatsApp» line; Telegram and Messenger are another way in, like a social page.
+      // m.me is checked on the raw host: bareHost would read it as «me»
+      if (kind?.kind === "messaging" && matches(bareHost(host), WHATSAPP_HOSTS)) paths.whatsapp = true;
+      else if (kind?.kind === "messaging" || matches(host, MESSENGER_HOSTS) || kind?.kind === "social" || kind?.kind === "link_in_bio") paths.social = true;
     }
   }
   return paths;

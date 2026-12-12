@@ -2,6 +2,7 @@ import "server-only";
 
 import type { PageFetcher } from "../lib/check-site";
 import type { FetchPageResult } from "../lib/fetch-page";
+import { isAccessWall } from "./page-check";
 
 export type ConfirmedStatus = "error" | "ok" | "unchecked";
 export type ConfirmStatus = (url: string) => Promise<ConfirmedStatus>;
@@ -11,7 +12,8 @@ export const confirmedStatusOf = (result: FetchPageResult): ConfirmedStatus => {
   if (result.ok) return "ok";
   switch (result.reason) {
     case "httpError":
-      return result.status !== undefined && result.status >= 400 ? "error" : "unchecked";
+      if (result.status === undefined || isAccessWall(result.status)) return "unchecked";
+      return result.status >= 400 ? "error" : "unchecked";
     case "notHtml":
     case "tooLarge":
       return "ok";

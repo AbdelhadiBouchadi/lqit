@@ -4,7 +4,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { BanIcon, ChevronLeftIcon, LoaderCircleIcon, ScanSearchIcon } from "lucide-react";
 import Link from "next/link";
 import { useNow, useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/shared/empty-state";
@@ -21,11 +21,11 @@ import { cn } from "@/lib/utils";
 import { searchPath } from "@/modules/lead-searches/constants";
 import { useTRPC } from "@/trpc/client";
 
-import { ACTIVE_DEEP_STATUSES, DEEP_ACTIVE_POLL_MS, type DeepPauseReason } from "../../constants";
+import { ACTIVE_DEEP_STATUSES, DEEP_ACTIVE_POLL_MS } from "../../constants";
 import { useHandBack, useInvalidateFinishedDeep, useSkipStep, useStopDeepSearch, useTakeOver } from "../../hooks/use-deep-search-mutations";
 import { elapsedSeconds } from "../../lib/budget";
 import { journalLine } from "../../lib/journal";
-import type { DeepMetadata } from "../../lib/live-metadata";
+import { controlOf, type DeepMetadata } from "../../lib/live-metadata";
 import type { DeepFinding } from "../../schemas";
 import type { DeepAnalysis, DeepBatch, DeepBudget } from "../../types";
 import { ControlStrip, FoundCard, isLive, JournalCard, MobileControlNote, type QueueEntry, QueueRow, type StripMode } from "../analysis-parts";
@@ -98,8 +98,7 @@ const AnalysisBody = ({ batch, budget, live, selectedId, onSelect }: BodyProps) 
   const entry = entries.find((row) => row.id === selected.id);
 
   const current = live.current?.analysisId === selected.id ? live.current : null;
-  const control = current?.control ?? selected.control;
-  const pauseReason: DeepPauseReason | null = current ? current.pauseReason : selected.pauseReason;
+  const { control, pauseReason } = controlOf(selected, current);
   const startedAt = current?.startedAt ?? selected.startedAt;
   const elapsed = selected.endedAt ? elapsedSeconds(startedAt, selected.endedAt, budget.sessionSeconds) : elapsedSeconds(startedAt, now, budget.sessionSeconds);
 
@@ -199,6 +198,13 @@ const AnalysisView = ({ searchId, batchId }: Props) => {
   const invalidateFinished = useInvalidateFinishedDeep();
   const onComplete = useCallback(() => void invalidateFinished(), [invalidateFinished]);
   const stop = useStopDeepSearch();
+  // the row poll can see the batch end before the run's completion does: the end refreshes the budget and the leads either way
+  const wasActive = useRef(!!batch?.active);
+  const isActive = !!batch?.active;
+  useEffect(() => {
+    if (wasActive.current && !isActive) void invalidateFinished();
+    wasActive.current = isActive;
+  }, [isActive, invalidateFinished]);
   const [ConfirmDialog, confirm] = useConfirm({
     title: t("stopConfirm.title"),
     description: t("stopConfirm.description"),

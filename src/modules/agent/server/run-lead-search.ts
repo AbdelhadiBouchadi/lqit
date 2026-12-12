@@ -15,6 +15,7 @@ import { ACTIVE_STATUSES, SEARCH_ERROR_KEYS, type LeadSourceKey, type SearchErro
 import { buildPlacesQuery } from "@/modules/lead-searches/lib/build-places-query";
 import { aiRequestBudget } from "@/modules/lead-searches/lib/estimate-search";
 import { addEvent, closeProgress, finishStep, initialProgress, startStep, updateStep, wantsDeepSearch } from "@/modules/lead-searches/lib/progress";
+import { DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
 import { pickBest } from "@/modules/deep-search/lib/budget";
 import {
   type FoundLead,
@@ -525,7 +526,8 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
   // the deep search runs in its own task and is followed on its own page; this step only starts it
   async function handOffDeepSearch() {
     progress = startStep(progress, "deep_search", now());
-    await persist();
+    // a search the user canceled matches no row: its deep batch never starts
+    if (!(await persist())) return;
     const skip = (reason: string) => {
       progress = finishStep(progress, "deep_search", now(), { reason }, "skipped");
     };
@@ -537,7 +539,7 @@ export const runLeadSearch = async ({ searchId, userId }: { searchId: string; us
         columns: { id: true, score: true, createdAt: true },
       });
       if (ownLeads.length === 0) return skip("noLeads");
-      const best = pickBest(ownLeads, new Set(), Math.min(2, remaining.count));
+      const best = pickBest(ownLeads, new Set(), Math.min(DEEP_BATCH_MAX, remaining.count));
       if (best.length === 0) return skip(remaining.blockedBy ?? "userCap");
       const started = await deps.deepSearch.start(best.map((lead) => lead.id));
       if ("refused" in started) return skip(started.refused);

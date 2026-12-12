@@ -45,6 +45,8 @@ export const DEEP_CONFIRM_DELAY_MS = 3000;
 
 export const QUOTA_KEYS = { deepSearch: "deep_search", browserSeconds: "browser_seconds" } as const;
 export type QuotaKey = (typeof QUOTA_KEYS)[keyof typeof QUOTA_KEYS];
+// the month's balance lives in its own row, on the month's first day, so every claim of the key locks the same row
+export const monthKey = (key: QuotaKey) => `${key}:month`;
 
 export const DEEP_TASK_ID = "run-deep-search";
 // queued for the ttl, then two sessions of five minutes and the bookkeeping around them
@@ -53,6 +55,12 @@ export const DEEP_MAX_DURATION_S = 900;
 export const DEEP_RUN_DEADLINE_MS = (DEEP_RUN_TTL_S + DEEP_MAX_DURATION_S) * 1000;
 
 export const DEEP_BATCH_MAX = 2;
+// upload, attach, teardown and the result writes happen outside the browser session, around each one
+export const DEEP_SESSION_OVERHEAD_S = 60;
+// every session of a batch, with its overhead, fits in one task run: 390 s
+export const DEEP_SESSION_SECONDS_MAX = Math.floor(DEEP_MAX_DURATION_S / DEEP_BATCH_MAX) - DEEP_SESSION_OVERHEAD_S;
+// a model call must end this long before the session does, for the release and the result writes
+export const DEEP_END_RESERVE_MS = 15_000;
 export const DEEP_STEPS_MAX = 60;
 // run metadata carries the tail of the journal only; the row holds all of it
 export const DEEP_LIVE_JOURNAL_MAX = 40;
@@ -70,6 +78,7 @@ export const DEEP_ERROR_KEYS = {
   failed: "errors.deep.failed",
   browserUnavailable: "errors.deep.browserUnavailable",
   startFailed: "errors.deep.startFailed",
+  notSaved: "errors.deep.notSaved",
   userCap: "errors.deep.userCap",
   globalCap: "errors.deep.globalCap",
   monthCap: "errors.deep.monthCap",

@@ -7,6 +7,7 @@ import {
   ACTIVE_DEEP_STATUSES,
   DEEP_AI_CALLS_MAX,
   DEEP_CONFIRM_DELAY_MS,
+  DEEP_END_RESERVE_MS,
   DEEP_ERROR_KEYS,
   DEEP_LIVE_JOURNAL_MAX,
   DEEP_POLL_MS,
@@ -29,10 +30,14 @@ import type { BrowserDriver, DeepPage, PageLink } from "./browser";
 import { BrowseBudgetError, createBrowseGenerate } from "./browse-generate";
 import type { ConfirmStatus } from "./confirm-status";
 import { findingDisplay, scoreFindings } from "./findings";
-import { isHttpError, LINKS_INSTRUCTION, type PageState, pauseFor, SITE_PAGE_INSTRUCTION, type SitePageRead, sitePageSchema, SOCIAL_PAGE_INSTRUCTION, socialPageSchema } from "./page-check";
+import { isAccessWall, isHttpError, LINKS_INSTRUCTION, type PageState, pauseFor, SITE_PAGE_INSTRUCTION, type SitePageRead, sitePageSchema, SOCIAL_PAGE_INSTRUCTION, socialPageSchema } from "./page-check";
 import { BOOKING_LINK, contactPathsOf, firstLine, firstSocialResult, PHONE_WORDS, usuallyBooks, WHATSAPP_WORDS } from "./page-text";
 import { buildPlan, type PlanStep } from "./plan";
 import type { AnalysisLead, BatchAnalysis, DeepStore, EvidenceToSave } from "./store";
+import { withTimeout } from "./with-timeout";
+
+// teardown never holds the batch: a hung CDP socket or API call is given up on after this
+const TEARDOWN_TIMEOUT_MS = 10_000;
 
 export type DeepQueueItem = { analysisId: string; status: DeepStatus; scoreBefore: number | null; scoreNow: number | null };
 
@@ -137,17 +142,15 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
 
   async function runOne(analysis: BatchAnalysis): Promise<DeepStatus> {
     const id = analysis.id;
-    const claimDay = moroccoDay(analysis.createdAt);
     const item = queue.get(id)!;
     const setItem = (patch: Partial<DeepQueueItem>) => Object.assign(item, patch);
 
-    const giveBack = () => store.releaseQuota(QUOTA_KEYS.deepSearch, claimDay).catch((error) => warn("deep search unit not given back", { id, error: String(error) }));
-    const failEarly = async (errorKey: DeepErrorKey) => {
-      await store.update(id, userId, { status: "failed", errorKey, countsTowardCap: false, endedAt: now() });
-      await giveBack();
-      setItem({ status: "failed" });
+    // the unit goes back only if this write moves the row: a row the user stopped stays counted
+    const failEarly = async (errorKey: DeepErrorKey): Promise<DeepStatus> => {
+      const moved = await store.fail(id, userId, { errorKey, endedAt: now() });
+      setItem({ status: moved ? "failed" : "canceled" });
       await publish();
-      return "failed" as const;
+      return moved ? "failed" : "canceled";
     };
 
     const lead = await store.loadLead(analysis.leadId, userId);
@@ -156,16 +159,17 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
 
     // the month's browser budget is taken before the session opens, and settled to the real seconds after
     const claimed = deps.sessionSeconds;
-    const secondsDay = moroccoDay(now());
-    if (!(await store.claimQuota(QUOTA_KEYS.browserSeconds, { amount: claimed, monthlyCap: deps.browserSecondsCap }))) {
+    const claimAt = now();
+    const secondsDay = moroccoDay(claimAt);
+    if (!(await store.claimQuota(QUOTA_KEYS.browserSeconds, { amount: claimed, monthlyCap: deps.browserSecondsCap }, claimAt))) {
       log("month browser budget reached", { id });
       return failEarly(DEEP_ERROR_KEYS.monthBudget);
     }
 
-    const generate = createGenerate({ chain: deps.chain, maxRequests: DEEP_AI_CALLS_MAX });
+    let deadline = Number.POSITIVE_INFINITY;
+    const generate = createGenerate({ chain: deps.chain, maxRequests: DEEP_AI_CALLS_MAX, deadline: () => deadline, now: () => now().getTime() });
     let sessionId: string | null = null;
     let startedAt: Date | null = null;
-    let deadline = Number.POSITIVE_INFINITY;
     let detach: (() => Promise<void>) | null = null;
     let page: DeepPage | null = null;
     let outcome: DeepStatus = "done";
@@ -191,6 +195,7 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       await publish();
     };
 
+    const timeIsUp = () => now().getTime() >= deadline - DEEP_END_RESERVE_MS || generate.timeUp();
     const checkTime = () => {
       if (now().getTime() >= deadline) throw new StopAnalysis("expired");
       if (isCanceled()) throw new StopAnalysis("canceled");
@@ -215,6 +220,8 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
           journals.set(id, state.steps);
           await publish();
         }
+        // «Prendre la main» during a pause changes the row's reason to «user»; the page reads the run's copy first
+        if (state.pauseReason && state.pauseReason !== current?.pauseReason) await setCurrent({ pauseReason: state.pauseReason });
         if (state.skipRequested) {
           await store.update(id, userId, { skipRequested: false, control: "agent", status: "running", pauseReason: null });
           setItem({ status: "running" });
@@ -229,8 +236,10 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       }
     };
 
-    // between two actions: the user may have taken over, asked to skip, or stopped the batch
-    const checkpoint = async () => {
+    // between two actions: the user may have taken over, asked to skip, or stopped the batch.
+    // true when the user just handed back: the page may have moved, and the caller reads it again.
+    // readsPage false: the caller navigates away or reads nothing, so where the user left the browser doesn't matter
+    const checkpoint = async (readsPage = true): Promise<boolean> => {
       checkTime();
       const state = await store.readControl(id, userId);
       if (!state || !ACTIVE_DEEP_STATUSES.includes(state.status)) throw new StopAnalysis("canceled");
@@ -239,7 +248,12 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
         await store.update(id, userId, { skipRequested: false });
         throw new StepSkipped();
       }
-      if (state.control === "user" && (await waitForUser(null)) === "skip") throw new StepSkipped();
+      if (state.control !== "user") return false;
+      if ((await waitForUser(null)) === "skip") throw new StepSkipped();
+      await journal("handback", "resumeHere");
+      // the user may have left the browser anywhere: an off-list page is never read or sent to a model
+      if (readsPage) await checkAllowed();
+      return true;
     };
 
     const visit = async (url: string, messageKey: string, params: DeepStepParams, fallbackUrl?: string) => {
@@ -247,7 +261,7 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
         await journal("skip", "offList", { host: hostOf(url) });
         return null;
       }
-      await checkpoint();
+      await checkpoint(false);
       await journal("navigate", messageKey, params, url);
       let response: { status: number | null };
       try {
@@ -275,39 +289,53 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       return { url: landed, status: response.status, text, links, loadedAt };
     };
 
-    // the user's take-over may have moved the browser: the page is read again from where it is now
-    const rereadCurrent = async () => {
+    const checkAllowed = async () => {
       const landed = await page!.url();
       if (!allow.allows(landed)) {
         await journal("skip", "redirectOffList", { host: hostOf(landed) });
         throw new StepSkipped();
       }
+      return landed;
+    };
+
+    // the user's take-over may have moved the browser: the page is read again from where it is now
+    const rereadCurrent = async () => {
+      const landed = await checkAllowed();
       texts.set(landed, await page!.text());
       allLinks.push(...(await page!.links()));
       return landed;
     };
 
-    const readPage = async <T extends { state: PageState }>(instruction: string, schema: ZodType<T>): Promise<T> => {
+    // url is the page finally read: after a hand-back the user may have moved the browser
+    const readPage = async <T extends { state: PageState }>(instruction: string, schema: ZodType<T>, visitedUrl: string): Promise<{ read: T; url: string; paused: boolean }> => {
+      let url = visitedUrl;
+      // a hand-back at the checkpoint moved the browser too: the visited page's status no longer describes this one
+      let handedBack = false;
       for (let attempt = 0; attempt < 3; attempt++) {
-        await checkpoint();
+        if (await checkpoint()) {
+          handedBack = true;
+          url = await rereadCurrent();
+        }
         const read = await page!.extract(instruction, schema);
+        // a reading that comes back after the session's end is not used; what was found before stays
+        checkTime();
         const reason = pauseFor(read.state);
-        if (!reason) return read;
+        if (!reason) return { read, url, paused: handedBack || attempt > 0 };
         if ((await waitForUser(reason)) === "skip") {
           await journal("skip", "skipped");
           throw new StepSkipped();
         }
         await journal("handback", "resumeHere");
-        await rereadCurrent();
+        url = await rereadCurrent();
       }
       throw new StepSkipped();
     };
 
-    const addFinding = async (key: VerifiedFindingKey, pageUrl: string, quote: string | null, highlight: string | null = null) => {
+    const addFinding = async (key: VerifiedFindingKey, pageUrl: string, quote: string | null, status: number | null = null) => {
       if (findingKeys.includes(key)) return;
       const text = texts.get(pageUrl) ?? "";
-      // the model's quote only if it is really on the page; else a line cut from the page itself
-      const excerpt = quote && quoteAppearsIn(quote, text) ? quote : text ? firstLine(text) : null;
+      // the model's quote only if it is really on the page; else a line cut from the page; else the status itself
+      const excerpt = quote && quoteAppearsIn(quote, text) ? quote : text.trim() ? firstLine(text) : status ? `HTTP ${status}` : null;
       if (!excerpt) return;
       findingKeys.push(key);
       let screenshot: Buffer | null = null;
@@ -316,7 +344,7 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
         const shot = await page!.screenshot().catch(() => null);
         screenshot = shot && shot.byteLength <= SCREENSHOT_MAX_BYTES ? shot : null;
       }
-      evidence.push({ key, url: pageUrl, excerpt, highlight, screenshot });
+      evidence.push({ key, url: pageUrl, excerpt, highlight: null, screenshot });
       const scored = scoreFindings(lead.signals, findingKeys.map((found) => ({ key: found })), lead.wantedSignals);
       const display = findingDisplay(key, scored, before);
       findings.push({ analysisId: id, key, ...display });
@@ -341,8 +369,14 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       const wait = DEEP_CONFIRM_DELAY_MS - (now().getTime() - visited.loadedAt);
       if (wait > 0) await sleep(wait);
       const confirmed = await deps.confirmStatus(visited.url).catch(() => "unchecked" as const);
-      if (confirmed === "error") return addFinding(key, visited.url, null);
+      if (confirmed === "error") return addFinding(key, visited.url, null, visited.status);
       await journal("check", confirmed === "ok" ? "errorPassed" : "errorUnchecked", { page: pageLabel, status: visited.status }, visited.url);
+    };
+
+    // a 401, 403, 407 or 429 whose page read fine without a pause: the status is noted, never a finding
+    const wallPassed = async (visited: Visited, url: string, pageLabel: string) => {
+      if (!isAccessWall(visited.status)) return;
+      await journal("check", "errorUnchecked", { page: pageLabel, status: visited.status }, url);
     };
 
     const runStep = async (step: PlanStep) => {
@@ -351,19 +385,24 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
           const visited = await visit(step.url, "openSite", { host: hostOf(step.url) }, step.fallbackUrl);
           if (!visited) return;
           // HTTPS is the quick search's to judge; a home page it saw up counts as broken only if both checks fail now
-          if (isHttpError(visited.status)) return confirmBroken(visited, "link_broken", hostOf(visited.url));
-          const read = await readPage(SITE_PAGE_INSTRUCTION, sitePageSchema);
-          if (!(await siteProblem(read, visited.url))) await journal("check", "siteRead", { problem: "none" });
+          if (isHttpError(visited.status) && !isAccessWall(visited.status)) return confirmBroken(visited, "link_broken", hostOf(visited.url));
+          const { read, url, paused } = await readPage(SITE_PAGE_INSTRUCTION, sitePageSchema, visited.url);
+          if (!paused) await wallPassed(visited, url, hostOf(url));
+          if (!(await siteProblem(read, url))) await journal("check", "siteRead", { problem: "none" });
           return;
         }
         case "follow_links": {
           if (texts.size === 0) return;
           await checkpoint();
+          // a step skipped on an off-list page leaves the browser there: its links are never read
+          if (!allow.allows(await page!.url())) return;
           const candidates = (await page!.observe(LINKS_INSTRUCTION)).slice(0, DEEP_SITE_LINKS_MAX * 2);
           // every href is read on the home page before leaving it; the model only pointed at elements
           const targets: { href: string; label: string }[] = [];
           for (const candidate of candidates) {
-            const href = await page!.hrefOf(candidate.selector).catch(() => null);
+            const { href, reached } = await page!.hrefOf(candidate.selector).catch(() => ({ href: null, reached: true }));
+            // inside a frame or shadow root we may not enter: said in the journal, never dropped silently
+            if (!reached) await journal("check", "linkUnreadable", { page: candidate.description.slice(0, 60) });
             if (!href || href.startsWith("tel:") || href.startsWith("mailto:") || targets.some((target) => target.href === href) || texts.has(href)) continue;
             targets.push({ href, label: candidate.description.slice(0, 60) });
             if (targets.length >= DEEP_SITE_LINKS_MAX) break;
@@ -372,12 +411,13 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
             try {
               const visited = await visit(target.href, "openLink", { label: target.label, path: pathOf(target.href) });
               if (!visited) continue;
-              if (isHttpError(visited.status)) {
+              if (isHttpError(visited.status) && !isAccessWall(visited.status)) {
                 await confirmBroken(visited, brokenKey(target.href, target.label), pathOf(visited.url));
                 continue;
               }
-              const read = await readPage(SITE_PAGE_INSTRUCTION, sitePageSchema);
-              await siteProblem(read, visited.url);
+              const { read, url, paused } = await readPage(SITE_PAGE_INSTRUCTION, sitePageSchema, visited.url);
+              if (!paused) await wallPassed(visited, url, pathOf(url));
+              await siteProblem(read, url);
             } catch (error) {
               if (!(error instanceof StepSkipped)) throw error;
             }
@@ -385,7 +425,7 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
           return;
         }
         case "contact_paths": {
-          await checkpoint();
+          await checkpoint(false);
           if (texts.size === 0) {
             await journal("check", "contactListing", { phones: lead.phones.length, socials: lead.socialLinks.length });
             return;
@@ -431,12 +471,12 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       const target = allow.socialUrl!;
       const visited = await visit(target, "openSocial", { network: hostOf(target).split(".")[0] ?? "" });
       if (!visited) return;
-      const read = await readPage(SOCIAL_PAGE_INSTRUCTION, socialPageSchema);
+      const { read, url: readUrl } = await readPage(SOCIAL_PAGE_INSTRUCTION, socialPageSchema, visited.url);
       // the take-over may have moved the page: the date is checked against what is shown now
-      const shown = texts.get(await page!.url().catch(() => visited.url)) ?? visited.text;
+      const shown = texts.get(readUrl) ?? visited.text;
       const lastPost = read.lastPostDate && quoteAppearsIn(read.lastPostDate, shown) ? read.lastPostDate.slice(0, 40) : null;
-      await note("socialRead", { activity: read.activity, followers: read.followers, lastPost }, visited.url);
-      if (!lead.domain && !read.showsWebsite) await note("socialNoWebsite", {}, visited.url);
+      await note("socialRead", { activity: read.activity, followers: read.followers, lastPost }, readUrl);
+      if (!lead.domain && !read.showsWebsite) await note("socialNoWebsite", {}, readUrl);
     };
 
     try {
@@ -468,11 +508,12 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
         } catch (error) {
           if (error instanceof StopAnalysis) throw error;
           if (error instanceof StepSkipped) continue;
-          if (isAiStop(error)) {
+          // time first: a model call refused because the session ends is «expired», not the AI budget
+          if (timeIsUp()) throw new StopAnalysis("expired");
+          if (isAiStop(error) || generate.exhausted()) {
             await journal("error", "aiBudget");
             break;
           }
-          if (now().getTime() >= deadline - 5000) throw new StopAnalysis("expired");
           if (isCanceled()) throw new StopAnalysis("canceled");
           warn("deep search step failed", { id, step: step.action, error: String(error) });
           await journal("error", "stepError", { step: step.phase });
@@ -482,17 +523,17 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       if (error instanceof StopAnalysis) {
         outcome = error.outcome;
         errorKey = error.errorKey;
-      } else if (isCanceled()) outcome = "canceled";
-      else if (now().getTime() >= deadline - 5000) outcome = "expired";
+      } else if (timeIsUp()) outcome = "expired";
+      else if (isCanceled()) outcome = "canceled";
       else {
         warn("deep search failed", { id, error: String(error) });
         outcome = "failed";
         errorKey = DEEP_ERROR_KEYS.failed;
       }
     } finally {
-      // always: the browser is released and its seconds counted, whatever happened above
-      if (detach) await detach().catch(() => undefined);
-      if (sessionId) await driver.release(sessionId).catch((error) => warn("session release failed", { id, error: String(error) }));
+      // always: the browser is released and its seconds counted, whatever happened above; a hung detach doesn't block the release
+      if (detach) await withTimeout(detach(), TEARDOWN_TIMEOUT_MS).catch((error) => warn("stagehand not detached", { id, error: String(error) }));
+      if (sessionId) await withTimeout(driver.release(sessionId), TEARDOWN_TIMEOUT_MS).catch((error) => warn("session release failed", { id, error: String(error) }));
     }
 
     const elapsed = startedAt ? Math.round((now().getTime() - startedAt.getTime()) / 1000) : 0;
@@ -501,8 +542,6 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
     if (browserSeconds < claimed) await store.releaseQuota(QUOTA_KEYS.browserSeconds, secondsDay, claimed - browserSeconds).catch(() => undefined);
     else if (browserSeconds > claimed) await store.addQuota(QUOTA_KEYS.browserSeconds, secondsDay, browserSeconds - claimed).catch(() => undefined);
 
-    const technical = outcome === "failed";
-    if (technical) await giveBack();
     if (outcome === "expired") await journal("error", "expired").catch(() => undefined);
 
     // what was found stays, even when the session ran out or the user stopped
@@ -512,9 +551,16 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
         const scored = scoreFindings(lead.signals, findingKeys.map((key) => ({ key })), lead.wantedSignals);
         ({ scoreAfter } = await store.saveResult({ userId, analysisId: id, lead, scored, findingKeys, evidence }));
       } catch (error) {
+        // the save is all or nothing: the journal's findings never reached the lead, so the analysis is given back
         warn("deep search findings not saved", { id, error: String(error) });
+        await journal("error", "notSaved").catch(() => undefined);
+        if (outcome === "done" || outcome === "expired") {
+          outcome = "failed";
+          errorKey = DEEP_ERROR_KEYS.notSaved;
+        }
       }
     }
+    const technical = outcome === "failed";
     if (outcome === "done") await journal("check", "summary", { before: lead.score, after: scoreAfter }).catch(() => undefined);
 
     const final = {
@@ -526,7 +572,8 @@ export const runDeepSearch = async ({ batchId, userId }: { batchId: string; user
       control: "agent" as const,
       pauseReason: null,
     };
-    const written = await store.update(id, userId, { ...final, status: outcome, errorKey, countsTowardCap: !technical });
+    // a technical failure gives its unit back in the same write that marks it failed, and only if that write moves the row
+    const written = technical ? await store.fail(id, userId, { ...final, errorKey }) : await store.update(id, userId, { ...final, status: outcome, errorKey, countsTowardCap: true });
     // a batch the user stopped is already «canceled»: only its usage is written
     if (!written) await store.recordUsage(id, userId, final);
     setItem({ status: written ? outcome : "canceled", scoreNow: scoreAfter });

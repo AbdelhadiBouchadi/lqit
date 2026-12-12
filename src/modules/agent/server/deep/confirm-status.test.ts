@@ -12,6 +12,12 @@ describe("confirmStatus", () => {
     expect(confirmedStatusOf({ ok: false, reason: "tooLarge" })).toBe("ok");
   });
 
+  it("reads an access wall as unchecked, never as a broken page", () => {
+    for (const status of [401, 403, 407, 429]) expect(confirmedStatusOf({ ok: false, reason: "httpError", status })).toBe("unchecked");
+    expect(confirmedStatusOf({ ok: false, reason: "httpError", status: 404 })).toBe("error");
+    expect(confirmedStatusOf({ ok: false, reason: "httpError", status: 503 })).toBe("error");
+  });
+
   it("calls anything it couldn't check unchecked, never an error", () => {
     for (const reason of ["timeout", "unreachable", "blocked", "robotsBlocked"] as const) {
       expect(confirmedStatusOf({ ok: false, reason })).toBe("unchecked");

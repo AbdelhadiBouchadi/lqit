@@ -15,6 +15,8 @@ export interface GenerateStructuredInput<TSchema extends z.ZodType> {
   timeoutMs?: number;
   // what the calling task has left for every model together; the last fallback must still get a turn
   budgetMs?: number;
+  // called right before a model is really asked, so a caller can count attempts that ran, not the chain's length
+  onAttempt?: (entry: ModelEntry) => void;
 }
 
 export interface GenerateStructuredResult<T> {
@@ -49,6 +51,7 @@ interface ChainInput<T> {
   maxOutputTokens?: number;
   timeoutMs?: number;
   budgetMs?: number;
+  onAttempt?: (entry: ModelEntry) => void;
 }
 
 // one call per model, no sdk retries: a 429 retried three times would burn three requests of a free daily quota
@@ -60,13 +63,19 @@ const runChain = async <T>({
   maxOutputTokens = 2000,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   budgetMs,
+  onAttempt,
 }: ChainInput<T>): Promise<GenerateStructuredResult<T>> => {
   const failures: FailedAttempt[] = [];
   const startedAt = Date.now();
   let lastError: unknown;
+  let outOfTime = false;
   for (const entry of chain) {
     const attemptMs = attemptTimeoutMs({ timeoutMs, budgetMs, elapsedMs: Date.now() - startedAt });
-    if (attemptMs === null) break;
+    if (attemptMs === null) {
+      outOfTime = true;
+      break;
+    }
+    onAttempt?.(entry);
     try {
       const result = await generateText({
         model: entry.create(),
@@ -93,7 +102,7 @@ const runChain = async <T>({
       lastError = error;
     }
   }
-  throw new AiQuotaError(failures, { cause: lastError });
+  throw new AiQuotaError(failures, { cause: lastError, reason: outOfTime ? "time" : "failed" });
 };
 
 export const generateStructured = <TSchema extends z.ZodType>(input: GenerateStructuredInput<TSchema>) =>

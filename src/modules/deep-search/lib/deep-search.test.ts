@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { DEEP_ERROR_KEYS } from "../constants";
-import { budgetBlock, type DeepBudgetCounts, elapsedSeconds, formatClock, pickBest, remainingAnalyses } from "./budget";
+import { APP_TIME_ZONE } from "@/constants";
+
+import { DEEP_BATCH_MAX, DEEP_ERROR_KEYS, DEEP_SESSION_SECONDS_MAX } from "../constants";
+import { budgetBlock, type DeepBudgetCounts, elapsedSeconds, formatClock, nextMonthOf, pickBest, remainingAnalyses } from "./budget";
 import { journalLine } from "./journal";
-import { readDeepMetadata } from "./live-metadata";
+import { controlOf, readDeepMetadata } from "./live-metadata";
 
 const BUDGET: DeepBudgetCounts = {
   userToday: 0,
@@ -62,6 +66,26 @@ describe("pickBest", () => {
     expect(pickBest(leads, new Set(["b"]), 1).map((lead) => lead.id)).toEqual(["d"]);
     expect(pickBest(leads, new Set(), 0)).toEqual([]);
   });
+
+  it("never returns more than one batch, whatever count it is given", () => {
+    expect(pickBest(leads, new Set(), 5)).toHaveLength(DEEP_BATCH_MAX);
+  });
+});
+
+describe("reset month", () => {
+  it("counts the month in Morocco's time zone, not UTC", () => {
+    const month = (iso: string) => nextMonthOf(new Date(iso), APP_TIME_ZONE).getUTCMonth() + 1;
+    // 23:30 UTC on 30 April is already 1 May in Morocco (UTC+1)
+    expect(month("2026-04-30T23:30:00Z")).toBe(6);
+    expect(month("2026-04-30T22:30:00Z")).toBe(5);
+  });
+});
+
+describe("session length", () => {
+  it("fits the batch's sessions and their overhead in one task run, and env.ts says the same max", () => {
+    expect(DEEP_SESSION_SECONDS_MAX).toBe(390);
+    expect(readFileSync(new URL("../../../env.ts", import.meta.url), "utf8")).toContain(`DEEP_SESSION_SECONDS: z.coerce.number().int().min(60).max(${DEEP_SESSION_SECONDS_MAX})`);
+  });
 });
 
 describe("timer", () => {
@@ -109,5 +133,16 @@ describe("readDeepMetadata", () => {
     });
     expect(readDeepMetadata({ findings: [{ key: "not_a_finding" }] })).toEqual({});
     expect(readDeepMetadata(undefined)).toEqual({});
+  });
+});
+
+describe("controlOf", () => {
+  it("shows the take-over as soon as the row has it, whatever pause the run still reports", () => {
+    expect(controlOf({ control: "user", pauseReason: "user" }, { control: "user", pauseReason: "bot_check" })).toEqual({ control: "user", pauseReason: "user" });
+  });
+
+  it("follows the run otherwise, and the row when the run has said nothing", () => {
+    expect(controlOf({ control: "agent", pauseReason: null }, { control: "user", pauseReason: "cookie_wall" })).toEqual({ control: "user", pauseReason: "cookie_wall" });
+    expect(controlOf({ control: "user", pauseReason: "sign_in" }, null)).toEqual({ control: "user", pauseReason: "sign_in" });
   });
 });

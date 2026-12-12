@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { APP_TIME_ZONE } from "@/constants";
 
 import { DEEP_ERROR_KEYS, type DeepErrorKey } from "../constants";
+import { nextMonthOf } from "../lib/budget";
 
 interface Props {
   blockedBy: DeepErrorKey;
@@ -29,8 +30,7 @@ export const DeepBudgetAlert = ({ blockedBy, budget, suffix }: Props) => {
   const now = useNow();
   const key = KEYS[blockedBy as keyof typeof KEYS];
   if (!key) return null;
-  const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 15));
-  const month = format.dateTime(nextMonth, { month: "long", timeZone: APP_TIME_ZONE });
+  const month = format.dateTime(nextMonthOf(now, APP_TIME_ZONE), { month: "long", timeZone: APP_TIME_ZONE });
   const cap = key === "globalCap" ? budget.globalCap : key === "monthCap" ? budget.monthCap : budget.userCap;
   return (
     <Alert variant="warning">

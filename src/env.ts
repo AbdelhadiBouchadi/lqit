@@ -40,7 +40,8 @@ export const env = createEnv({
     DEEP_MONTHLY_CAP: z.coerce.number().int().min(0).default(20),
     // 50 of the free plan's 60 browser minutes a month; the rest covers sessions that run to their timeout
     BROWSER_SECONDS_MONTHLY_CAP: z.coerce.number().int().min(0).default(3000),
-    DEEP_SESSION_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    // DEEP_SESSION_SECONDS_MAX, written out: next.config.ts loads this file before the app's path aliases exist
+    DEEP_SESSION_SECONDS: z.coerce.number().int().min(60).max(390).default(300),
   },
   client: {
     /** http://localhost:3000 locally, the *.vercel.app URL in production. */

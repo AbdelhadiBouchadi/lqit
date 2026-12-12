@@ -3,7 +3,7 @@ import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/database";
 import { scoreFindings } from "@/modules/agent/server/deep/findings";
 import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
-import { type DeepFindingKey, findingSignal, QUOTA_KEYS } from "@/modules/deep-search/constants";
+import { type DeepFindingKey, findingSignal, monthKey, QUOTA_KEYS } from "@/modules/deep-search/constants";
 import type { DeepStep } from "@/modules/deep-search/schemas";
 import type { NeedSignalKey } from "@/modules/icps/constants";
 
@@ -42,13 +42,6 @@ const PLANS: { findings: SeedFinding[]; steps: (host: string) => SeedStep[] }[] 
         highlight: "Page introuvable",
         screenshot: true,
       },
-      {
-        key: "no_booking",
-        path: "/contact",
-        excerpt: "Pour réserver, appelez-nous au restaurant. Ouvert tous les jours de 12 h à 23 h.",
-        highlight: "appelez-nous",
-        screenshot: false,
-      },
     ],
     steps: (host) => [
       step(2, "navigate", "openSite", { host }),
@@ -58,21 +51,14 @@ const PLANS: { findings: SeedFinding[]; steps: (host: string) => SeedStep[] }[] 
       step(32, "finding", "booking_broken", { points: 0, counted: false }),
       step(47, "navigate", "openLink", { label: "Contact" }),
       step(55, "check", "contactPaths", { phone: true, whatsapp: false, email: false }),
-      step(56, "finding", "no_booking", { points: 0, counted: false }),
+      // what the model reads stays a note to check, as a real run writes it
+      step(56, "check", "noBookingSeen", { count: 2, toVerify: true }),
       step(71, "navigate", "searchSocial", { query: host }),
       step(84, "check", "socialNotFound"),
     ],
   },
   {
-    findings: [
-      {
-        key: "whatsapp_only",
-        path: "/",
-        excerpt: "Commandes et réservations uniquement sur WhatsApp : 06 61 00 00 00",
-        highlight: "uniquement sur WhatsApp",
-        screenshot: true,
-      },
-    ],
+    findings: [],
     steps: (host) => [
       step(3, "navigate", "openSite", { host }),
       step(14, "check", "siteRead", { problem: "none" }),
@@ -80,7 +66,7 @@ const PLANS: { findings: SeedFinding[]; steps: (host: string) => SeedStep[] }[] 
       step(40, "takeover", "takeover"),
       step(58, "handback", "handback"),
       step(66, "check", "contactPaths", { phone: false, whatsapp: true, email: false }),
-      step(67, "finding", "whatsapp_only", { points: 0, counted: false }),
+      step(67, "check", "whatsappOnly", { toVerify: true }),
       step(80, "navigate", "openSocial", { network: "Instagram" }),
       step(93, "check", "socialRead", { activity: "active" }),
     ],
@@ -116,7 +102,7 @@ export const seedDeepSearch = async (userId: string) => {
       plan.findings,
       wanted,
     );
-    const scoreAfter = lead.fitScore + scored.needAfter;
+    const scoreAfter = plan.findings.length > 0 ? lead.fitScore + scored.needAfter : lead.score;
     const begin = new Date(startedAt.getTime() + position * 6 * 60_000);
     const seconds = position === 0 ? 96 : 104;
     const steps: DeepStep[] = [
@@ -147,6 +133,9 @@ export const seedDeepSearch = async (userId: string) => {
       endedAt: new Date(begin.getTime() + seconds * 1000),
       createdAt: startedAt,
     });
+
+    // a plan without findings leaves the lead as it was: no signal, no evidence, no new score
+    if (plan.findings.length === 0) continue;
 
     const added = scored.added.length
       ? await db
@@ -241,5 +230,13 @@ export const seedDeepSearch = async (userId: string) => {
           { day: today, key: QUOTA_KEYS.deepSearch, count: 2 },
           { day: today, key: QUOTA_KEYS.browserSeconds, count: 200 },
         ];
-  await db.insert(quotaUsage).values(rows).onConflictDoNothing();
+  // the month rows hold the month's balance, as every claim writes it: «8 sur 20» reads from here
+  const monthRows = [
+    { day: monthStart, key: monthKey(QUOTA_KEYS.deepSearch), count: 8 },
+    { day: monthStart, key: monthKey(QUOTA_KEYS.browserSeconds), count: 1140 },
+  ];
+  await db
+    .insert(quotaUsage)
+    .values([...rows, ...monthRows])
+    .onConflictDoNothing();
 };
