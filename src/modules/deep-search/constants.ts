@@ -103,3 +103,14 @@ export const analysisPath = (searchId: string, batchId?: string) =>
   `/recherches/${encodeURIComponent(searchId)}/analyse${batchId ? `?lot=${encodeURIComponent(batchId)}` : ""}` as Route;
 // «Voir les leads analysés»: the search's leads, best first
 export const analysedLeadsPath = (searchId: string) => `/leads?recherche=${encodeURIComponent(searchId)}&tri=score` as Route;
+
+// the demo's recorded analysis: one batch, replayed from a video stored with the app, never a live browser
+export const DEMO_REPLAY_BATCH_ID = "demo-deep-batch-replay";
+export const DEMO_REPLAY_VIDEO = "/demo/replay.mp4";
+export const DEMO_REPLAY_POSTER = "/demo/replay-poster.jpg";
+export const REPLAY_CHAPTERS = ["site", "contact", "social", "summary"] as const;
+export type ReplayChapter = (typeof REPLAY_CHAPTERS)[number];
+export const REPLAY_RATES = [1, 2] as const;
+export type ReplayRate = (typeof REPLAY_RATES)[number];
+// the recording's limits: a free deep search lasts five minutes at most
+export const REPLAY_MAX_SECONDS = 390;

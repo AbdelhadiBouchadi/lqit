@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 import { useSignOut } from "@/modules/auth/hooks/use-sign-out";
@@ -10,7 +12,8 @@ import { NavUser } from "./nav-user";
  * A same-sized placeholder holds the row while the session loads, so the footer doesn't jump. No session (expired
  * mid-visit): nothing, the next navigation goes to /connexion.
  */
-export const SessionNavUser = () => {
+export const SessionNavUser = ({ isDemo = false }: { isDemo?: boolean }) => {
+  const t = useTranslations("demo.user");
   const { data, isPending } = authClient.useSession();
   const { signOut, isSigningOut } = useSignOut();
 
@@ -30,7 +33,8 @@ export const SessionNavUser = () => {
 
   return (
     <NavUser
-      user={{ name: data.user.name, email: data.user.email }}
+      user={{ name: isDemo ? t("name") : data.user.name, email: data.user.email }}
+      initials={isDemo ? t("initials") : undefined}
       onSignOut={signOut}
       isSigningOut={isSigningOut}
     />

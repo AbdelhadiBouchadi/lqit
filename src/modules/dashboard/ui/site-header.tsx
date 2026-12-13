@@ -11,7 +11,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 interface Props {
   /** The `@breadcrumb` slot. */
   breadcrumb: ReactNode;
-  /** Full-width banner under the bar (the demo banner). Nothing yet. */
+  /** Full-width banner under the bar: the demo banner. */
   children?: ReactNode;
 }
 

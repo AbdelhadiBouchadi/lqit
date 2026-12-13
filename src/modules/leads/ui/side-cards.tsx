@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { DemoDataAttribution } from "@/components/shared/demo-data-attribution";
 import { OsmAttribution } from "@/components/shared/osm-attribution";
 import { OvertureAttribution } from "@/components/shared/overture-attribution";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,8 @@ export const ContactsCard = ({ lead }: { lead: LeadGetOne }) => {
   const emails = contactsOf("email", lead.emails);
   const empty = !lead.website && phones.length === 0 && emails.length === 0 && lead.socialLinks.length === 0 && !lead.address;
   const stale = lead.sourceUpdatedAt && now.getTime() - new Date(lead.sourceUpdatedAt).getTime() > STALE_LISTING_MS;
+  // an invented business gets text, never a link or a number to dial: someone real may own it
+  const fictitious = lead.fictitious;
 
   return (
     <Card>
@@ -51,11 +54,11 @@ export const ContactsCard = ({ lead }: { lead: LeadGetOne }) => {
           <ul className="grid gap-3 text-sm">
             {lead.website ? (
               <Row icon={<GlobeIcon aria-hidden className={iconClass} />}>
-                <ExternalLink href={lead.website}>{lead.domain ?? lead.website}</ExternalLink>
+                <ExternalLink href={fictitious ? null : lead.website}>{lead.domain ?? lead.website}</ExternalLink>
               </Row>
             ) : null}
             {phones.map((phone) => {
-              const href = telHref(phone.value);
+              const href = fictitious ? null : telHref(phone.value);
               return (
                 <Row key={phone.value} icon={<PhoneIcon aria-hidden className={iconClass} />}>
                   {href ? (
@@ -70,7 +73,7 @@ export const ContactsCard = ({ lead }: { lead: LeadGetOne }) => {
               );
             })}
             {emails.map((email) => {
-              const href = mailtoHref(email.value);
+              const href = fictitious ? null : mailtoHref(email.value);
               return (
                 <Row key={email.value} icon={<MailIcon aria-hidden className={iconClass} />}>
                   {href ? (
@@ -86,7 +89,14 @@ export const ContactsCard = ({ lead }: { lead: LeadGetOne }) => {
             })}
             {lead.socialLinks.map((link) => (
               <Row key={link.url} icon={<Share2Icon aria-hidden className={iconClass} />}>
-                <ExternalLink href={link.url}>{t(`socialKinds.${link.kind}`)}</ExternalLink>
+                {fictitious ? (
+                  <>
+                    <span>{t(`socialKinds.${link.kind}`)}</span>
+                    <span className="truncate text-xs text-muted-foreground">{link.url.replace(/^https?:\/\/(www\.)?/, "")}</span>
+                  </>
+                ) : (
+                  <ExternalLink href={link.url}>{t(`socialKinds.${link.kind}`)}</ExternalLink>
+                )}
               </Row>
             ))}
             {lead.address ? (
@@ -98,7 +108,7 @@ export const ContactsCard = ({ lead }: { lead: LeadGetOne }) => {
         )}
       </CardContent>
       <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        {lead.source === "osm" ? <OsmAttribution className="text-xs" /> : <OvertureAttribution />}
+        {fictitious ? <DemoDataAttribution /> : lead.source === "osm" ? <OsmAttribution className="text-xs" /> : <OvertureAttribution />}
         {stale && lead.sourceUpdatedAt ? (
           <span className="text-xs text-muted-foreground">{t("updatedIn", { year: new Date(lead.sourceUpdatedAt).getFullYear() })}</span>
         ) : null}
@@ -116,6 +126,7 @@ const Line = ({ label, children }: { label: string; children: ReactNode }) => (
 
 export const OriginCard = ({ lead }: { lead: LeadGetOne }) => {
   const t = useTranslations("leads");
+  const tDemo = useTranslations("demo");
   const format = useFormatter();
   const map = mapHref(lead);
 
@@ -125,9 +136,12 @@ export const OriginCard = ({ lead }: { lead: LeadGetOne }) => {
         <CardTitle>{t("origin.title")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <dl className="grid gap-2.5">
+        {/* minmax(0, 1fr): a long search name truncates instead of widening the card */}
+        <dl className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
           <Line label={t("origin.place")}>
-            {map ? (
+            {lead.fictitious ? (
+              <span className="text-muted-foreground">{t("origin.fictitious")}</span>
+            ) : map ? (
               <ExternalLink href={map} icon>
                 {t("origin.map")}
               </ExternalLink>
@@ -135,7 +149,7 @@ export const OriginCard = ({ lead }: { lead: LeadGetOne }) => {
               <span className="text-muted-foreground">{t("origin.noMap")}</span>
             )}
           </Line>
-          <Line label={t("origin.source")}>{t(`source.${lead.source}`)}</Line>
+          <Line label={t("origin.source")}>{lead.fictitious ? tDemo("data") : t(`source.${lead.source}`)}</Line>
           <Line label={t("origin.search")}>
             {lead.search ? (
               <Link href={searchPath(lead.search.id)} className="text-primary underline-offset-3 hover:underline">

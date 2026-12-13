@@ -73,8 +73,8 @@ export const AppSidebar = (props: Props) => {
 
       {/* The account row is always there: every (dashboard) page requires a session. */}
       <SidebarFooter className="gap-2 group-data-[collapsible=icon]:px-0">
-        {summary ? <NavQuota searches={summary.usageToday} deep={summary.deepUsage} /> : null}
-        <SessionNavUser />
+        {summary ? <NavQuota searches={summary.usageToday} deep={summary.deepUsage} isDemo={summary.isDemo} /> : null}
+        <SessionNavUser isDemo={summary?.isDemo ?? false} />
       </SidebarFooter>
 
       <SidebarRail aria-label={t("common.a11y.toggleSidebar")} title={t("common.a11y.toggleSidebar")} />

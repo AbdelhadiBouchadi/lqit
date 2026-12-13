@@ -23,15 +23,18 @@ import { useTRPC } from "@/trpc/client";
 
 import { ACTIVE_DEEP_STATUSES, DEEP_ACTIVE_POLL_MS } from "../../constants";
 import { useHandBack, useInvalidateFinishedDeep, useSkipStep, useStopDeepSearch, useTakeOver } from "../../hooks/use-deep-search-mutations";
+import { useReplayClock } from "../../hooks/use-replay-clock";
 import { elapsedSeconds } from "../../lib/budget";
 import { journalLine } from "../../lib/journal";
 import { controlOf, type DeepMetadata } from "../../lib/live-metadata";
+import { findingsAt, scoreAt, stepIndexAt } from "../../lib/replay";
 import type { DeepFinding } from "../../schemas";
 import type { DeepAnalysis, DeepBatch, DeepBudget } from "../../types";
 import { ControlStrip, FoundCard, isLive, JournalCard, MobileControlNote, type QueueEntry, QueueRow, type StripMode } from "../analysis-parts";
 import { DeepSearchProgress } from "../deep-search-progress";
 import { DoneSummary } from "../done-summary";
 import { LiveViewFrame } from "../live-view-frame";
+import { ReplayPlayer } from "../replay-player";
 import { SessionEnded } from "../session-ended";
 
 interface Props {
@@ -168,6 +171,61 @@ const AnalysisBody = ({ batch, budget, live, selectedId, onSelect }: BodyProps) 
   );
 };
 
+type Replay = NonNullable<DeepBatch["replay"]>;
+
+// the demo's recorded batch: the first analysis plays back from the video, the second waits its turn as it did live
+const ReplayBody = ({ batch, budget, replay }: { batch: DeepBatch; budget: DeepBudget; replay: Replay }) => {
+  const t = useTranslations("demo.replay");
+  const clock = useReplayClock(replay.durationSeconds);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const analyses = batch.analyses.toSorted((a, b) => a.position - b.position);
+  const recorded = analyses[0];
+  if (!recorded) return null;
+
+  const done = clock.ended;
+  const before = recorded.scoreBefore ?? recorded.leadScore;
+  const after = recorded.scoreAfter ?? before;
+  const entries: QueueEntry[] = analyses.map((row) => {
+    const isRecorded = row.id === recorded.id;
+    return {
+      id: row.id,
+      position: row.position,
+      companyName: row.companyName,
+      status: done ? row.status : isRecorded ? "running" : "queued",
+      scoreBefore: isRecorded ? before : (row.scoreBefore ?? row.leadScore),
+      scoreNow: isRecorded ? (done ? after : scoreAt(row.steps, clock.time, before, after)) : (row.scoreAfter ?? row.leadScore),
+    };
+  });
+  // the other rows open once the recording has played to its end, as they would have live
+  const selected = (done ? analyses.find((row) => row.id === selectedId) : null) ?? recorded;
+  const onRecorded = selected.id === recorded.id;
+  const entry = entries.find((row) => row.id === selected.id);
+
+  return (
+    <div className="grid gap-5">
+      <QueueRow entries={entries} selectedId={selected.id} onSelect={done ? setSelectedId : undefined} />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <ReplayPlayer clock={clock} replay={replay} />
+        <div className="grid gap-5">
+          <JournalCard
+            steps={selected.steps}
+            companyName={selected.companyName}
+            running={false}
+            replay={onRecorded ? { currentIndex: stepIndexAt(selected.steps, clock.time), hint: t("seekHint"), onSeek: clock.seek } : undefined}
+          />
+          <FoundCard
+            findings={onRecorded ? findingsAt(recorded.id, recorded.steps, clock.time) : storedFindings(selected)}
+            scoreBefore={entry?.scoreBefore ?? null}
+            scoreNow={entry?.scoreNow ?? null}
+          />
+        </div>
+      </div>
+      {/* under the player, not above it: the page must not jump when the recording ends */}
+      {done ? <DoneSummary searchId={batch.searchId} analyses={analyses} budget={budget} /> : null}
+    </div>
+  );
+};
+
 export const AnalysisNotFound = ({ searchId }: { searchId: string }) => {
   const t = useTranslations("deepSearch");
   return (
@@ -186,6 +244,7 @@ export const AnalysisNotFound = ({ searchId }: { searchId: string }) => {
 
 const AnalysisView = ({ searchId, batchId }: Props) => {
   const t = useTranslations("deepSearch");
+  const tDemo = useTranslations("demo.replay");
   const trpc = useTRPC();
   const toMessage = useErrorMessage();
   const { data: batch } = useBatch({ searchId, batchId });
@@ -219,14 +278,17 @@ const AnalysisView = ({ searchId, batchId }: Props) => {
     if (!(await confirm())) return;
     stop.mutate({ batchId: batch.batchId }, { onSuccess: () => toast.success(t("stopped")), onError: (error) => toast.error(toMessage(error)) });
   };
-  const liveBadge = batch.active ? (
+  const liveBadge = batch.replay ? (
+    <Badge variant="run-queued">{tDemo("badge")}</Badge>
+  ) : batch.active ? (
     <Badge variant="run-running">
       <LoaderCircleIcon aria-hidden className="motion-safe:animate-spin" />
       {t("live")}
     </Badge>
   ) : null;
   const minutes = Math.round(budget.sessionSeconds / 60);
-  const body = (metadata: DeepMetadata) => <AnalysisBody batch={batch} budget={budget} live={metadata} selectedId={selectedId} onSelect={setSelectedId} />;
+  const body = (metadata: DeepMetadata) =>
+    batch.replay ? <ReplayBody batch={batch} budget={budget} replay={batch.replay} /> : <AnalysisBody batch={batch} budget={budget} live={metadata} selectedId={selectedId} onSelect={setSelectedId} />;
 
   return (
     <>

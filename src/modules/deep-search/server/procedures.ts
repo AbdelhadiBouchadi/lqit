@@ -6,6 +6,7 @@ import { db } from "@/database";
 import { deepAnalyses, leads, leadSearches } from "@/database/schema";
 import { liveViewUrl, releaseSession } from "@/lib/browserbase";
 import { deepBudget } from "@/lib/deep-caps";
+import { assertNotDemo } from "@/lib/demo";
 import { settleSql } from "@/lib/quota";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
@@ -20,6 +21,7 @@ import {
 } from "../constants";
 import { budgetBlock, pickBest, remainingAnalyses } from "../lib/budget";
 import { deepAnalysisIdSchema, deepBatchIdSchema, deepSearchIdSchema, deepStartBestSchema, deepStartSchema } from "../schemas";
+import { replayFor } from "./replay";
 import { DeepStartError, startDeepBatch } from "./start-batch";
 
 const own = (userId: string) => eq(deepAnalyses.userId, userId);
@@ -57,7 +59,10 @@ const settleStale = async (userId: string, batchId: string) => {
   await db.execute(settleSql({ key: QUOTA_KEYS.deepSearch, moved }));
 };
 
-const readBatch = async (userId: string, batchId: string) => {
+type BatchReader = { id: string; email: string };
+
+const readBatch = async (user: BatchReader, batchId: string) => {
+  const userId = user.id;
   await settleStale(userId, batchId);
   const rows = await db.query.deepAnalyses.findMany({
     where: and(own(userId), eq(deepAnalyses.batchId, batchId)),
@@ -103,6 +108,7 @@ const readBatch = async (userId: string, batchId: string) => {
     cities: first.search.icpSnapshot.cities,
     active: analyses.some((row) => ACTIVE_DEEP_STATUSES.includes(row.status)),
     analyses,
+    replay: replayFor(user, batchId),
   };
 };
 
@@ -112,7 +118,15 @@ const appendUserStep = (kind: DeepStepKind, messageKey: string) => {
   return sql`case when jsonb_array_length(${deepAnalyses.steps}) >= ${DEEP_STEPS_MAX} then ${deepAnalyses.steps} else ${deepAnalyses.steps} || ${step} end`;
 };
 
-const control = async (userId: string, analysisId: string, patch: Partial<typeof deepAnalyses.$inferInsert>, step: { kind: DeepStepKind; messageKey: string }) => {
+const control = async (
+  user: { id: string; email: string },
+  analysisId: string,
+  patch: Partial<typeof deepAnalyses.$inferInsert>,
+  step: { kind: DeepStepKind; messageKey: string },
+) => {
+  // the demo never has a live analysis; refused anyway, before any write
+  assertNotDemo(user);
+  const userId = user.id;
   const [row] = await db
     .update(deepAnalyses)
     .set({ ...patch, steps: appendUserStep(step.kind, step.messageKey) })
@@ -129,6 +143,7 @@ export const deepSearchRouter = createTRPCRouter({
   }),
 
   start: protectedProcedure.input(deepStartSchema).mutation(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const leadIds = [...new Set(input.leadIds)];
     const rows = await db.query.leads.findMany({
@@ -144,6 +159,7 @@ export const deepSearchRouter = createTRPCRouter({
   }),
 
   startBest: protectedProcedure.input(deepStartBestSchema).mutation(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const search = await db.query.leadSearches.findFirst({
       where: and(eq(leadSearches.userId, userId), eq(leadSearches.id, input.searchId)),
@@ -166,7 +182,7 @@ export const deepSearchRouter = createTRPCRouter({
   }),
 
   // null, not NOT_FOUND: the page shows «introuvable» for a foreign or deleted batch
-  getBatch: protectedProcedure.input(deepBatchIdSchema).query(({ ctx, input }) => readBatch(ctx.auth.user.id, input.batchId)),
+  getBatch: protectedProcedure.input(deepBatchIdSchema).query(({ ctx, input }) => readBatch(ctx.auth.user, input.batchId)),
 
   getLatestBatch: protectedProcedure.input(deepSearchIdSchema).query(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
@@ -176,7 +192,7 @@ export const deepSearchRouter = createTRPCRouter({
       .where(and(own(userId), eq(deepAnalyses.searchId, input.searchId)))
       .orderBy(desc(deepAnalyses.createdAt), desc(deepAnalyses.id))
       .limit(1);
-    return latest ? readBatch(userId, latest.batchId) : null;
+    return latest ? readBatch(ctx.auth.user, latest.batchId) : null;
   }),
 
   getLiveToken: protectedProcedure.input(deepBatchIdSchema).query(async ({ ctx, input }) => {
@@ -190,6 +206,7 @@ export const deepSearchRouter = createTRPCRouter({
 
   // the url lets anyone holding it drive the browser: it is asked for, used in memory, and never kept
   getLiveView: protectedProcedure.input(deepAnalysisIdSchema).query(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const row = await db.query.deepAnalyses.findFirst({
       where: liveAnalysis(ctx.auth.user.id, input.analysisId),
       columns: { browserbaseSessionId: true },
@@ -202,22 +219,23 @@ export const deepSearchRouter = createTRPCRouter({
   takeOver: protectedProcedure
     .input(deepAnalysisIdSchema)
     .mutation(({ ctx, input }) =>
-      control(ctx.auth.user.id, input.analysisId, { control: "user", status: "waiting_user", pauseReason: "user" }, { kind: "takeover", messageKey: "takeover" }),
+      control(ctx.auth.user, input.analysisId, { control: "user", status: "waiting_user", pauseReason: "user" }, { kind: "takeover", messageKey: "takeover" }),
     ),
 
   handBack: protectedProcedure
     .input(deepAnalysisIdSchema)
     .mutation(({ ctx, input }) =>
-      control(ctx.auth.user.id, input.analysisId, { control: "agent", status: "running", pauseReason: null }, { kind: "handback", messageKey: "handback" }),
+      control(ctx.auth.user, input.analysisId, { control: "agent", status: "running", pauseReason: null }, { kind: "handback", messageKey: "handback" }),
     ),
 
   skip: protectedProcedure
     .input(deepAnalysisIdSchema)
     .mutation(({ ctx, input }) =>
-      control(ctx.auth.user.id, input.analysisId, { skipRequested: true, control: "agent", status: "running", pauseReason: null }, { kind: "skip", messageKey: "userSkip" }),
+      control(ctx.auth.user, input.analysisId, { skipRequested: true, control: "agent", status: "running", pauseReason: null }, { kind: "skip", messageKey: "userSkip" }),
     ),
 
   stop: protectedProcedure.input(deepBatchIdSchema).mutation(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const activeBatch = and(own(userId), eq(deepAnalyses.batchId, input.batchId), inArray(deepAnalyses.status, [...ACTIVE_DEEP_STATUSES]));
     const rows = await db.query.deepAnalyses.findMany({ where: activeBatch, columns: { triggerRunId: true, browserbaseSessionId: true } });

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { useIsDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import { DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
 import { DeepBudgetAlert } from "@/modules/deep-search/ui/deep-budget-alert";
 
@@ -22,13 +23,14 @@ export const DeepSearchOption = ({ budget, checked, onCheckedChange, disabled }:
   const t = useTranslations("deepSearch");
   const count = Math.min(DEEP_BATCH_MAX, budget.remaining);
   const blocked = budget.blockedBy;
+  const isDemo = useIsDemo();
   return (
     <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl border bg-card p-4">
       <Switch
         id="analyse-approfondie"
-        checked={checked && !blocked}
+        checked={checked && !blocked && !isDemo}
         onCheckedChange={onCheckedChange}
-        disabled={disabled || !!blocked}
+        disabled={disabled || !!blocked || isDemo}
         aria-describedby="analyse-approfondie-description"
         className="mt-1"
       />

@@ -62,6 +62,9 @@
       "notFound": "Ce lead est introuvable.",
       "noLeads": "Les meilleurs leads de cette recherche ont déjà été analysés.",
       "sameSearch": "Choisissez des leads issus d’une même recherche."
+    },
+    "demo": {
+      "readOnlyAction": "Cette action est désactivée sur le compte démo. Créez un compte gratuit pour l’utiliser."
     }
   },
   "validation": {
@@ -1098,6 +1101,7 @@
       "place": "Lieu",
       "map": "Voir sur la carte",
       "noMap": "Position inconnue",
+      "fictitious": "Exemple fictif",
       "search": "Recherche",
       "icp": "Profil",
       "removed": "Supprimé",
@@ -1369,6 +1373,42 @@
       "takenOver": "Vous avez la main",
       "handedBack": "L’agent reprend",
       "skipped": "Étape passée"
+    }
+  },
+  "demo": {
+    "banner": "<b>Compte de démonstration.</b> Vous regardez des recherches et une analyse déjà faites ; les lancements sont désactivés.",
+    "createAccount": "Créer un compte gratuit",
+    "signIn": {
+      "divider": "ou",
+      "explore": "Explorer la démo, sans compte",
+      "exploring": "Ouverture de la démo"
+    },
+    "launchDisabled": "<b>Désactivé sur le compte démo.</b> Créez un compte gratuit pour lancer vos propres recherches.",
+    "actionDisabled": "Désactivé sur le compte démo. Créez un compte gratuit pour vous en servir.",
+    "quota": "Démo",
+    "user": {
+      "name": "Compte démo",
+      "initials": "DE"
+    },
+    "data": "Données de démonstration",
+    "replay": {
+      "badge": "Rediffusion",
+      "real": "Analyse réelle du {date}, {domain}",
+      "example": "Exemple d’analyse, {domain}",
+      "seekHint": "cliquez pour y aller",
+      "play": "Lire",
+      "pause": "Mettre en pause",
+      "time": "{current} / {total}",
+      "track": "Position dans la rediffusion",
+      "rate": "Vitesse de lecture",
+      "rateValue": "×{rate}",
+      "noVideo": "La vidéo n’est pas encore en ligne : le journal se déroule seul.",
+      "chapters": {
+        "site": "Site",
+        "contact": "Contact",
+        "social": "Réseaux",
+        "summary": "Bilan"
+      }
     }
   }
 }

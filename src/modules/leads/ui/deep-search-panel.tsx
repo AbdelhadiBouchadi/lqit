@@ -8,10 +8,12 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { DemoLock } from "@/components/shared/demo-lock";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { useIsDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import { ACTIVE_DEEP_STATUSES, analysisPath } from "@/modules/deep-search/constants";
 import { useStartDeepSearch } from "@/modules/deep-search/hooks/use-deep-search-mutations";
 import { DeepBudgetAlert } from "@/modules/deep-search/ui/deep-budget-alert";
@@ -34,6 +36,7 @@ export const DeepSearchPanel = ({ lead }: { lead: LeadGetOne }) => {
   const toMessage = useErrorMessage();
   const { data: budget } = useSuspenseQuery(trpc.deepSearch.getBudget.queryOptions());
   const start = useStartDeepSearch();
+  const isDemo = useIsDemo();
   const [isLeaving, setIsLeaving] = useState(false);
   const last = lead.lastAnalysis;
   if (!lead.search) return null;
@@ -86,11 +89,18 @@ export const DeepSearchPanel = ({ lead }: { lead: LeadGetOne }) => {
             ) : (
               <p className="text-sm text-pretty text-muted-foreground">{t("description")}</p>
             )}
-            <Button variant="outline" onClick={onLaunch} disabled={!!budget.blockedBy || start.isPending || isLeaving}>
-              <AppWindowIcon data-icon="inline-start" aria-hidden />
-              {start.isPending || isLeaving ? t("launching") : t("launch")}
-            </Button>
-            {budget.blockedBy ? (
+            <DemoLock locked={isDemo} className="w-full">
+              <Button
+                variant="outline"
+                className={isDemo ? "w-full" : undefined}
+                onClick={onLaunch}
+                disabled={isDemo || !!budget.blockedBy || start.isPending || isLeaving}
+              >
+                <AppWindowIcon data-icon="inline-start" aria-hidden />
+                {start.isPending || isLeaving ? t("launching") : t("launch")}
+              </Button>
+            </DemoLock>
+            {isDemo ? null : budget.blockedBy ? (
               <DeepBudgetAlert blockedBy={budget.blockedBy} budget={budget} />
             ) : (
               <p className="text-[13px] text-muted-foreground">{t("remaining", { count: budget.remaining })}</p>

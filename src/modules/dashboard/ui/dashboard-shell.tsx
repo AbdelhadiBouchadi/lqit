@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 import { SIDEBAR_COOKIE_NAME } from "../constants";
 import { AppSidebar } from "./app-sidebar";
+import { DemoBanner } from "./demo-banner";
 import { SiteHeader } from "./site-header";
 
 interface Props {
@@ -29,7 +30,9 @@ const DashboardShell = async ({ children, breadcrumb }: Props) => {
     <SidebarProvider defaultOpen={defaultOpen} style={SHELL_SIZES}>
       <AppSidebar variant="inset" collapsible="icon" />
       <SidebarInset className="min-w-0 md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:shadow-none">
-        <SiteHeader breadcrumb={breadcrumb} />
+        <SiteHeader breadcrumb={breadcrumb}>
+          <DemoBanner />
+        </SiteHeader>
         <div id="contenu" className="flex flex-1 flex-col gap-4 p-4 md:px-6 md:py-5">
           {children}
         </div>

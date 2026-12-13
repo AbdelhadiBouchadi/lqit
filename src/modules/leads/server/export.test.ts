@@ -56,4 +56,11 @@ describe("buildLeadsCsv", () => {
     expect(both).toContain(OVERTURE_CREDIT);
     expect(both.some((line) => line.includes("OpenStreetMap") && line.includes("ODbL"))).toBe(true);
   });
+
+  it("credits no real source for the demo's invented places", () => {
+    const demo = lines(buildLeadsCsv([lead(), lead({ source: "osm" })], new Date(), true).csv);
+    expect(demo).toContain("Données de démonstration");
+    expect(demo).not.toContain(OVERTURE_CREDIT);
+    expect(demo.some((line) => line.includes("ODbL"))).toBe(false);
+  });
 });

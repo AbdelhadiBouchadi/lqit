@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
@@ -15,7 +16,7 @@ import { getAuthErrorMessageKey } from "../errors";
  * `isSigningOut` stays true after success: the control keeps its pending state until the navigation to /connexion
  * replaces the page. It is cleared only when the user stays here.
  */
-export const useSignOut = () => {
+export const useSignOut = ({ redirectTo = AUTH_SIGN_OUT_REDIRECT }: { redirectTo?: Route } = {}) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations();
@@ -45,8 +46,9 @@ export const useSignOut = () => {
             queryClient.clear();
             // A client navigation, so the toast below survives it. No router.refresh(): it cancels the pending
             // navigation in Next 16.4, and /connexion is dynamic, so its (auth) layout re-reads the session anyway.
-            router.replace(AUTH_SIGN_OUT_REDIRECT);
-            toast.success(t("auth.signOut.success"));
+            router.replace(redirectTo);
+            // leaving the demo for the sign-up form is not a sign-out the visitor asked for
+            if (redirectTo === AUTH_SIGN_OUT_REDIRECT) toast.success(t("auth.signOut.success"));
           },
           onError: ({ error }) => fail(typeof error.code === "string" ? error.code : null, error.status),
         },
@@ -55,7 +57,7 @@ export const useSignOut = () => {
       // A rejection means the request never got a response.
       fail(null, 0);
     }
-  }, [fail, queryClient, router, t]);
+  }, [fail, queryClient, redirectTo, router, t]);
 
   return { signOut, isSigningOut };
 };

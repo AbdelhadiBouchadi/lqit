@@ -1,6 +1,15 @@
 import { z } from "zod";
 
-import { DEEP_BATCH_MAX, DEEP_CONTROLS, DEEP_FINDING_KEYS, DEEP_PAUSE_REASONS, DEEP_STEP_KINDS, DEEP_STEPS_MAX } from "./constants";
+import {
+  DEEP_BATCH_MAX,
+  DEEP_CONTROLS,
+  DEEP_FINDING_KEYS,
+  DEEP_PAUSE_REASONS,
+  DEEP_STEP_KINDS,
+  DEEP_STEPS_MAX,
+  REPLAY_CHAPTERS,
+  REPLAY_MAX_SECONDS,
+} from "./constants";
 
 const id = z.string().min(1).max(64);
 
@@ -49,3 +58,19 @@ export const deepLeadIdSchema = z.object({ leadId: id });
 
 export const runDeepSearchPayload = z.object({ batchId: id, userId: id });
 export type RunDeepSearchPayload = z.infer<typeof runDeepSearchPayload>;
+
+export const replayChapterSchema = z.object({ key: z.enum(REPLAY_CHAPTERS), at: z.number().min(0).max(REPLAY_MAX_SECONDS) });
+export type ReplayChapterMark = z.infer<typeof replayChapterSchema>;
+
+// the file the export script writes: offsets in seconds from the first frame of the video, no url of any page
+export const replayFileSchema = z.object({
+  // false while the file holds the example journal, before the real recording replaces it
+  real: z.boolean(),
+  recordedAt: z.iso.datetime(),
+  domain: z.string().min(1).max(253),
+  companyName: z.string().min(1).max(120),
+  durationSeconds: z.number().positive().max(REPLAY_MAX_SECONDS),
+  steps: deepStepsSchema.min(1).refine((steps) => steps.every((step) => step.url === undefined)),
+  chapters: z.array(replayChapterSchema).max(REPLAY_CHAPTERS.length),
+});
+export type ReplayFile = z.infer<typeof replayFileSchema>;

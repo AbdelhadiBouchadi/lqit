@@ -3,11 +3,13 @@ import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { deepAnalyses, icps, leadEvents, leadEvidence, leads, leadSearches } from "@/database/schema";
+import { isDemoUser } from "@/lib/demo";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 import { LEADS_PAGE_SIZE, type LeadStatus } from "../constants";
 import { filtersOf } from "../lib/filter-state";
 import { leadsOrderBy, leadsWhere, type NeighborRow, toNeighbors } from "../lib/filters";
+import { isFictitiousPlace } from "../lib/fictitious";
 import { compareSignals } from "../lib/signal-grade";
 import {
   leadExportSchema,
@@ -108,7 +110,7 @@ export const leadsRouter = createTRPCRouter({
     // null, not NOT_FOUND: the page shows «introuvable» for another user's id or a deleted lead
     const row = await db.query.leads.findFirst({
       where: ownLead(ctx.auth.user.id, input.id),
-      columns: { userId: false, overtureId: false, updatedAt: false },
+      columns: { userId: false, updatedAt: false },
       with: {
         signals: { columns: { ...signalColumns, sourceKind: true, url: true, detectedAt: true } },
         evidence: {
@@ -131,7 +133,7 @@ export const leadsRouter = createTRPCRouter({
       }),
     });
     if (!row) return null;
-    const { search, analysedAt, ...lead } = row;
+    const { search, analysedAt, overtureId, ...lead } = row;
     const lastAnalysis = await db.query.deepAnalyses.findFirst({
       where: and(eq(deepAnalyses.userId, ctx.auth.user.id), eq(deepAnalyses.leadId, row.id)),
       columns: { id: true, batchId: true, searchId: true, status: true, browserSeconds: true, pagesVisited: true, scoreBefore: true, scoreAfter: true, startedAt: true, endedAt: true, errorKey: true },
@@ -139,6 +141,8 @@ export const leadsRouter = createTRPCRouter({
     });
     return {
       ...lead,
+      // the page shows «Exemple fictif» and plain text instead of links to places that don't exist
+      fictitious: isFictitiousPlace({ overtureId, osmId: lead.osmId }),
       analysedAt: analysedAt ? new Date(analysedAt) : null,
       lastAnalysis: lastAnalysis ? { ...lastAnalysis, evidenceAdded: lead.evidence.filter((item) => item.deepAnalysisId === lastAnalysis.id).length } : null,
       signals: [...lead.signals].sort(compareSignals),
@@ -231,8 +235,9 @@ export const leadsRouter = createTRPCRouter({
   // a mutation, not a query: the file is built on demand and never cached in the browser
   export: protectedProcedure.input(leadExportSchema).mutation(async ({ ctx, input }) => {
     const userId = ctx.auth.user.id;
-    if (input.mode === "selection") return buildLeadsCsv(await exportRows(ownLeads(userId, input.ids) as SQL, leadsOrderBy("score")), new Date());
+    const demo = isDemoUser(ctx.auth.user);
+    if (input.mode === "selection") return buildLeadsCsv(await exportRows(ownLeads(userId, input.ids) as SQL, leadsOrderBy("score")), new Date(), demo);
     const filters = filtersOf(input);
-    return buildLeadsCsv(await exportRows(leadsWhere(userId, filters), leadsOrderBy(filters.sort)), new Date());
+    return buildLeadsCsv(await exportRows(leadsWhere(userId, filters), leadsOrderBy(filters.sort)), new Date(), demo);
   }),
 });

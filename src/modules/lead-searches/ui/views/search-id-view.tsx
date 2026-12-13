@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { DemoDataAttribution } from "@/components/shared/demo-data-attribution";
+import { DemoLock } from "@/components/shared/demo-lock";
 import { OsmAttribution } from "@/components/shared/osm-attribution";
 import { OvertureAttribution } from "@/components/shared/overture-attribution";
 import { PageHeader } from "@/components/shared/page-header";
@@ -21,6 +23,7 @@ import { Stat } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { useIsDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import { analysisPath, DEEP_BATCH_MAX, DEEP_ERROR_KEYS } from "@/modules/deep-search/constants";
 import { useStartBestDeepSearch } from "@/modules/deep-search/hooks/use-deep-search-mutations";
 import type { NeedSignalKey } from "@/modules/icps/constants";
@@ -150,14 +153,40 @@ const CompletedSummary = ({ search }: { search: Search }) => {
             <ChevronRightIcon data-icon="inline-end" aria-hidden />
           </Button>
         ) : null}
-        {search.icpId ? (
-          <Button variant="outline" nativeButton={false} render={<Link href={newSearchPath(search.icpId)} />}>
-            {t("relaunch")}
-          </Button>
-        ) : null}
+        {search.icpId ? <RelaunchButton icpId={search.icpId} /> : null}
       </div>
       <AnalyseBest searchId={search.id} timelineBatchId={batchIdOf(search)} />
     </section>
+  );
+};
+
+const SearchAttribution = ({ osm }: { osm: boolean }) => {
+  const isDemo = useIsDemo();
+  if (isDemo) return <DemoDataAttribution />;
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <OvertureAttribution />
+      {osm ? <OsmAttribution /> : null}
+    </div>
+  );
+};
+
+const RelaunchButton = ({ icpId }: { icpId: string }) => {
+  const t = useTranslations("searches.run");
+  const isDemo = useIsDemo();
+  if (isDemo) {
+    return (
+      <DemoLock locked>
+        <Button variant="outline" disabled>
+          {t("relaunch")}
+        </Button>
+      </DemoLock>
+    );
+  }
+  return (
+    <Button variant="outline" nativeButton={false} render={<Link href={newSearchPath(icpId)} />}>
+      {t("relaunch")}
+    </Button>
   );
 };
 
@@ -176,6 +205,7 @@ const AnalyseBest = ({ searchId, timelineBatchId }: { searchId: string; timeline
   const { data: latest } = useQuery(trpc.deepSearch.getLatestBatch.queryOptions({ searchId }));
   const { data: budget } = useQuery(trpc.deepSearch.getBudget.queryOptions());
   const start = useStartBestDeepSearch();
+  const isDemo = useIsDemo();
   const [isLeaving, setIsLeaving] = useState(false);
   if (latest === undefined) return null;
   // a batch the task never started gave its units back: the launch shows again
@@ -209,11 +239,13 @@ const AnalyseBest = ({ searchId, timelineBatchId }: { searchId: string; timeline
     );
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-4">
-      <Button variant="outline" onClick={onStart} disabled={start.isPending || isLeaving}>
-        <AppWindowIcon data-icon="inline-start" aria-hidden />
-        {t("analyseBest", { count })}
-      </Button>
-      <span className="text-sm text-muted-foreground">{t("analyseBestHint", { count: budget.remaining })}</span>
+      <DemoLock locked={isDemo}>
+        <Button variant="outline" onClick={onStart} disabled={isDemo || start.isPending || isLeaving}>
+          <AppWindowIcon data-icon="inline-start" aria-hidden />
+          {t("analyseBest", { count })}
+        </Button>
+      </DemoLock>
+      {isDemo ? null : <span className="text-sm text-muted-foreground">{t("analyseBestHint", { count: budget.remaining })}</span>}
     </div>
   );
 };
@@ -269,10 +301,7 @@ const RunBody = ({ search, found, live }: BodyProps) => {
           <FoundCard found={isActive ? liveFound : liveFound.slice(0, FOUND_WHEN_ENDED)} total={isActive ? liveFound.length : search.leadsFound} reading={reading} />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <OvertureAttribution />
-        {search.sources.includes("osm") ? <OsmAttribution /> : null}
-      </div>
+      <SearchAttribution osm={search.sources.includes("osm")} />
     </div>
   );
 };
