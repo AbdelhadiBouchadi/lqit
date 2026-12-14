@@ -218,9 +218,11 @@ interface JournalProps {
   // the agent is still at work: the last row is the current one
   running: boolean;
   short?: boolean;
+  // the replay: every row seeks the video, the row it is on is marked, the ones still ahead are muted
+  replay?: { currentIndex: number; hint: string; onSeek: (at: number) => void };
 }
 
-export const JournalCard = ({ steps, companyName, running, short = false }: JournalProps) => {
+export const JournalCard = ({ steps, companyName, running, short = false, replay }: JournalProps) => {
   const t = useTranslations("deepSearch");
   const tRoot = useTranslations();
   type MessageKey = Parameters<typeof t>[0];
@@ -231,24 +233,31 @@ export const JournalCard = ({ steps, companyName, running, short = false }: Jour
         <h2 id="journal" className="text-sm font-semibold">
           {short ? t("journal.shortTitle") : t("journal.title")}
         </h2>
-        {companyName ? <span className="truncate text-sm text-muted-foreground">{companyName}</span> : null}
+        {replay ? (
+          <span className="text-sm text-muted-foreground">{replay.hint}</span>
+        ) : companyName ? (
+          <span className="truncate text-sm text-muted-foreground">{companyName}</span>
+        ) : null}
       </div>
       {steps.length === 0 ? (
         <p className="px-5 py-5 text-sm text-muted-foreground">{t("journal.empty")}</p>
       ) : (
-        <ol aria-live="polite" className="grid px-3 py-2">
+        <ol aria-live={replay ? "off" : "polite"} className="grid px-3 py-2">
           {steps.map((step, index) => {
             const line = journalLine(step);
             if (line.kind === "unknown") return null;
-            const current = running && index === steps.length - 1 && step.kind !== "pause";
+            const current = replay ? index === replay.currentIndex : running && index === steps.length - 1 && step.kind !== "pause";
+            const ahead = replay ? index > replay.currentIndex : false;
             const amber = step.kind === "pause" || (step.kind === "error" && step.messageKey === "expired");
-            const Icon = current ? null : line.kind === "finding" ? CircleAlertIcon : step.messageKey === "searchSocial" ? SearchIcon : step.messageKey === "expired" ? ClockIcon : STEP_ICONS[step.kind];
+            const Icon = current && !replay ? null : line.kind === "finding" ? CircleAlertIcon : step.messageKey === "searchSocial" ? SearchIcon : step.messageKey === "expired" ? ClockIcon : STEP_ICONS[step.kind];
             const key = line.kind === "message" ? (`journal.messages.${line.key}` as MessageKey) : null;
-            return (
-              <li
-                key={`${step.at}-${index}`}
-                className={cn("grid grid-cols-[2.75rem_1.25rem_1fr] items-start gap-x-3 rounded-lg px-2 py-2.5 text-sm", current && "bg-accent/60", index > 0 && "border-t border-border/70")}
-              >
+            const rowClass = cn(
+              "grid grid-cols-[2.75rem_1.25rem_1fr] items-start gap-x-3 rounded-lg px-2 py-2.5 text-sm",
+              current && "bg-accent/60",
+              ahead && "text-muted-foreground",
+            );
+            const content = (
+              <>
                 <span className="font-mono text-muted-foreground tabular-nums">{formatClock(step.at)}</span>
                 <span className={cn("mt-0.5 flex", line.kind === "finding" ? "text-primary" : amber ? "text-warning" : "text-muted-foreground")}>
                   {Icon ? <Icon aria-hidden className="size-4" /> : <Spinner aria-hidden className="size-4" />}
@@ -260,6 +269,22 @@ export const JournalCard = ({ steps, companyName, running, short = false }: Jour
                       ? t.rich(key, { ...line.values, b })
                       : null}
                 </span>
+              </>
+            );
+            return (
+              <li key={`${step.at}-${index}`} className={cn(index > 0 && "border-t border-border/70")}>
+                {replay ? (
+                  <button
+                    type="button"
+                    onClick={() => replay.onSeek(step.at)}
+                    aria-current={current ? "step" : undefined}
+                    className={cn(rowClass, "w-full text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50")}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div className={rowClass}>{content}</div>
+                )}
               </li>
             );
           })}

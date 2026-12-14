@@ -3,6 +3,7 @@ import { and, count, eq } from "drizzle-orm";
 import { db } from "@/database";
 import { businessProfiles, icps, leads, leadSearches } from "@/database/schema";
 import { deepBudget } from "@/lib/deep-caps";
+import { isDemoUser } from "@/lib/demo";
 import { countUserSearchesToday, userCap } from "@/lib/search-caps";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
@@ -25,6 +26,8 @@ export const dashboardRouter = createTRPCRouter({
       deepBudget(userId),
     ]);
     return {
+      // read from the session on the server: nothing the client sends can turn it on or off
+      isDemo: isDemoUser(ctx.auth.user),
       companyName: profile?.companyName ?? null,
       counts: { icps: icpCount?.total ?? 0, searches: searchCount?.total ?? 0, leads: leadCount?.total ?? 0 },
       usageToday: { used, cap: userCap() },

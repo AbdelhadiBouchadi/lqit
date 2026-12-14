@@ -21,17 +21,19 @@ import { ThemeMenu } from "./theme-menu";
 
 interface Props {
   user: { name: string; email: string };
+  // the shared demo account shows the designed «DE», not initials from its name
+  initials?: string;
   /** `useSignOut().signOut`. Sign-out lives only here. */
   onSignOut?: () => void;
   /** `useSignOut().isSigningOut`: the item shows a spinner and ignores clicks until the page changes. */
   isSigningOut?: boolean;
 }
 
-const UserIdentity = ({ user }: Pick<Props, "user">) => (
+const UserIdentity = ({ user, initials }: Pick<Props, "user" | "initials">) => (
   <>
     <Avatar className="size-[30px] rounded-md after:rounded-md">
       <AvatarFallback className="rounded-md bg-accent text-[12.5px] font-semibold text-accent-foreground">
-        {getInitials(user.name)}
+        {initials ?? getInitials(user.name)}
       </AvatarFallback>
     </Avatar>
     <span className="grid min-w-0 flex-1 text-left leading-tight">
@@ -41,7 +43,7 @@ const UserIdentity = ({ user }: Pick<Props, "user">) => (
   </>
 );
 
-export const NavUser = ({ user, onSignOut, isSigningOut = false }: Props) => {
+export const NavUser = ({ user, initials, onSignOut, isSigningOut = false }: Props) => {
   const t = useTranslations("dashboard.user");
   const { isMobile } = useSidebar();
 
@@ -53,7 +55,7 @@ export const NavUser = ({ user, onSignOut, isSigningOut = false }: Props) => {
             aria-label={t("menu")}
             render={<SidebarMenuButton size="lg" className="h-11 aria-expanded:bg-sidebar-accent" />}
           >
-            <UserIdentity user={user} />
+            <UserIdentity user={user} initials={initials} />
             <ChevronsUpDownIcon aria-hidden className="ml-auto size-3.5 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -64,7 +66,7 @@ export const NavUser = ({ user, onSignOut, isSigningOut = false }: Props) => {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex items-center gap-2.5 p-1.5 font-normal text-foreground">
-                <UserIdentity user={user} />
+                <UserIdentity user={user} initials={initials} />
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

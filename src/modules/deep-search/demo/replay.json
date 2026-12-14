@@ -1,0 +1,30 @@
+{
+  "real": false,
+  "recordedAt": "2026-12-09T10:42:00.000Z",
+  "domain": "dar-mimouna.example",
+  "companyName": "Restaurant Dar Mimouna",
+  "durationSeconds": 226,
+  "steps": [
+    { "at": 2, "kind": "navigate", "messageKey": "openSite", "params": { "host": "dar-mimouna.example" } },
+    { "at": 11, "kind": "check", "messageKey": "siteRead", "params": { "problem": "none" } },
+    { "at": 31, "kind": "navigate", "messageKey": "openLink", "params": { "label": "Notre carte" } },
+    { "at": 40, "kind": "check", "messageKey": "siteRead", "params": { "problem": "none" } },
+    { "at": 58, "kind": "navigate", "messageKey": "openLink", "params": { "label": "Réserver une table" } },
+    { "at": 65, "kind": "check", "messageKey": "siteRead", "params": { "problem": "not_found" } },
+    { "at": 71, "kind": "finding", "messageKey": "booking_broken", "params": { "points": 15, "counted": false } },
+    { "at": 96, "kind": "navigate", "messageKey": "openLink", "params": { "label": "Contact" } },
+    { "at": 104, "kind": "check", "messageKey": "contactPaths", "params": { "phone": true, "whatsapp": false, "email": false } },
+    { "at": 106, "kind": "check", "messageKey": "phoneOnlyBooking", "params": { "toVerify": true } },
+    { "at": 130, "kind": "navigate", "messageKey": "searchSocial", "params": { "query": "Restaurant Dar Mimouna Casablanca" } },
+    { "at": 151, "kind": "navigate", "messageKey": "openSocial", "params": { "network": "Instagram" } },
+    { "at": 168, "kind": "check", "messageKey": "socialRead", "params": { "activity": "inactive", "toVerify": true } },
+    { "at": 190, "kind": "check", "messageKey": "noBookingSeen", "params": { "count": 3, "toVerify": true } },
+    { "at": 214, "kind": "check", "messageKey": "summary", "params": { "before": 62, "after": 77 } }
+  ],
+  "chapters": [
+    { "key": "site", "at": 2 },
+    { "key": "contact", "at": 104 },
+    { "key": "social", "at": 130 },
+    { "key": "summary", "at": 214 }
+  ]
+}

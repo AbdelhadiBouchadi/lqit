@@ -5,6 +5,7 @@ import { CopyIcon, MailIcon, MessageSquareIcon, PencilIcon, PhoneIcon, RefreshCw
 import { useTranslations } from "next-intl";
 import { type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 
+import { DemoLock } from "@/components/shared/demo-lock";
 import { SignalBadge } from "@/components/shared/signal-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { useIsDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import type { NeedSignalKey } from "@/modules/icps/constants";
 import type { LeadStatus } from "@/modules/leads/constants";
 import { useTRPC } from "@/trpc/client";
@@ -93,13 +95,16 @@ const DraftFooter = ({
   onCopy?: () => void;
 }) => {
   const t = useTranslations("outreach.sheet");
+  const isDemo = useIsDemo();
   return (
     <div className="flex items-center gap-3 border-t pt-4">
-      <Button variant="outline" onClick={request} disabled={capReached}>
-        <RefreshCwIcon data-icon="inline-start" aria-hidden />
-        {t("regenerate")}
-      </Button>
-      <span className="text-[13px] text-muted-foreground">{capReached ? t("capReached", { cap }) : t("cost")}</span>
+      <DemoLock locked={isDemo}>
+        <Button variant="outline" onClick={request} disabled={isDemo || capReached}>
+          <RefreshCwIcon data-icon="inline-start" aria-hidden />
+          {t("regenerate")}
+        </Button>
+      </DemoLock>
+      {isDemo ? null : <span className="text-[13px] text-muted-foreground">{capReached ? t("capReached", { cap }) : t("cost")}</span>}
       {onCopy ? (
         <Button className="ml-auto" onClick={onCopy}>
           <CopyIcon data-icon="inline-start" aria-hidden />
@@ -244,6 +249,7 @@ const DraftsBody = ({ lead, channel, language }: { lead: DraftsLead; channel: Dr
 
   const draft = data.items.find((item) => item.channel === channel && item.language === language);
   const capReached = data.remainingToday <= 0;
+  const isDemo = useIsDemo();
   const busy = start.isPending || draft?.status === "drafting";
   const request = () =>
     start.mutate(
@@ -290,13 +296,17 @@ const DraftsBody = ({ lead, channel, language }: { lead: DraftsLead; channel: Dr
     panel = (
       <div className="grid justify-items-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center">
         <p className="max-w-80 text-sm text-muted-foreground">{t("outreach.sheet.emptyDescription", { channel })}</p>
-        <Button onClick={request} disabled={capReached}>
-          <PencilIcon data-icon="inline-start" aria-hidden />
-          {t("outreach.sheet.draft")}
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          {capReached ? t("outreach.sheet.capReached", { cap: data.cap }) : t("outreach.sheet.costLeft", { count: data.remainingToday })}
-        </p>
+        <DemoLock locked={isDemo}>
+          <Button onClick={request} disabled={isDemo || capReached}>
+            <PencilIcon data-icon="inline-start" aria-hidden />
+            {t("outreach.sheet.draft")}
+          </Button>
+        </DemoLock>
+        {isDemo ? null : (
+          <p className="text-xs text-muted-foreground">
+            {capReached ? t("outreach.sheet.capReached", { cap: data.cap }) : t("outreach.sheet.costLeft", { count: data.remainingToday })}
+          </p>
+        )}
       </div>
     );
   } else if (draft.status === "failed") {

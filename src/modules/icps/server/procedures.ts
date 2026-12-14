@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, isNotNull, isNull, lt, ne, or, sql } from "d
 import { db } from "@/database";
 import { businessProfiles, icps, leads, leadSearches } from "@/database/schema";
 import { env } from "@/env";
+import { assertNotDemo } from "@/lib/demo";
 import { countPlaces } from "@/lib/places";
 import { buildPlacesQuery } from "@/modules/lead-searches/lib/build-places-query";
 import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
@@ -182,6 +183,7 @@ export const icpsRouter = createTRPCRouter({
   }),
 
   suggest: protectedProcedure.mutation(async ({ ctx }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const now = new Date();
     const today = moroccoDay(now);

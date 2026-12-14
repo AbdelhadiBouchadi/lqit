@@ -115,14 +115,14 @@ export const exportRow = (lead: ExportLead) => [
   format.dateTime(lead.createdAt, "short"),
 ];
 
-// the licences ask for the credit wherever their data goes, a file included
-export const exportFooter = (sources: ReadonlySet<ExportLead["source"]>) => [
+// the licences ask for the credit wherever their data goes, a file included; invented demo places credit nobody
+export const exportFooter = (sources: ReadonlySet<ExportLead["source"]>, demo = false) => demo ? [t("demo.data")] : [
   ...(sources.has("overture") ? [t("leads.export.overtureCredit"), t("leads.export.overtureLicences")] : []),
   ...(sources.has("osm") ? [t("leads.export.osmCredit")] : []),
 ];
 
-export const buildLeadsCsv = (rows: readonly ExportLead[], now: Date) => ({
+export const buildLeadsCsv = (rows: readonly ExportLead[], now: Date, demo = false) => ({
   filename: `lqit-leads-${format.dateTime(now, { year: "numeric", month: "2-digit", day: "2-digit" }).split("/").reverse().join("-")}.csv`,
-  csv: toCsv(exportColumns(), rows.map(exportRow), exportFooter(new Set(rows.map((row) => row.source)))),
+  csv: toCsv(exportColumns(), rows.map(exportRow), exportFooter(new Set(rows.map((row) => row.source)), demo)),
   count: rows.length,
 });

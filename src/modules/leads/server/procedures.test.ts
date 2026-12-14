@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({ insert: vi.fn() }));
 
 vi.mock("@/database", () => ({ db }));
+vi.mock("@/lib/demo", () => ({ isDemoUser: () => false }));
 // the router itself isn't under test here: any builder call returns the builder
 vi.mock("@/trpc/init", () => {
   const builder: unknown = new Proxy(() => builder, { get: () => builder, apply: () => builder });

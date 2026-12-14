@@ -5,6 +5,7 @@ import { hashPassword } from "better-auth/crypto";
 import { db } from "@/database";
 
 import { seedDeepSearch } from "./seed-deep";
+import { seedDemo } from "./seed-demo";
 import { seedStudioNakhla } from "./seed-searches";
 import { account, businessProfiles, icps, user } from "./schema";
 
@@ -166,10 +167,23 @@ const seed = async () => {
   await seedDeepSearch("seed-user-nakhla");
 };
 
-seed()
-  .then(() => {
-    console.info(`Seed: done. Sign in as ${SEED_USERS.map((seedUser) => seedUser.email).join(", ")} with "${SEED_PASSWORD}".`);
-  })
+// `--demo` seeds the public demo account only: what production gets, with no local test account
+const demoOnly = process.argv.includes("--demo");
+
+const report = (demo: Awaited<ReturnType<typeof seedDemo>>) => {
+  if (!demo.seeded) console.info("Demo: skipped, DEMO_ACCOUNT_EMAIL is not set.");
+  else console.info(`Demo: ${demo.email}, rows ${JSON.stringify(demo.counts)}.`);
+};
+
+(demoOnly
+  ? seedDemo().then(report)
+  : seed()
+      .then(() => seedDemo())
+      .then((demo) => {
+        report(demo);
+        console.info(`Seed: done. Sign in as ${SEED_USERS.map((seedUser) => seedUser.email).join(", ")} with "${SEED_PASSWORD}".`);
+      })
+)
   .catch((error: unknown) => {
     console.error("Seed failed:", error);
     process.exitCode = 1;

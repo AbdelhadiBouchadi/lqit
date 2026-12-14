@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { config } from "dotenv";
+
+// specs read the demo variables when they are collected; values already exported win over the file
+config({ path: ".env.local", quiet: true });
 
 const isCI = !!process.env.CI;
 const PORT = 3000;

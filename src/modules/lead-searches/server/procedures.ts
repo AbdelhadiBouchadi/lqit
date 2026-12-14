@@ -5,6 +5,7 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/database";
 import { icps, leads, leadSearches, places } from "@/database/schema";
 import { env } from "@/env";
+import { assertNotDemo } from "@/lib/demo";
 import { placesWhere } from "@/lib/places";
 import { deepBudget } from "@/lib/deep-caps";
 import { countAllSearchesToday, countUserSearchesToday, globalCap, userCap } from "@/lib/search-caps";
@@ -221,6 +222,7 @@ export const leadSearchesRouter = createTRPCRouter({
   }),
 
   create: protectedProcedure.input(leadSearchCreateSchema).mutation(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const now = new Date();
     const icp = await db.query.icps.findFirst({

@@ -152,7 +152,7 @@ const SocialCard = ({ lead, signal }: { lead: LeadGetOne; signal: LeadSignal }) 
           {lead.socialLinks.map((link) => (
             <li key={link.url} className="flex items-center gap-2">
               <span className="w-28 shrink-0 text-muted-foreground">{t(`contacts.socialKinds.${link.kind}`)}</span>
-              <ExternalLink href={link.url} icon>
+              <ExternalLink href={lead.fictitious ? null : link.url} icon>
                 {link.url.replace(/^https?:\/\/(www\.)?/, "")}
               </ExternalLink>
             </li>
@@ -182,7 +182,8 @@ const SimpleSignalCard = ({ lead, signal }: { lead: LeadGetOne; signal: LeadSign
   );
 };
 
-const SitePagesCard = ({ evidence: all }: { evidence: LeadGetOne["evidence"] }) => {
+// an invented business's pages are quoted as text, never linked: someone real may own the address
+const SitePagesCard = ({ evidence: all, fictitious }: { evidence: LeadGetOne["evidence"]; fictitious: boolean }) => {
   const t = useTranslations("leads.evidence.sitePages");
   const format = useFormatter();
   // the deep search's evidence has its own cards, with the finding as title
@@ -193,7 +194,7 @@ const SitePagesCard = ({ evidence: all }: { evidence: LeadGetOne["evidence"] }) 
       {evidence.map((item) => (
         <figure key={item.id} className="grid gap-1.5">
           <figcaption className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
-            <ExternalLink href={item.url} icon className="max-w-80">
+            <ExternalLink href={fictitious ? null : item.url} icon className="max-w-80">
               {item.url.replace(/^https?:\/\/(www\.)?/, "")}
             </ExternalLink>
             <span>{t("readOn", { date: format.dateTime(item.fetchedAt, { day: "numeric", month: "short", year: "numeric" }) })}</span>
@@ -241,7 +242,7 @@ export const EvidenceSection = ({ lead }: { lead: LeadGetOne }) => {
             .filter((signal) => SITE_CHECK_KINDS.includes(signal.kind))
             .map((signal) => <SimpleSignalCard key={signal.id} lead={lead} signal={signal} />)
         : null}
-      <SitePagesCard evidence={lead.evidence} />
+      <SitePagesCard evidence={lead.evidence} fictitious={lead.fictitious} />
     </section>
   );
 };

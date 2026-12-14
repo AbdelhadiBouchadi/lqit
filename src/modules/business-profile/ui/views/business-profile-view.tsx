@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { DemoLock } from "@/components/shared/demo-lock";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryBoundary } from "@/components/shared/query-boundary";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useConfirm } from "@/hooks/use-confirm";
+import { useIsDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import { useTRPC } from "@/trpc/client";
 
 import { ONBOARDING_PATH } from "../../constants";
@@ -37,6 +39,7 @@ const BusinessProfileView = () => {
   const update = useUpdateProfile();
   const draft = useDraftFromUrl();
   const [started, setStarted] = useState<DraftStart | null>(null);
+  const isDemo = useIsDemo();
   const [ConfirmDialog, confirm] = useConfirm({
     title: t("company.redraftTitle"),
     description: t("company.redraftDescription"),
@@ -89,10 +92,12 @@ const BusinessProfileView = () => {
         description={t("company.description")}
         actions={
           <>
-            <Button variant="outline" onClick={redraft} disabled={isBusy || profile.draftsLeftToday === 0}>
-              {draft.isPending ? <Spinner aria-hidden /> : <RefreshCwIcon data-icon="inline-start" aria-hidden />}
-              {t("company.redraft")}
-            </Button>
+            <DemoLock locked={isDemo}>
+              <Button variant="outline" onClick={redraft} disabled={isDemo || isBusy || profile.draftsLeftToday === 0}>
+                {draft.isPending ? <Spinner aria-hidden /> : <RefreshCwIcon data-icon="inline-start" aria-hidden />}
+                {t("company.redraft")}
+              </Button>
+            </DemoLock>
             <Button type="submit" form={FORM_ID} disabled={isBusy}>
               {update.isPending ? <Spinner aria-hidden /> : null}
               {update.isPending ? t("form.saving") : t("form.save")}

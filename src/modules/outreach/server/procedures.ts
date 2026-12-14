@@ -4,6 +4,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { businessProfiles, leads, outreachDrafts } from "@/database/schema";
+import { assertNotDemo } from "@/lib/demo";
 import { moroccoDay } from "@/modules/business-profile/lib/draft-cap";
 import type { draftOutreachTask } from "@/trigger/draft-outreach";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
@@ -58,6 +59,7 @@ export const outreachRouter = createTRPCRouter({
   }),
 
   draft: protectedProcedure.input(draftRequestSchema).mutation(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const now = new Date();
     const lead = await db.query.leads.findFirst({ where: and(eq(leads.userId, userId), eq(leads.id, input.leadId)), columns: { id: true } });

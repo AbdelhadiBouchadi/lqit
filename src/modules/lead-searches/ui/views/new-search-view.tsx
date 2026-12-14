@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { CheckIcon, CircleAlertIcon, SearchIcon, TargetIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, LockIcon, SearchIcon, TargetIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
 import { NEW_ICP_PATH } from "@/modules/icps/constants";
 import { useIcpLabels } from "@/modules/icps/hooks/use-icp-labels";
+import { CreateAccountButton } from "@/modules/auth/ui/create-account-button";
+import { useIsDemo, useIsKnownNotDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import { useTRPC } from "@/trpc/client";
 
 import { DEFAULT_TARGET_COUNT, searchPath, TARGET_COUNTS, type TargetCount } from "../../constants";
@@ -64,11 +66,13 @@ const Recap = ({ context, icpId, targetCount, deepCount, isPending }: {
   const tDeep = useTranslations("deepSearch.newSearch");
   const tRoot = useTranslations();
   const format = useFormatter();
-  const icp = context.icps.find((item) => item.id === icpId);
+  const isDemo = useIsDemo();
+  const knownNotDemo = useIsKnownNotDemo();
+  const icp =context.icps.find((item) => item.id === icpId);
   const estimate = estimateSearch({ targetCount, placesCount: icp?.placesAvailable ?? null });
   const { used, cap } = context.usageToday;
   const userCapReached = used >= cap;
-  const blocked = userCapReached || context.globalCapReached || !icp;
+  const blocked = !knownNotDemo || userCapReached || context.globalCapReached || !icp;
   const usage = t("usageValue", { used, cap });
 
   return (
@@ -104,7 +108,14 @@ const Recap = ({ context, icpId, targetCount, deepCount, isPending }: {
           </div>
           <Progress value={cap > 0 ? Math.min(100, (used / cap) * 100) : 0} aria-label={t("usage")} getAriaValueText={() => usage} />
         </div>
-        {userCapReached ? (
+        {isDemo ? (
+          <Alert variant="info">
+            <LockIcon aria-hidden />
+            <AlertDescription>
+              {tRoot.rich("demo.launchDisabled", { b: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong> })}
+            </AlertDescription>
+          </Alert>
+        ) : userCapReached ? (
           <Alert variant="warning">
             <CircleAlertIcon aria-hidden />
             <AlertDescription>{tRoot("errors.searches.userCapReached")}</AlertDescription>
@@ -119,7 +130,11 @@ const Recap = ({ context, icpId, targetCount, deepCount, isPending }: {
           {isPending ? <Spinner aria-hidden /> : <SearchIcon data-icon="inline-start" aria-hidden />}
           {isPending ? t("launching") : t("launch")}
         </Button>
-        <p className="text-center text-[13px] text-muted-foreground">{deepCount > 0 ? tDeep("hint") : t("launchHint")}</p>
+        {isDemo ? (
+          <CreateAccountButton size="lg" className="w-full" />
+        ) : (
+          <p className="text-center text-[13px] text-muted-foreground">{deepCount > 0 ? tDeep("hint") : t("launchHint")}</p>
+        )}
       </div>
     </aside>
   );

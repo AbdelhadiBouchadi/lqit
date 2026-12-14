@@ -42,10 +42,16 @@ export const env = createEnv({
     BROWSER_SECONDS_MONTHLY_CAP: z.coerce.number().int().min(0).default(3000),
     // DEEP_SESSION_SECONDS_MAX, written out: next.config.ts loads this file before the app's path aliases exist
     DEEP_SESSION_SECONDS: z.coerce.number().int().min(60).max(390).default(300),
+    // the public read-only account; tasks only get this one, the app reads both e-mails
+    DEMO_ACCOUNT_EMAIL: z.email().optional(),
   },
   client: {
     /** http://localhost:3000 locally, the *.vercel.app URL in production. */
     NEXT_PUBLIC_APP_URL: z.url(),
+    // public on purpose: the demo button signs in with them, and the account can't spend anything
+    NEXT_PUBLIC_DEMO_ACCOUNT_EMAIL: z.email().optional(),
+    // 128 is the longest password Better Auth accepts at sign-in
+    NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD: z.string().min(16).max(128).optional(),
   },
   shared: {
     /** Set by Next.js itself. Gates dev-only pages (/systeme). */
@@ -54,6 +60,8 @@ export const env = createEnv({
   // Next.js inlines NEXT_PUBLIC_* at build time only when written out literally, so client (and shared) vars are listed here.
   experimental__runtimeEnv: {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_DEMO_ACCOUNT_EMAIL: process.env.NEXT_PUBLIC_DEMO_ACCOUNT_EMAIL,
+    NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD: process.env.NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD,
     NODE_ENV: process.env.NODE_ENV,
   },
   // `PORT=` in a .env file means "unset", not "empty string".

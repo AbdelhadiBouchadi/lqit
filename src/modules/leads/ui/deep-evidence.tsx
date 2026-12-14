@@ -94,7 +94,7 @@ export const DeepEvidenceCards = ({ lead }: { lead: LeadGetOne }) => {
         <CardContent className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
           <div className="grid gap-1.5">
             <blockquote className="border-l-2 border-primary pl-3 text-sm leading-relaxed text-pretty">{item.excerpt}</blockquote>
-            <ExternalLink href={item.url} icon className="max-w-80 text-[13px] text-muted-foreground">
+            <ExternalLink href={lead.fictitious ? null : item.url} icon className="max-w-80 text-[13px] text-muted-foreground">
               {shortUrl(item.url)}
             </ExternalLink>
           </div>

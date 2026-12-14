@@ -22,9 +22,14 @@
     "db:check": "drizzle-kit check",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file-if-exists=.env.local --conditions=react-server src/database/seed.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=.env.local --conditions=react-server src/database/seed.ts --demo",
+    "demo:reset": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/reset-demo.ts",
     "trigger:dev": "trigger dev",
     "ai:check": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/ai-check.ts",
-    "places:import": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/overture/import.ts"
+    "places:import": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/overture/import.ts",
+    "replay:lead": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/add-replay-lead.ts",
+    "replay:export": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/export-replay.ts",
+    "usage:report": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/usage-report.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.133",

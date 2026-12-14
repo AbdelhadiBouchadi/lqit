@@ -4,6 +4,7 @@ import { and, eq, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/database";
 import { businessProfiles } from "@/database/schema";
+import { assertNotDemo } from "@/lib/demo";
 import type { draftBusinessProfileTask } from "@/trigger/draft-business-profile";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
@@ -52,6 +53,7 @@ export const businessProfileRouter = createTRPCRouter({
   }),
 
   draftFromUrl: protectedProcedure.input(draftFromUrlSchema).mutation(async ({ ctx, input }) => {
+    assertNotDemo(ctx.auth.user);
     const userId = ctx.auth.user.id;
     const now = new Date();
     const today = moroccoDay(now);
