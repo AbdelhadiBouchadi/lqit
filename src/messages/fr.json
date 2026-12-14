@@ -1403,6 +1403,8 @@
       "rate": "Vitesse de lecture",
       "rateValue": "×{rate}",
       "noVideo": "La vidéo n’est pas encore en ligne : le journal se déroule seul.",
+      "announceFinding": "Nouveau constat : {label}",
+      "announceDone": "Rediffusion terminée. Score passé de {before} à {after}.",
       "chapters": {
         "site": "Site",
         "contact": "Contact",

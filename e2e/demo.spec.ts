@@ -58,9 +58,14 @@ test.describe("demo account", () => {
     const next = before === "Qualifié" ? "Contacté" : "Qualifié";
     await statusButton.click();
     await page.getByRole("menuitemradio", { name: next }).click();
-    await expect(page.getByText(`Statut changé\u00a0: ${next}`)).toBeVisible(AFTER_SERVER);
-    // the menu stays open after a choice: the way back is one more click in it
-    await page.getByRole("menuitemradio", { name: before }).click();
+    try {
+      await expect(page.getByText(`Statut changé\u00a0: ${next}`)).toBeVisible(AFTER_SERVER);
+    } finally {
+      // the menu stays open after a choice: the way back is one more click in it, even when the check above failed
+      const back = page.getByRole("menuitemradio", { name: before });
+      if (!(await back.isVisible())) await statusButton.click();
+      await back.click();
+    }
     await expect(page.getByText(`Statut changé\u00a0: ${before}`)).toBeVisible(AFTER_SERVER);
 
     await page.goto(`${PLAIN_LEAD}?brouillon=email`);

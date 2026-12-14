@@ -10,3 +10,10 @@ export const useIsDemo = () => {
   const { data } = useQuery(trpc.dashboard.getSummary.queryOptions());
   return data?.isDemo ?? false;
 };
+
+// for a launch button: unknown until the summary answers, so a missing summary never reads as «not the demo»
+export const useIsKnownNotDemo = () => {
+  const trpc = useTRPC();
+  const { data } = useQuery(trpc.dashboard.getSummary.queryOptions());
+  return data ? !data.isDemo : false;
+};

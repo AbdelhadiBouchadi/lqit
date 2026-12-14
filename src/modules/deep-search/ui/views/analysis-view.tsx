@@ -176,7 +176,8 @@ type Replay = NonNullable<DeepBatch["replay"]>;
 // the demo's recorded batch: the first analysis plays back from the video, the second waits its turn as it did live
 const ReplayBody = ({ batch, budget, replay }: { batch: DeepBatch; budget: DeepBudget; replay: Replay }) => {
   const t = useTranslations("demo.replay");
-  const clock = useReplayClock(replay.durationSeconds);
+  const tDeep = useTranslations("deepSearch");
+  const clock =useReplayClock(replay.durationSeconds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const analyses = batch.analyses.toSorted((a, b) => a.position - b.position);
   const recorded = analyses[0];
@@ -200,9 +201,20 @@ const ReplayBody = ({ batch, budget, replay }: { batch: DeepBatch; budget: DeepB
   const selected = (done ? analyses.find((row) => row.id === selectedId) : null) ?? recorded;
   const onRecorded = selected.id === recorded.id;
   const entry = entries.find((row) => row.id === selected.id);
+  const playedFindings = findingsAt(recorded.id, recorded.steps, clock.time);
+  const latest = playedFindings.at(-1);
+  // the text changes only on a new finding or at the end, so the clock's ticks stay silent
+  const announcement = done
+    ? t("announceDone", { before, after })
+    : latest
+      ? t("announceFinding", { label: tDeep(`findings.${latest.key}`) })
+      : "";
 
   return (
     <div className="grid gap-5">
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <QueueRow entries={entries} selectedId={selected.id} onSelect={done ? setSelectedId : undefined} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <ReplayPlayer clock={clock} replay={replay} />
@@ -214,7 +226,7 @@ const ReplayBody = ({ batch, budget, replay }: { batch: DeepBatch; budget: DeepB
             replay={onRecorded ? { currentIndex: stepIndexAt(selected.steps, clock.time), hint: t("seekHint"), onSeek: clock.seek } : undefined}
           />
           <FoundCard
-            findings={onRecorded ? findingsAt(recorded.id, recorded.steps, clock.time) : storedFindings(selected)}
+            findings={onRecorded ? playedFindings : storedFindings(selected)}
             scoreBefore={entry?.scoreBefore ?? null}
             scoreNow={entry?.scoreNow ?? null}
           />

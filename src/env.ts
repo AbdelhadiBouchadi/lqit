@@ -50,7 +50,8 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_URL: z.url(),
     // public on purpose: the demo button signs in with them, and the account can't spend anything
     NEXT_PUBLIC_DEMO_ACCOUNT_EMAIL: z.email().optional(),
-    NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD: z.string().min(16).optional(),
+    // 128 is the longest password Better Auth accepts at sign-in
+    NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD: z.string().min(16).max(128).optional(),
   },
   shared: {
     /** Set by Next.js itself. Gates dev-only pages (/systeme). */

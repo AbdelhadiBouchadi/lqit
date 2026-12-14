@@ -51,8 +51,9 @@ export const useReplayClock = (duration: number) => {
     }
     if (timeRef.current >= duration) video.currentTime = moveTo(0);
     video.playbackRate = rate;
-    // a browser that refuses to play the file still gets the journal
-    video.play().catch(() => {
+    // a browser that refuses to play the file still gets the journal; a pause before playback starts aborts the request, and stays a pause
+    video.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
       setFallback(true);
       setPlaying(true);
     });

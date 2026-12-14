@@ -70,7 +70,16 @@ const main = async () => {
     })
     .onConflictDoNothing()
     .returning({ id: leads.id });
-  console.info(lead ? `Replay lead: /leads/${lead.id}. Open it, run «Analyse approfondie» and record the live view.` : "Replay lead: already there.");
+  if (lead) {
+    console.info(`Replay lead: /leads/${lead.id}. Open it, run «Analyse approfondie» and record the live view.`);
+    return;
+  }
+  // a rerun with the same values is fine; different ones would leave the old site recorded under a success message
+  const stored = await db.query.leads.findFirst({ where: eq(leads.id, `replay-lead-${owner.id}`), columns: { userId: true, website: true, companyName: true } });
+  if (stored?.userId !== owner.id || stored.website !== site.origin || stored.companyName !== name) {
+    throw new Error(`replay-lead-${owner.id} already holds ${stored?.companyName ?? "another lead"} (${stored?.website ?? "no site"}): delete it before adding a different site`);
+  }
+  console.info(`Replay lead: already there, /leads/replay-lead-${owner.id}.`);
 };
 
 main().catch((error: unknown) => {

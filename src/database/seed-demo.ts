@@ -47,13 +47,20 @@ export const countDemoRows = async () => {
   return Object.fromEntries(totals) as Record<string, number>;
 };
 
-// the account itself; the password is set again on every run, so the public one always works
-const ensureDemoUser = async (email: string) => {
+const assertDemoOwnsEmail = async (email: string) => {
   const existing = await db.query.user.findFirst({ where: eq(user.email, email), columns: { id: true } });
   if (existing && existing.id !== DEMO_USER_ID) {
     throw new Error(`${email} already belongs to another account (${existing.id}): delete it before seeding the demo`);
   }
-  await db.insert(user).values({ id: DEMO_USER_ID, name: DEMO_USER_NAME, email, emailVerified: true }).onConflictDoNothing();
+};
+
+// the account itself; the e-mail and password follow the env on every run, so the public pair always signs in
+const ensureDemoUser = async (email: string) => {
+  await assertDemoOwnsEmail(email);
+  await db
+    .insert(user)
+    .values({ id: DEMO_USER_ID, name: DEMO_USER_NAME, email, emailVerified: true })
+    .onConflictDoUpdate({ target: user.id, set: { email } });
   const password = env.NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD;
   if (!password) return;
   const hash = await hashPassword(password);
@@ -64,11 +71,8 @@ const ensureDemoUser = async (email: string) => {
 };
 
 // idempotent: fixed ids and onConflictDoNothing, so a second run adds nothing
-export const seedDemo = async (now = new Date()) => {
-  const email = demoEmail();
-  if (!email) return { seeded: false as const };
+const insertDemo = async (email: string, data: ReturnType<typeof buildDemoData>) => {
   await ensureDemoUser(email);
-  const data = buildDemoData(now, demoReplay());
   await db.insert(businessProfiles).values(data.profile).onConflictDoNothing();
   await db.insert(icps).values(data.icps).onConflictDoNothing();
   await db.insert(leadSearches).values(data.searches).onConflictDoNothing();
@@ -82,18 +86,27 @@ export const seedDemo = async (now = new Date()) => {
   return { seeded: true as const, email, counts: await countDemoRows() };
 };
 
+export const seedDemo = async (now = new Date()) => {
+  const email = demoEmail();
+  if (!email) return { seeded: false as const };
+  return insertDemo(email, buildDemoData(now, demoReplay()));
+};
+
 // neon-http has no transactions: the demo is empty for the second between the delete and the seed, at 04:00
 export const resetDemo = async ({ dryRun = false, now = new Date() } = {}) => {
   const email = demoEmail();
   if (!email) return { skipped: true as const };
   const before = await countDemoRows();
   if (dryRun) return { skipped: false as const, dryRun: true as const, before };
+  // anything that would stop the seed fails here, while yesterday's demo is still whole
+  await assertDemoOwnsEmail(email);
+  const data = buildDemoData(now, demoReplay());
   // the searches cascade to their leads, and the leads to everything hanging off them
   await db.delete(leadSearches).where(eq(leadSearches.userId, DEMO_USER_ID));
   await db.delete(icps).where(eq(icps.userId, DEMO_USER_ID));
   await db.delete(businessProfiles).where(eq(businessProfiles.userId, DEMO_USER_ID));
   // every visit opens a session on the shared account: the expired ones go with the night's reset
   await db.delete(session).where(and(eq(session.userId, DEMO_USER_ID), lt(session.expiresAt, now)));
-  const seeded = await seedDemo(now);
-  return { skipped: false as const, dryRun: false as const, before, after: seeded.seeded ? seeded.counts : {} };
+  const seeded = await insertDemo(email, data);
+  return { skipped: false as const, dryRun: false as const, before, after: seeded.counts };
 };

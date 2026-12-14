@@ -43,9 +43,13 @@ const main = async () => {
       delete timed.url;
       return timed;
     })
-    .filter((step) => step.at >= 0);
+    .filter((step) => step.at >= 0)
+    // the player walks the journal in order and stops at the first row still to come
+    .toSorted((a, b) => a.at - b.at);
   const sessionSeconds = (row.endedAt.getTime() - row.startedAt.getTime()) / 1000;
   const durationSeconds = Number(argValue("--duration") ?? Math.ceil(sessionSeconds + offset));
+  const lastAt = steps.at(-1)?.at ?? 0;
+  if (!Number.isFinite(durationSeconds) || durationSeconds < lastAt) throw new Error(`--duration must reach the last journal row, at ${lastAt} s`);
 
   const file: ReplayFile = replayFileSchema.parse({
     real: true,

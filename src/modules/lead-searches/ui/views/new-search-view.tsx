@@ -29,7 +29,7 @@ import { DEEP_BATCH_MAX } from "@/modules/deep-search/constants";
 import { NEW_ICP_PATH } from "@/modules/icps/constants";
 import { useIcpLabels } from "@/modules/icps/hooks/use-icp-labels";
 import { CreateAccountButton } from "@/modules/auth/ui/create-account-button";
-import { useIsDemo } from "@/modules/dashboard/hooks/use-is-demo";
+import { useIsDemo, useIsKnownNotDemo } from "@/modules/dashboard/hooks/use-is-demo";
 import { useTRPC } from "@/trpc/client";
 
 import { DEFAULT_TARGET_COUNT, searchPath, TARGET_COUNTS, type TargetCount } from "../../constants";
@@ -67,11 +67,12 @@ const Recap = ({ context, icpId, targetCount, deepCount, isPending }: {
   const tRoot = useTranslations();
   const format = useFormatter();
   const isDemo = useIsDemo();
-  const icp = context.icps.find((item) => item.id === icpId);
+  const knownNotDemo = useIsKnownNotDemo();
+  const icp =context.icps.find((item) => item.id === icpId);
   const estimate = estimateSearch({ targetCount, placesCount: icp?.placesAvailable ?? null });
   const { used, cap } = context.usageToday;
   const userCapReached = used >= cap;
-  const blocked = isDemo || userCapReached || context.globalCapReached || !icp;
+  const blocked = !knownNotDemo || userCapReached || context.globalCapReached || !icp;
   const usage = t("usageValue", { used, cap });
 
   return (
